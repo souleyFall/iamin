@@ -108,8 +108,9 @@ describe('confidentialité', () => {
     ]) {
       expect(await screen.findByRole('heading', { name: title }), title).toBeTruthy();
     }
-    // Elle ne promet pas ce que l'application ne fait pas encore.
-    expect(screen.getByText(/Il n’y a pas encore de suppression automatique/)).toBeTruthy();
+    // Les durées annoncées sont celles que le code applique (D32).
+    expect(screen.getByText(/12 mois après la dernière activité d’un tournoi/)).toBeTruthy();
+    expect(screen.getByText(/supprimées automatiquement 30 jours plus tard/)).toBeTruthy();
     expect(screen.getByText(/la date de ta dernière activité/)).toBeTruthy();
     expect(screen.getByText(/CNIL/)).toBeTruthy();
   });

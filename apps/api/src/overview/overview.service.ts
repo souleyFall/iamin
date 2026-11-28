@@ -92,7 +92,8 @@ export class OverviewService {
         }),
         // Joueurs différents : un même pseudo dans plusieurs tournois ne compte qu'une fois.
         this.prisma.registration.findMany({
-          where: { status: { in: COUNTED } },
+          // Un pseudo effacé (code anonyme) ne désigne plus un joueur : il ne se compte pas ici.
+          where: { status: { in: COUNTED }, anonymizedAt: null },
           distinct: ['platoKey'],
           select: { platoKey: true },
         }),

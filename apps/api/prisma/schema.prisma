@@ -204,6 +204,9 @@ model Registration {
   createdAt    DateTime           @default(now())
   /// Date de validation : fixe l'ordre de la liste d'attente.
   validatedAt  DateTime?
+  /// Pseudo effacé par la suppression automatique (12 mois sans activité, D32) : `platoName` n'est
+  /// plus qu'un code anonyme.
+  anonymizedAt DateTime?
 
   @@unique([tournamentId, platoKey])
   @@index([tournamentId, status])
