@@ -72,6 +72,10 @@ FROM build AS web-build
 # pas de CORS à ouvrir, un seul nom de domaine, cookie `__Host-` valable.
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
+# Adresse de contact affichée sur la page de confidentialité. Réglée par CONTACT_EMAIL dans
+# .env.prod : elle n'est écrite nulle part dans le dépôt.
+ARG VITE_CONTACT_EMAIL=
+ENV VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL
 RUN pnpm --filter @iamin/web build
 
 # ---- web : Caddy + fichiers statiques ----

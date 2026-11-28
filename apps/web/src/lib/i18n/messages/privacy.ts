@@ -31,6 +31,8 @@ export const privacy = defineMessages({
     'Para una pregunta o una solicitud: el formulario «Dar mi opinión», indicando tu usuario de Plato. Un jugador también puede dirigirse a un admin del grupo.',
   ],
 
+  'privacy.who.email': ['Par e-mail :', 'By email:', 'Por correo:'],
+
   'privacy.players.title': [
     'Si tu es joueur (sans compte)',
     'If you are a player (no account)',

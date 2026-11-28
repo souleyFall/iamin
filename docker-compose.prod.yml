@@ -88,6 +88,9 @@ services:
     build:
       context: .
       target: web
+      args:
+        # Affichée sur la page de confidentialité ; vide : la page renvoie au formulaire d'avis.
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     image: iamin-web:prod
     restart: unless-stopped
     environment:
