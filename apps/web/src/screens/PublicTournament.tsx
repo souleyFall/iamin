@@ -274,11 +274,14 @@ function PublicContent({
               <When value={v.startsAt} />
             </p>
           </div>
-          {live && (
-            <span className="tag tag-live" role="status">
-              {t('pub.live')}
-            </span>
-          )}
+          <div className="topbar-side">
+            <LanguagePicker />
+            {live && (
+              <span className="tag tag-live" role="status">
+                {t('pub.live')}
+              </span>
+            )}
+          </div>
         </header>
 
         <div className="page" style={{ paddingTop: 8 }}>
@@ -328,7 +331,6 @@ function PublicContent({
         )}
 
         <div className="page" style={{ marginTop: 'auto' }}>
-          <LanguagePicker compact />
           <p className="notice-standalone">
             {t('common.disclaimer')} <Link to="/avis">{t('fb.title')}</Link> · <PrivacyLink />
           </p>

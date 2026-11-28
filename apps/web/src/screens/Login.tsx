@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/session';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { PrivacyLink } from '../components/PrivacyLink';
 import { useI18n } from '../lib/i18n';
 
@@ -64,6 +65,7 @@ export function Login() {
 
   return (
     <main className="login">
+      <LanguagePicker className="lang-corner" />
       <div className="logo">i-am-in</div>
       <form className="panel" onSubmit={(e) => void submit(e)}>
         <h1 className="section-title">{t('login.title')}</h1>

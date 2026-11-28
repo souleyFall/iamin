@@ -4,6 +4,7 @@ import type { TournamentSummary } from '../api/types';
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { RelayOffer } from '../components/RelayOffer';
 import { When } from '../components/When';
 import { useCurrentGroup } from '../groups/current';
@@ -72,6 +73,7 @@ export function Tournaments() {
     <>
       <header className="topbar" style={{ justifyContent: 'space-between' }}>
         <div className="logo">i-am-in</div>
+        <LanguagePicker />
       </header>
       <div className="page page-wide">
         <GroupPicker />

@@ -67,7 +67,8 @@ export function Privacy() {
         >
           <Icon name="back" size={24} />
         </button>
-        <h1 className="title">{t('privacy.title')}</h1>
+        <h1 className="title topbar-title">{t('privacy.title')}</h1>
+        <LanguagePicker />
       </header>
       <div className="page">
         <p className="muted">
@@ -94,7 +95,6 @@ export function Privacy() {
         <Link className="btn" to="/avis">
           {t('fb.title')}
         </Link>
-        <LanguagePicker compact />
       </div>
     </main>
   );

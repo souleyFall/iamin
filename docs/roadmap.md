@@ -36,6 +36,8 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 28  | `feat(overview)` : tableau de bord du propriétaire, en lecture seule               | fusionnée |
 | 29  | `feat` : date des tournois, page de confidentialité, trois filtres                 | fusionnée |
 | 30  | `feat(rgpd)` : suppressions automatiques (joueurs à 12 mois, tickets à 30 jours)   | fusionnée |
+| 31  | `feat(rgpd)` : adresse de contact réglée au déploiement                            | fusionnée |
+| 32  | `feat(web)` : menu de langue en haut des écrans                                    | fusionnée |
 
 ## Après
 
