@@ -230,6 +230,16 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D32. Suppressions automatiques
+
+- **Pourquoi** : le registre annonçait deux durées que le code n'appliquait pas (trouvé en écrivant la page de confidentialité, D31).
+- **Joueurs, 12 mois** (de calendrier) après la **dernière activité** du tournoi : créé avant le seuil, prévu avant (ou sans date) et aucune ligne du journal depuis. Cela vise les tournois finis comme les abandonnés ; un tournoi reporté ou encore touché est gardé. Il n'existe pas de « date de fin » en base : la dernière ligne du journal en tient lieu.
+- **Anonymiser plutôt que supprimer** les participants : le tableau, le calendrier et le classement désignent les joueurs par leur identifiant ; supprimer les lignes casserait les résultats. Le pseudo (et sa clé de recherche) devient `anon-` et 8 caractères aléatoires, le lien personnel est détruit, `anonymizedAt` est daté. Les inscriptions jamais retenues (à valider, liste d'attente), dont aucun tableau ne dépend, sont **supprimées**. Le journal ne contient aucun pseudo (D17). Les pseudos effacés ne comptent plus dans « joueurs différents » (D30).
+- **Tickets de réinitialisation** : supprimés 30 jours après leur clôture (utilisés ou classés). Les demandes ouvertes ne sont pas touchées : le propriétaire doit encore les traiter.
+- **Exécution** : dans l'API, une minute après le démarrage puis chaque jour ; un tournoi à la fois dans une transaction qui verrouille sa ligne et revérifie l'inactivité. Le bilan (des nombres) est journalisé (`retention.purge`), un échec aussi (`retention.failed`) et sera retenté le lendemain. Une seule instance d'API (D21) : pas de coordination entre instances.
+- **Irréversible** : la seule trace restante est dans les sauvegardes, 30 jours au plus. **Une restauration d'une ancienne sauvegarde remet des pseudos ; le passage suivant les efface de nouveau.**
+- **Hors périmètre** : suppression automatique des tournois eux-mêmes, des comptes inactifs, et purge des retours (toujours un bouton du propriétaire, D23). Un message du chat Plato déjà copié ailleurs n'est pas concerné.
+
 ## D31. Date des tournois, page de confidentialité, filtres du tableau de bord
 
 - **Date et heure** (`Tournament.startsAt`, migration) : demandées à la création (obligatoires dans l'écran, facultatives dans l'API et vides pour les tournois d'avant). Enregistrées en **UTC** ; l'admin saisit à l'heure de son appareil et chaque personne lit à la sienne, **avec le nom du fuseau** : les joueurs Plato sont partout dans le monde. L'API refuse une heure sans décalage horaire ou une année hors 2020-2100. Le détenteur la change à tout moment (un tournoi se reporte), le journal le note. Elle apparaît sur la page des joueurs, la liste et l'en-tête des tournois, et le tableau de bord. Pas dans les messages copiés pour le chat : un texte figé ne s'adapte pas au fuseau de chacun.

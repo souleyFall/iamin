@@ -123,14 +123,14 @@ export const privacy = defineMessages({
 
   'privacy.keep.title': ['Durées', 'How long', 'Plazos'],
   'privacy.keep.players': [
-    'Inscriptions et résultats : gardés avec le tournoi. Il n’y a pas encore de suppression automatique. Annuler ton inscription avec ton lien personnel, avant le tirage, supprime ta ligne tout de suite ; sinon, demande son effacement.',
-    'Registrations and results: kept with the tournament. There is no automatic deletion yet. Cancelling your registration with your personal link, before the draw, deletes it right away; otherwise, ask for it to be erased.',
-    'Inscripciones y resultados: se conservan con el torneo. Aún no hay borrado automático. Si anulas tu inscripción con tu enlace personal, antes del sorteo, se borra al momento; si no, pide que se borre.',
+    'Joueurs : 12 mois après la dernière activité d’un tournoi, les pseudos sont remplacés automatiquement par un code anonyme et les liens personnels détruits ; les résultats restent, sans ton pseudo. Les inscriptions jamais retenues (à valider, liste d’attente) sont alors supprimées. Avant ce délai, annuler ton inscription avec ton lien personnel, avant le tirage, supprime ta ligne tout de suite ; tu peux aussi demander son effacement.',
+    'Players: 12 months after a tournament’s last activity, usernames are automatically replaced with an anonymous code and personal links are destroyed; results remain, without your username. Registrations that never got in (awaiting approval, waiting list) are deleted at that point. Before then, cancelling your registration with your personal link, before the draw, deletes it right away; you can also ask for it to be erased.',
+    'Jugadores: 12 meses después de la última actividad de un torneo, los usuarios se sustituyen automáticamente por un código anónimo y se destruyen los enlaces personales; los resultados quedan, sin tu usuario. Las inscripciones que nunca entraron (por validar, lista de espera) se borran entonces. Antes de ese plazo, si anulas tu inscripción con tu enlace personal, antes del sorteo, se borra al momento; también puedes pedir que se borre.',
   ],
   'privacy.keep.accounts': [
-    'Comptes : tant qu’ils existent ; suppression sur demande. Les demandes de nouveau mot de passe n’ont pas encore de suppression automatique.',
-    'Accounts: as long as they exist; deleted on request. Password reset requests are not deleted automatically yet.',
-    'Cuentas: mientras existan; se borran a petición. Las solicitudes de nueva contraseña todavía no se borran automáticamente.',
+    'Comptes : tant qu’ils existent ; suppression sur demande. Les demandes de nouveau mot de passe terminées sont supprimées automatiquement 30 jours plus tard.',
+    'Accounts: as long as they exist; deleted on request. Closed password reset requests are deleted automatically 30 days later.',
+    'Cuentas: mientras existan; se borran a petición. Las solicitudes de nueva contraseña cerradas se borran automáticamente 30 días después.',
   ],
   'privacy.keep.security': [
     'Sessions : 7 jours au plus (12 heures pour le propriétaire). Journal de sécurité : 30 jours.',

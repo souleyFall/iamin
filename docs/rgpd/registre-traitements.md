@@ -32,7 +32,7 @@ Le RGPD s'applique à toute donnée relative à une personne identifiable, même
 | Données              | Pseudo Plato, statut d'inscription, présence, résultats des matchs, date d'inscription                                                                                                                                                                                               |
 | Personnes concernées | Joueurs (sans compte)                                                                                                                                                                                                                                                                |
 | Destinataires        | Les admins du groupe ; le pseudo et les résultats sont visibles sur la page publique, mais seulement une fois l'inscription validée                                                                                                                                                  |
-| Conservation         | Aujourd'hui : avec le tournoi, **aucune suppression automatique** (effacement sur demande). Proposition **non encore appliquée** : 12 mois après la fin du tournoi, puis suppression ou anonymisation                                                                                |
+| Conservation         | **Appliqué automatiquement (D32)** : 12 mois après la dernière activité du tournoi, les pseudos des participants sont remplacés par un code anonyme et leurs liens détruits ; les inscriptions jamais retenues sont supprimées. Effacement sur demande avant ce délai                |
 | Minimisation         | Aucun e-mail, aucun nom réel, aucune adresse IP stockée dans la base                                                                                                                                                                                                                 |
 | Droits               | Le joueur annule via son lien personnel ; effacement sur demande à l'admin du groupe                                                                                                                                                                                                 |
 | Suppression          | Annuler ou retirer un joueur supprime sa ligne (aucune trace conservée)                                                                                                                                                                                                              |
@@ -45,7 +45,7 @@ Le RGPD s'applique à toute donnée relative à une personne identifiable, même
 | ------------ | --------------------------------------------------------------------------- |
 | Finalité     | Rendre l'accès à un admin après vérification d'identité par le propriétaire |
 | Données      | Identifiant, pseudo Plato, date de la demande, état du ticket               |
-| Conservation | Objectif : 30 jours après clôture. **Purge automatique non encore codée**   |
+| Conservation | **Appliqué automatiquement (D32)** : supprimés 30 jours après leur clôture  |
 
 ## Traitement 4 : journal des événements d'un tournoi
 

@@ -31,6 +31,7 @@ import { ClientErrorsController } from './logging/client-errors.controller';
 import { OverviewController } from './overview/overview.controller';
 import { OverviewService } from './overview/overview.service';
 import { PrismaService } from './prisma.service';
+import { RetentionService } from './retention/retention.service';
 import { EventsService } from './tournaments/events.service';
 import { LiveController } from './tournaments/live.controller';
 import { LiveService } from './tournaments/live.service';
@@ -77,6 +78,7 @@ export class AppModule {
       ],
       providers: [
         OverviewService,
+        RetentionService,
         { provide: APP_CONFIG, useValue: config },
         PrismaService,
         SessionService,
