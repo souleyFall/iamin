@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { PrivacyLink } from '../components/PrivacyLink';
 import { useI18n } from '../lib/i18n';
 
@@ -74,6 +75,7 @@ export function AcceptInvitation() {
 
   return (
     <main className="login">
+      <LanguagePicker className="lang-corner" />
       <div className="logo">i-am-in</div>
       {user ? (
         <section className="panel">

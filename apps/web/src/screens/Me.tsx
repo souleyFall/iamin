@@ -13,10 +13,11 @@ export function Me() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar" style={{ justifyContent: 'space-between' }}>
         <h1 className="title" style={{ padding: '4px 4px 0' }}>
           {t('me.title')}
         </h1>
+        <LanguagePicker />
       </header>
       <div className="page">
         <div className="panel">
@@ -54,7 +55,6 @@ export function Me() {
         <p className="hint" style={{ textAlign: 'center' }}>
           <PrivacyLink />
         </p>
-        <LanguagePicker />
         <div className="field">
           <span className="section-title" style={{ fontSize: 20 }}>
             {t('me.theme')}

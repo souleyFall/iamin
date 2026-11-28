@@ -134,9 +134,11 @@ describe('confidentialité', () => {
 
   it('existe en anglais et en espagnol', async () => {
     const user = renderAt('/confidentialite');
-    await user.click(await screen.findByRole('button', { name: 'English' }));
+    await user.click(await screen.findByRole('button', { name: 'Langue : Français' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'English' }));
     expect(screen.getByRole('heading', { name: 'Your rights' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getByRole('button', { name: 'Language : English' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Español' }));
     expect(screen.getByRole('heading', { name: 'Tus derechos' })).toBeTruthy();
   });
 

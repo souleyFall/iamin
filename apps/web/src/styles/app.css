@@ -1253,3 +1253,81 @@ textarea.input {
   padding-inline-start: 20px;
   list-style: disc;
 }
+
+/* ----- Choix de la langue : en haut, un bouton qui déroule la liste ----- */
+.lang-menu {
+  position: relative;
+  flex: none;
+}
+.lang-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lang-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 170px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.lang-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.lang-list button:hover,
+.lang-list button:focus-visible {
+  background: var(--raised);
+}
+.lang-list button[aria-checked='true'] {
+  font-weight: 700;
+}
+.lang-list button svg {
+  color: var(--ok);
+}
+.lang-trigger:focus-visible,
+.lang-list button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.login {
+  position: relative;
+}
+.lang-corner {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 20px;
+}
+.topbar-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-start;
+  gap: 8px;
+}

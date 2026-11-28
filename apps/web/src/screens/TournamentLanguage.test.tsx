@@ -90,7 +90,8 @@ describe('page des joueurs', () => {
   it('le joueur peut en changer pour lui-même, et son choix reste sur son appareil', async () => {
     handlers[route] = () => ({ body: view('en') });
     const user = renderAt(`/t/${SLUG}`);
-    await user.click(await screen.findByRole('button', { name: 'Español' }));
+    await user.click(await screen.findByRole('button', { name: 'Language : English' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Español' }));
     expect(await screen.findByText('Inscritos · 1')).toBeTruthy();
     expect(localStorage.getItem('iamin-lang')).toBe('es');
     // Rien n'est envoyé au serveur : la langue du joueur ne quitte pas son appareil.

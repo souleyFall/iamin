@@ -6,6 +6,7 @@ import type { FeedbackKind } from '../api/types';
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { PrivacyLink } from '../components/PrivacyLink';
 import { useI18n } from '../lib/i18n';
 import { FEEDBACK_KIND_KEY } from '../lib/labels';
@@ -69,7 +70,8 @@ export function Feedback() {
     <main className="login">
       <header className="topbar" style={{ alignSelf: 'stretch' }}>
         {back}
-        <h1 className="title">{t('fb.title')}</h1>
+        <h1 className="title topbar-title">{t('fb.title')}</h1>
+        <LanguagePicker />
       </header>
       <form className="panel" onSubmit={submit}>
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>

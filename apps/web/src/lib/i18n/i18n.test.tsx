@@ -139,7 +139,8 @@ describe('fournisseur de langue', () => {
         <Probe />
       </I18nProvider>,
     );
-    await user.click(screen.getByRole('button', { name: 'Français' }));
+    await user.click(screen.getByRole('button', { name: /^Idioma :/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Français' }));
     expect(screen.getByText('fr:Tournois')).toBeTruthy();
     expect(localStorage.getItem('iamin-lang')).toBe('fr');
     expect(document.documentElement.lang).toBe('fr');
@@ -154,20 +155,22 @@ describe('fournisseur de langue', () => {
     expect(screen.getByText('fr:Tournois')).toBeTruthy();
   });
 
-  it('chaque langue s’écrit dans sa propre langue, et la langue active est annoncée', () => {
+  it('chaque langue s’écrit dans sa propre langue, et la langue active est annoncée', async () => {
+    const user = userEvent.setup();
     render(
       <I18nProvider defaultLocale="en">
         <LanguagePicker />
       </I18nProvider>,
     );
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    await user.click(screen.getByRole('button', { name: 'Language : English' }));
+    expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual([
       'Français',
       'English',
       'Español',
     ]);
-    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(
+      screen.getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked'),
+    ).toBe('true');
   });
 
   it('ignore une valeur enregistrée qui n’est pas une langue connue', () => {
