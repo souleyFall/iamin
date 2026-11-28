@@ -54,6 +54,8 @@ const SECTIONS: { title: MessageKey; items: MessageKey[] }[] = [
 export function Privacy() {
   const { t, date } = useI18n();
   const navigate = useNavigate();
+  // Fixée à la construction (CONTACT_EMAIL, voir .env.prod) : jamais écrite dans le dépôt.
+  const contact = ((import.meta.env.VITE_CONTACT_EMAIL as string | undefined) ?? '').trim();
   return (
     <main className="legal">
       <header className="topbar">
@@ -81,6 +83,11 @@ export function Privacy() {
               {section.items.map((item) => (
                 <li key={item}>{t(item)}</li>
               ))}
+              {section.title === 'privacy.who.title' && contact !== '' && (
+                <li>
+                  {t('privacy.who.email')} <a href={`mailto:${contact}`}>{contact}</a>
+                </li>
+              )}
             </ul>
           </section>
         ))}

@@ -115,6 +115,23 @@ describe('confidentialité', () => {
     expect(screen.getByText(/CNIL/)).toBeTruthy();
   });
 
+  it('affiche l’adresse de contact réglée à la construction, cliquable', async () => {
+    vi.stubEnv('VITE_CONTACT_EMAIL', 'contact@exemple.test');
+    renderAt('/confidentialite');
+    const link = await screen.findByRole('link', { name: 'contact@exemple.test' });
+    expect(link.getAttribute('href')).toBe('mailto:contact@exemple.test');
+    vi.unstubAllEnvs();
+  });
+
+  it('sans adresse réglée, n’affiche aucune ligne d’e-mail (le formulaire reste le contact)', async () => {
+    vi.stubEnv('VITE_CONTACT_EMAIL', '');
+    renderAt('/confidentialite');
+    await screen.findByRole('heading', { name: 'Responsable' });
+    expect(screen.queryByText('Par e-mail :', { exact: false })).toBeNull();
+    expect(screen.getByText(/le formulaire « Donner mon avis »/)).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
+
   it('existe en anglais et en espagnol', async () => {
     const user = renderAt('/confidentialite');
     await user.click(await screen.findByRole('button', { name: 'English' }));
