@@ -231,6 +231,15 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D33. Le gagnant d’un tournoi terminé
+
+- **Demande** : voir le nom du gagnant dans les vues d’ensemble et à l’ouverture d’un tournoi.
+- **Où** : liste des tournois d’un groupe, en haut de chaque onglet d’un tournoi, cartes du tableau de bord du propriétaire ; la page des joueurs le disait pour l’élimination, elle le dit aussi pour la ligue.
+- **Qui gagne** : le champion du tableau ; en ligue, le premier du classement une fois **tous** les matchs joués (les départages tranchent toujours, il n’y a qu’un premier).
+- **Calculé, pas enregistré** (`tournaments/winners.ts`) : à partir du tirage et des résultats, en deux requêtes pour toute une liste. Un résultat corrigé ou annulé change ou retire le gagnant aussitôt ; aucune migration.
+- **Cela amende D30** : le tableau de bord ne montrait aucun pseudo de joueur, il montre maintenant **celui du gagnant, et lui seul** (testé : le perdant et les autres inscrits n’y apparaissent pas). Page de confidentialité et registre mis à jour.
+- **Après 12 mois** (D32), le gagnant n’est plus que son code anonyme, comme partout ailleurs.
+
 ## D32. Suppressions automatiques
 
 - **Pourquoi** : le registre annonçait deux durées que le code n'appliquait pas (trouvé en écrivant la page de confidentialité, D31).
@@ -252,7 +261,7 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 ## D30. Tableau de bord du propriétaire, en lecture seule
 
 - **Demande** : le propriétaire veut une vue d'ensemble de la plateforme (groupes, super admins, admins, tournois, inscrits, comptes actifs, filtres par état), **sans pouvoir modifier ni intervenir**.
-- **Cela amende D14**, qui disait que le propriétaire ne lit pas les données internes des groupes. Il lit désormais une **synthèse** : noms des groupes et des tournois, leur format et leur état, le nombre d'inscrits, les identifiants et pseudos Plato des admins, qui tient la main. Il ne lit toujours **ni les pseudos des joueurs, ni les inscriptions une par une, ni les matchs, ni le journal, ni les liens publics** : les joueurs n'y sont que des nombres. Les routes des tournois restent fermées (`allowOwner` faux, 404, testé).
+- **Cela amende D14**, qui disait que le propriétaire ne lit pas les données internes des groupes. Il lit désormais une **synthèse** : noms des groupes et des tournois, leur format et leur état, le nombre d'inscrits, les identifiants et pseudos Plato des admins, qui tient la main. Il ne lit toujours **ni les pseudos des joueurs (sauf, depuis D33, celui du gagnant d’un tournoi terminé), ni les inscriptions une par une, ni les matchs, ni le journal, ni les liens publics** : les joueurs n'y sont que des nombres. Les routes des tournois restent fermées (`allowOwner` faux, 404, testé).
 - **Lecture seule par construction** : deux routes, `GET /overview` et `GET /overview/tournaments`, réservées au rôle propriétaire (double authentification obligatoire). Un test de politique des routes échoue si une autre méthode apparaît sous `/overview`. L'écran n'a aucun bouton d'action ni lien vers un tournoi. L'assistance déjà prévue par D14 (réinviter un super admin, retirer un membre depuis un groupe) ne change pas : elle n'est pas dans le tableau de bord.
 - **« Actifs »** : des comptes d'admins seulement (le propriétaire est exclu, les joueurs n'ont pas de compte et ne sont pas suivis). _En ligne_ : session vue il y a moins de 15 minutes. _7 et 30 jours_ : dernière requête d'une session encore là, ou dernière connexion réussie du journal de sécurité (gardé 30 jours, D25). Aucune nouvelle donnée n'est collectée.
 - **Inscriptions** : acceptés, en liste d'attente et à valider (un joueur remplacé ne compte plus) ; « joueurs différents » compte un même pseudo une seule fois (clé insensible à la casse). Ce n'est pas un nombre de personnes : un pseudo peut être partagé ou changé.

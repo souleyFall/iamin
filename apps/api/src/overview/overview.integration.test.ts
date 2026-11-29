@@ -2,7 +2,8 @@
  * Tableau de bord du propriétaire : vraie API, vraie base `…_test`. On vérifie surtout ce qu'il ne
  * donne pas : aucune écriture, aucun pseudo de joueur, aucun accès pour les autres rôles.
  */
-import { GroupRole, Role } from '@prisma/client';
+import { buildBracket } from '@iamin/engine';
+import { GroupRole, type Prisma, Role } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   Client,
@@ -53,6 +54,7 @@ interface Listing {
     format: string;
     group: { name: string };
     holder: string | null;
+    winner: string | null;
     counts: { accepted: number; waitlist: number; pending: number };
   }[];
 }
@@ -267,7 +269,49 @@ describe.skipIf(!testDatabaseUrl)('vue d’ensemble du propriétaire (base réel
     }
   });
 
-  it('ne montre ni pseudo de joueur, ni lien public, ni mot de passe', async () => {
+  it('montre le gagnant d’un tournoi terminé, et aucun autre pseudo (D33)', async () => {
+    const { b } = await world();
+    const done = await t.prisma.tournament.findFirstOrThrow({ where: { groupId: b.id } });
+    const player = async (name: string) =>
+      (
+        await t.prisma.registration.create({
+          data: {
+            tournamentId: done.id,
+            platoName: name,
+            platoKey: name.toLowerCase(),
+            status: 'ACCEPTED',
+          },
+        })
+      ).id;
+    const ids = [await player('Gagnante'), await player('Perdant')];
+    const bracket = buildBracket(ids, 'graine');
+    const final = bracket.rounds[0]![0]!;
+    const winnerIsA = final.a.kind === 'player' && final.a.playerId === ids[0];
+    await t.prisma.tournament.update({
+      where: { id: done.id },
+      data: { structure: bracket as unknown as Prisma.InputJsonValue, drawnAt: new Date() },
+    });
+    await t.prisma.matchResult.create({
+      data: {
+        tournamentId: done.id,
+        code: final.id,
+        scoreA: winnerIsA ? 1 : 0,
+        scoreB: winnerIsA ? 0 : 1,
+      },
+    });
+
+    const owner = await loggedIn('owner');
+    const list = (await owner.request('GET', '/overview/tournaments')).body as Listing;
+    const byName = Object.fromEntries(list.tournaments.map((x) => [x.name, x.winner]));
+    expect(byName).toEqual({
+      'Coupe finie': 'Gagnante',
+      'Coupe en cours': null,
+      'Coupe ouverte': null,
+    });
+    expect(JSON.stringify(list)).not.toMatch(/Perdant|SecretJoueur/i);
+  });
+
+  it('hors gagnant, ne montre ni pseudo de joueur, ni lien public, ni mot de passe', async () => {
     await world();
     const owner = await loggedIn('owner');
     const text = JSON.stringify([

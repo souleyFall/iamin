@@ -4,6 +4,7 @@ import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
 import { When } from '../components/When';
+import { WinnerLine } from '../components/WinnerLine';
 import { useCurrentGroup } from '../groups/current';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
@@ -92,6 +93,7 @@ function Loaded({
         </Link>
         <span className={STATUS_CLASS[tour.status]}>{t(STATUS_KEY[tour.status])}</span>
       </header>
+      <WinnerLine name={tour.winner} className="winner-banner" />
       <RelayBar ctx={ctx} />
       <nav className="tabs" aria-label={t('tabs.label')} style={{ marginTop: 8 }}>
         {TABS.map((tab) => (

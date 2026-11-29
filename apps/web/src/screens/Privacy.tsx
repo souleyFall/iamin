@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
 
 /** À changer à chaque modification du contenu de la page. */
-export const PRIVACY_UPDATED = '2026-11-28';
+export const PRIVACY_UPDATED = '2026-11-29';
 
 const SECTIONS: { title: MessageKey; items: MessageKey[] }[] = [
   { title: 'privacy.who.title', items: ['privacy.who.name', 'privacy.who.contact'] },

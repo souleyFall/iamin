@@ -18,6 +18,7 @@ import {
 import { newToken, sha256 } from '../auth/crypto';
 import { PrismaService } from '../prisma.service';
 import { EventsService } from './events.service';
+import { winnerNames } from './winners';
 
 /** Inscriptions en attente de validation, par tournoi : borne le gain d'un robot sur le lien public (R8). */
 export const MAX_PENDING = 200;
@@ -112,8 +113,13 @@ export class TournamentsService {
       orderBy: { createdAt: 'desc' },
       select: { ...tournamentSelect, registrations: { select: { status: true } } },
     });
+    const winners = await winnerNames(
+      this.prisma,
+      rows.map((t) => t.id),
+    );
     return rows.map(({ registrations, ...t }) => ({
       ...t,
+      winner: winners.get(t.id) ?? null,
       counts: countByStatus(registrations.map((r) => r.status)),
     }));
   }
@@ -130,7 +136,8 @@ export class TournamentsService {
       },
     });
     if (!tournament) throw new NotFoundException(TOURNAMENT_NOT_FOUND);
-    return tournament;
+    const winners = await winnerNames(this.prisma, [tournament.id]);
+    return { ...tournament, winner: winners.get(tournament.id) ?? null };
   }
 
   async update(

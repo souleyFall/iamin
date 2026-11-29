@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { RelayOffer } from '../components/RelayOffer';
 import { When } from '../components/When';
+import { WinnerLine } from '../components/WinnerLine';
 import { useCurrentGroup } from '../groups/current';
 import { useI18n, type I18n } from '../lib/i18n';
 import { countsLine, FORMAT_KEY, STATUS_CLASS, STATUS_KEY } from '../lib/labels';
@@ -133,6 +134,7 @@ export function Tournaments() {
                       <span className="when-line">
                         <When value={tour.startsAt} />
                       </span>
+                      <WinnerLine name={tour.winner} />
                       <span className="row-head">
                         <span className="tabular">{countsLine(tour.counts, tour.capacity, t)}</span>
                         <span className={relay.className} style={{ fontSize: 13, fontWeight: 600 }}>

@@ -1331,3 +1331,23 @@ textarea.input {
   align-self: flex-start;
   gap: 8px;
 }
+
+/* Gagnant d'un tournoi terminé (D33) : sur les cartes des listes et en haut du tournoi. */
+.winner-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.winner-line > svg {
+  flex: none;
+}
+.winner-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.winner-banner {
+  margin: 4px 16px 0;
+  font-size: 17px;
+}

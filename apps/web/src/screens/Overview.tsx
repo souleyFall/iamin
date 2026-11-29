@@ -13,6 +13,7 @@ import type {
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
 import { When } from '../components/When';
+import { WinnerLine } from '../components/WinnerLine';
 import { useI18n } from '../lib/i18n';
 import { FORMAT_KEY, initialOf, STATUS_CLASS, STATUS_KEY } from '../lib/labels';
 
@@ -25,7 +26,7 @@ type Section = 'tournaments' | 'groups' | 'people';
 /**
  * Tableau de bord du propriétaire : des totaux, puis les tournois (filtrables), les groupes et les
  * personnes. Tout est en lecture : aucun bouton ne modifie quoi que ce soit, et les joueurs n'y
- * apparaissent que sous forme de nombres.
+ * apparaissent que sous forme de nombres, sauf le gagnant d'un tournoi terminé (D33).
  */
 export function Overview() {
   const { user } = useAuth();
@@ -239,6 +240,7 @@ function Tournaments({ data }: { data: Summary }) {
             <span className="when-line">
               <When value={tour.startsAt} />
             </span>
+            <WinnerLine name={tour.winner} />
             <span className="tabular">
               {t('ov.places', { n: tour.counts.accepted, capacity: tour.capacity })}
               {tour.counts.waitlist > 0 && ` · ${t('ov.waiting', { n: tour.counts.waitlist })}`}
