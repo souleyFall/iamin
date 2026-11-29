@@ -174,10 +174,118 @@ ul {
   font-size: 16px;
   font-weight: 600;
 }
-.nav-twin {
+
+/* ----- Écran « Moi » : de l'air entre les blocs, une seule liste d'actions ----- */
+.page.me {
+  gap: 28px;
+  padding-top: 14px;
+}
+.me-id {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.avatar.me-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  font-size: 34px;
+}
+.me-id-text {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.me-id-text b {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.me-id-text .tag {
+  margin-top: 8px;
+}
+/* Les filets entre les lignes sont le fond qui paraît dans l'écart d'un pixel. */
+.me-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--line);
+}
+.nav-twin {
+  display: contents;
+}
+.me-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 16px;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.me-row:hover {
+  background: var(--raised);
+}
+/* Le contour de focus rentre dans la ligne : la liste rogne ce qui dépasse. */
+.me-row:focus-visible {
+  outline-offset: -3px;
+}
+.me-row > svg {
+  flex: none;
+  color: var(--muted);
+}
+.me-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.me-row-text small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.me-row-next {
+  display: flex;
+  color: var(--muted);
+}
+.me-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  padding: 0 4px;
+  font-weight: 500;
+}
+.me-setting .segmented button {
+  min-height: 44px;
+  padding: 0 20px;
+}
+.me-logout {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  background: transparent;
+  color: var(--bad);
+  font-weight: 600;
+}
+.me-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* ----- Touches (boutons) ----- */
@@ -783,6 +891,23 @@ textarea.input {
   /* Écran Moi : la barre latérale offre déjà ces liens. */
   .shell-app .nav-twin {
     display: none;
+  }
+  /* Ordinateur : une colonne étroite, pour que chevrons et réglages restent près de leur libellé. */
+  .shell-app .page.me {
+    gap: 32px;
+  }
+  .shell-app .page.me:not(.page-wide) > * {
+    max-width: 560px;
+  }
+  .shell-app .me-foot {
+    align-items: flex-start;
+    margin-top: 0;
+    text-align: left;
+  }
+  .shell-app .page.me:not(.page-wide) > .me-logout {
+    width: auto;
+    align-self: flex-start;
+    padding: 0 4px;
   }
   .shell-app .nav a {
     flex: 0 0 auto;

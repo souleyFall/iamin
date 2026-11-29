@@ -13,9 +13,9 @@ export const screensBasic = defineMessages({
   'me.feedbackInbox': ['Retours des utilisateurs', 'User feedback', 'Comentarios de los usuarios'],
   'me.security': ['Sécurité du compte', 'Account security', 'Seguridad de la cuenta'],
   'me.securityMfa': [
-    ' (double authentification)',
-    ' (two-factor authentication)',
-    ' (verificación en dos pasos)',
+    'Double authentification à activer',
+    'Two-factor authentication not set up',
+    'Verificación en dos pasos sin activar',
   ],
   'me.giveFeedback': ['Donner mon avis', 'Give feedback', 'Dar mi opinión'],
   'me.theme': ['Thème', 'Theme', 'Tema'],
