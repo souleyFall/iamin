@@ -549,14 +549,27 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
       expect((await publicRegister(tour.publicSlug, 'SOULEY')).status).toBe(409);
     });
 
-    it('refuse les inscriptions quand le tournoi est en pointage, et sur un lien inconnu', async () => {
+    it('garde les inscriptions ouvertes pendant le pointage, jusqu’au tirage (D7)', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
       const tour = await create(alice, a.id);
-      await alice.request('PATCH', `/groups/${a.id}/tournaments/${tour.id}`, {
-        status: 'CHECK_IN',
-      });
-      expect((await publicRegister(tour.publicSlug, 'Tard')).status).toBe(409);
+      const base = `/groups/${a.id}/tournaments/${tour.id}`;
+      for (const name of ['Un', 'Deux']) {
+        const player = await addPlayer(alice, a.id, tour.id, name);
+        await alice.request('PATCH', base, { status: 'CHECK_IN' });
+        await alice.request('PATCH', `${base}/registrations/${player.id}`, { presence: 'PRESENT' });
+      }
+      const info = await client().request('GET', `/public/tournaments/${tour.publicSlug}`);
+      expect(info.body).toMatchObject({ status: 'CHECK_IN', registrationOpen: true });
+      const view = await client().request('GET', `/public/tournaments/${tour.publicSlug}/view`);
+      expect(view.body).toMatchObject({ registrationOpen: true });
+      expect((await publicRegister(tour.publicSlug, 'Retardataire')).status).toBe(201);
+
+      // Le tirage démarre le tournoi : c'est lui, et lui seul, qui ferme les inscriptions.
+      expect((await alice.request('POST', `${base}/draw`, {})).status).toBe(201);
+      const after = await client().request('GET', `/public/tournaments/${tour.publicSlug}`);
+      expect(after.body).toMatchObject({ registrationOpen: false });
+      expect((await publicRegister(tour.publicSlug, 'Trop_tard')).status).toBe(409);
       expect((await publicRegister('y'.repeat(22), 'Nul')).status).toBe(404);
     });
 

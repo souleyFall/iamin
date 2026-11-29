@@ -386,6 +386,24 @@ describe('tirage : les matchs s’ouvrent sans clic de plus', () => {
     expect(screen.getByRole('tab', { name: /Finale/ })).toBeTruthy();
   });
 
+  it('prévient que les inscriptions à valider resteront hors du tirage, qui les ferme', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({
+      body: tournament({
+        status: 'CHECK_IN',
+        drawnAt: null,
+        drawSeed: null,
+        registrations: [reg('r1'), reg('r2'), { ...reg('r3', 'UNKNOWN'), status: 'PENDING' }],
+      }),
+    });
+    renderAt('/tournois/t1/tirage');
+    expect(
+      await screen.findByText(
+        'Inscription encore à valider : 1. Le tirage ferme les inscriptions et la laisse de côté.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('un tirage déjà fait renvoie vers les matchs, la graine reste repliée', async () => {
     signedIn();
     handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: tournament() });

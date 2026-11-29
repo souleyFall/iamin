@@ -27,7 +27,7 @@ import {
 } from '@iamin/engine';
 import { PrismaService } from '../prisma.service';
 import { EventsService } from './events.service';
-import { assertHolder, TournamentsService } from './tournaments.service';
+import { assertHolder, isOpen, TournamentsService } from './tournaments.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -457,7 +457,7 @@ export class MatchesService {
       status: t.status,
       language: t.language,
       startsAt: t.startsAt,
-      registrationOpen: t.status === TournamentStatus.REGISTRATION,
+      registrationOpen: isOpen(t.status),
       revision,
     };
     if (!t.structure) {

@@ -316,7 +316,7 @@ export class TournamentsService {
       select: { name: true, format: true, status: true, language: true, startsAt: true },
     });
     if (!tournament) throw new NotFoundException(TOURNAMENT_NOT_FOUND);
-    return { ...tournament, registrationOpen: tournament.status === TournamentStatus.REGISTRATION };
+    return { ...tournament, registrationOpen: isOpen(tournament.status) };
   }
 
   /** Inscription via le lien public : en attente de validation. Le lien personnel n'est montré qu'ici. */
@@ -330,7 +330,8 @@ export class TournamentsService {
         });
         if (!found) throw new NotFoundException(TOURNAMENT_NOT_FOUND);
         const tournament = await this.lockTournamentById(tx, found.id);
-        if (tournament.status !== TournamentStatus.REGISTRATION) {
+        // Ouvertes jusqu'au tirage, pointage compris : c'est le démarrage du tournoi qui les ferme.
+        if (!isOpen(tournament.status)) {
           throw new ConflictException('Les inscriptions sont closes');
         }
         const pending = await tx.registration.count({
@@ -510,7 +511,7 @@ function assertLeagueSize(format: TournamentFormat, capacity: number): void {
   }
 }
 
-/** Avant le tirage : inscriptions et pointage sont modifiables. Après : tout est figé. */
+/** Avant le tirage : inscriptions (publiques aussi) et pointage sont ouverts. Après : tout est figé. */
 export const isOpen = (status: TournamentStatus): boolean =>
   status === TournamentStatus.REGISTRATION || status === TournamentStatus.CHECK_IN;
 

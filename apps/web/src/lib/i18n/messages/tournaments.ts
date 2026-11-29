@@ -132,9 +132,9 @@ export const tournaments = defineMessages({
   'check.absent_other': ['absents', 'absent', 'ausentes'],
   'check.toCheck': ['à pointer', 'to check in', 'por registrar'],
   'check.openHint': [
-    'Les inscriptions sont ouvertes. Ouvre le pointage quand les joueurs arrivent.',
-    'Registration is open. Open check-in when players arrive.',
-    'Las inscripciones están abiertas. Abre la asistencia cuando lleguen los jugadores.',
+    'Ouvre le pointage quand les joueurs arrivent. Les inscriptions restent ouvertes jusqu’au tirage.',
+    'Open check-in when players arrive. Registration stays open until the draw.',
+    'Abre la asistencia cuando lleguen los jugadores. Las inscripciones siguen abiertas hasta el sorteo.',
   ],
   'check.open': ['Ouvrir le pointage', 'Open check-in', 'Abrir la asistencia'],
   'check.none': [
@@ -217,6 +217,16 @@ export const tournaments = defineMessages({
     'Il faut au moins 2 joueurs présents.',
     'At least 2 players must be present.',
     'Hacen falta al menos 2 jugadores presentes.',
+  ],
+  'draw.pending_one': [
+    'Inscription encore à valider : {count}. Le tirage ferme les inscriptions et la laisse de côté.',
+    'Registration still to approve: {count}. The draw closes registration and leaves it out.',
+    'Inscripción aún por validar: {count}. El sorteo cierra las inscripciones y la deja fuera.',
+  ],
+  'draw.pending_other': [
+    'Inscriptions encore à valider : {count}. Le tirage ferme les inscriptions et les laisse de côté.',
+    'Registrations still to approve: {count}. The draw closes registration and leaves them out.',
+    'Inscripciones aún por validar: {count}. El sorteo cierra las inscripciones y las deja fuera.',
   ],
   'draw.fairHint': [
     'Le serveur choisit la graine et la publie avec la liste des joueurs : personne ne peut « essayer » un tirage jusqu’à obtenir celui qu’il veut. Le tirage ne se refait pas.',
