@@ -38,6 +38,7 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 30  | `feat(rgpd)` : suppressions automatiques (joueurs à 12 mois, tickets à 30 jours)   | fusionnée |
 | 31  | `feat(rgpd)` : adresse de contact réglée au déploiement                            | fusionnée |
 | 32  | `feat(web)` : menu de langue en haut des écrans                                    | fusionnée |
+| 33  | `feat` : nom du gagnant dans les listes et dans le tournoi                         | fusionnée |
 
 ## Après
 

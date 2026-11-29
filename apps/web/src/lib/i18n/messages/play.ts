@@ -22,6 +22,7 @@ export const play = defineMessages({
     'El sorteo no está hecho. ',
   ],
   'play.goToDraw': ['Va à l’onglet Tirage.', 'Go to the Draw tab.', 'Ve a la pestaña Sorteo.'],
+  'winner.line': ['Vainqueur : {name}', 'Winner: {name}', 'Ganador: {name}'],
   'play.champion': [
     'Vainqueur du tournoi : {name}',
     'Tournament winner: {name}',

@@ -123,6 +123,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   allowDraws: false,
   language: 'fr',
   startsAt: null,
+  winner: null,
   createdAt: '2026-11-22T10:00:00Z',
   drawnAt: null,
   drawSeed: null,

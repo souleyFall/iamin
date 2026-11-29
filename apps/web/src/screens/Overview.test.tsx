@@ -69,6 +69,7 @@ const page: OverviewTournamentPage = {
       startsAt: null,
       group: { id: 'g1', name: 'Les Stratèges' },
       holder: 'boss',
+      winner: 'itachi',
       counts: { accepted: 8, waitlist: 2, pending: 0 },
     },
   ],
@@ -138,6 +139,7 @@ describe('tableau de bord du propriétaire', () => {
     expect(screen.getByRole('button', { name: 'Inscriptions 1' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Pointage/ })).toBeNull();
     expect(screen.getByText('Date non précisée')).toBeTruthy();
+    expect(screen.getByText('Vainqueur : itachi')).toBeTruthy();
   });
 
   it('filtre par état, groupe, format et nom : la demande part au serveur', async () => {

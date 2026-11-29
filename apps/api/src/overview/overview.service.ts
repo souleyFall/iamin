@@ -9,6 +9,7 @@ import {
   TournamentStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
+import { winnerNames } from '../tournaments/winners';
 
 /** « En ligne » : une session vue il y a moins de 15 minutes. */
 export const ONLINE_MS = 15 * 60 * 1000;
@@ -47,8 +48,8 @@ function addCount(counts: Counts, status: RegistrationStatus, n: number): void {
 /**
  * Vue d'ensemble de la plateforme pour son propriétaire (D30) : des totaux, les groupes, leurs super
  * admins et admins, les tournois et leur état. **Lecture seule** : aucune méthode d'écriture ici. Elle
- * ne montre ni les pseudos des joueurs, ni le journal d'un tournoi, ni les liens publics : seulement
- * des nombres pour les joueurs. Les routes des tournois eux-mêmes restent fermées au propriétaire
+ * ne montre ni le journal d'un tournoi, ni les liens publics. Les joueurs n'y sont que des nombres, à
+ * une exception près : le pseudo du gagnant d'un tournoi terminé (D33). Les routes des tournois eux-mêmes restent fermées au propriétaire
  * (D14).
  */
 @Injectable()
@@ -244,6 +245,10 @@ export class OverviewService {
             where: { tournamentId: { in: page.map((t) => t.id) }, status: { in: COUNTED } },
             _count: { _all: true },
           });
+    const winners = await winnerNames(
+      this.prisma,
+      page.map((t) => t.id),
+    );
     return {
       total,
       tournaments: page.map(({ holder, ...t }) => {
@@ -251,7 +256,12 @@ export class OverviewService {
         for (const row of grouped) {
           if (row.tournamentId === t.id) addCount(counts, row.status, row._count._all);
         }
-        return { ...t, holder: holder?.username ?? null, counts };
+        return {
+          ...t,
+          holder: holder?.username ?? null,
+          winner: winners.get(t.id) ?? null,
+          counts,
+        };
       }),
       nextBefore: rows.length > page.length ? (page[page.length - 1]?.id ?? null) : null,
     };

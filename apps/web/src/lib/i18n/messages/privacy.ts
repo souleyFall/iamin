@@ -54,9 +54,9 @@ export const privacy = defineMessages({
     'Una vez validada tu inscripción, tu usuario (también en la lista de espera) y tus resultados son visibles para cualquiera que tenga el enlace del torneo.',
   ],
   'privacy.players.who': [
-    'Les admins du groupe voient aussi les inscriptions à valider. Le tableau de bord du propriétaire de la plateforme n’affiche que des nombres, jamais ton pseudo.',
-    'Group admins also see registrations awaiting approval. The platform owner’s dashboard shows numbers only, never your username.',
-    'Los admins del grupo también ven las inscripciones pendientes. El panel del propietario de la plataforma solo muestra números, nunca tu usuario.',
+    'Les admins du groupe voient aussi les inscriptions à valider. Le tableau de bord du propriétaire de la plateforme compte les joueurs sans les nommer, sauf le gagnant d’un tournoi terminé, dont il affiche le pseudo.',
+    'Group admins also see registrations awaiting approval. The platform owner’s dashboard counts players without naming them, except the winner of a finished tournament, whose username it shows.',
+    'Los admins del grupo también ven las inscripciones pendientes. El panel del propietario de la plataforma cuenta a los jugadores sin nombrarlos, salvo el ganador de un torneo terminado, cuyo usuario muestra.',
   ],
 
   'privacy.admins.title': [

@@ -99,6 +99,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   allowDraws: false,
   language: 'fr',
   startsAt: null,
+  winner: null,
   createdAt: '2026-11-24T10:00:00Z',
   drawnAt: '2026-11-24T10:05:00Z',
   drawSeed: 'seed',
@@ -250,6 +251,68 @@ function league(allowDraws: boolean): LeagueView {
     standings: { rows: [], played: 0, total: 1, complete: false },
   };
 }
+
+describe('tournoi terminé : le nom du gagnant se voit', () => {
+  it('dans la liste des tournois', async () => {
+    signedIn();
+    const { registrations, ...done } = tournament({ status: 'FINISHED', winner: 'itachi' });
+    handlers['GET /groups/g1/tournaments'] = () => ({
+      body: [{ ...done, counts: { accepted: registrations.length, waitlist: 0, pending: 0 } }],
+    });
+    renderAt('/');
+    expect(await screen.findByText('Vainqueur : itachi')).toBeTruthy();
+  });
+
+  it('en haut du tournoi, quel que soit l’onglet', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({
+      body: tournament({ status: 'FINISHED', winner: 'itachi' }),
+    });
+    renderAt('/tournois/t1/inscrits');
+    expect(await screen.findByText('Vainqueur : itachi')).toBeTruthy();
+  });
+
+  it('rien tant qu’il n’y a pas de gagnant', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: tournament() });
+    renderAt('/tournois/t1/inscrits');
+    await screen.findByRole('heading', { name: 'Coupe' });
+    expect(screen.queryByText(/Vainqueur :/)).toBeNull();
+  });
+
+  it('sur la page des joueurs d’une ligue finie', async () => {
+    const view = league(false);
+    const row = (playerId: string, rank: number) => ({
+      playerId,
+      rank,
+      played: 1,
+      wins: rank === 1 ? 1 : 0,
+      draws: 0,
+      losses: rank === 1 ? 0 : 1,
+      scoreFor: 0,
+      scoreAgainst: 0,
+      scoreDiff: 0,
+      points: rank === 1 ? 3 : 0,
+    });
+    const publicDraw = { ...view, versions: undefined };
+    handlers[`GET /public/tournaments/${'b'.repeat(22)}/view`] = () => ({
+      body: {
+        ...publicDraw,
+        status: 'FINISHED',
+        scores: { R1M1: { a: 2, b: 0 } },
+        standings: { rows: [row('r1', 1), row('r2', 2)], played: 1, total: 1, complete: true },
+        name: 'Ligue',
+        language: 'fr',
+        startsAt: null,
+        registrationOpen: false,
+        revision: 1,
+        drawn: true,
+      },
+    });
+    renderAt(`/t/${'b'.repeat(22)}`);
+    expect(await screen.findByText('Vainqueur du tournoi : naruto')).toBeTruthy();
+  });
+});
 
 describe('ligue : le score, et le nul selon le choix du tournoi', () => {
   async function openMatch(allowDraws: boolean) {

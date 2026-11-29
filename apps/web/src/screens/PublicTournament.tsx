@@ -151,14 +151,18 @@ function Results({ view }: { view: PublicView }) {
   const index = Math.min(picked ?? defaultRound(rounds), rounds.length - 1);
   const round = rounds[index];
   if (!round) return null;
+  // Gagnant : le champion du tableau ; en ligue, le premier une fois tous les matchs joués.
+  const winner = isBracketView(draw)
+    ? draw.champion
+    : draw.standings.complete
+      ? (draw.standings.rows[0]?.playerId ?? null)
+      : null;
   return (
     <section aria-label={t('pub.matches')} style={{ display: 'flex', flexDirection: 'column' }}>
       <RoundTabs rounds={rounds} index={index} onPick={setPicked} />
       <div className="page" style={{ paddingTop: 8 }}>
-        {isBracketView(draw) && draw.champion && (
-          <p className="card notice notice-ok">
-            {t('play.champion', { name: nameOf(draw.champion) })}
-          </p>
+        {winner && (
+          <p className="card notice notice-ok">{t('play.champion', { name: nameOf(winner) })}</p>
         )}
         {/* Tant que le joueur n'a pas choisi de tour, la page suit le jeu : quand un tour se termine
             elle passe au suivant d'elle-même, avec une transition douce. */}

@@ -161,6 +161,8 @@ export interface TournamentSummary {
   drawSeed: string | null;
   holder: Person | null;
   handoverTo: Person | null;
+  /** Pseudo du gagnant d'un tournoi terminé ; `null` tant qu'il n'est pas fini. */
+  winner: string | null;
   counts: { pending: number; accepted: number; waitlist: number };
 }
 
@@ -294,6 +296,7 @@ export interface OverviewTournament {
   startsAt: string | null;
   group: { id: string; name: string };
   holder: string | null;
+  winner: string | null;
   counts: { accepted: number; waitlist: number; pending: number };
 }
 

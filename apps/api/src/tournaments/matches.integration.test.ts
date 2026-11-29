@@ -289,6 +289,30 @@ describe.skipIf(!testDatabaseUrl)('tirage, scores et remplacements (base réelle
       expect(v.status).toBe('FINISHED');
     });
 
+    it('donne le nom du gagnant dans la liste et la fiche, seulement une fois terminé', async () => {
+      const { a } = await world();
+      const alice = await loggedIn('alice');
+      const r = await ready(alice, a.id, { names: ['P1', 'P2'] });
+      const v = (await draw(alice, r.base)).body as View;
+      const winners = async () => {
+        const one = (await alice.request('GET', r.base)).body as { winner: string | null };
+        const all = (await alice.request('GET', `/groups/${a.id}/tournaments`)).body as {
+          winner: string | null;
+        }[];
+        return [one.winner, all[0]?.winner];
+      };
+      expect(await winners()).toEqual([null, null]);
+
+      const final = match(v, 'R1M1');
+      await score(alice, r.base, 'R1M1', { winner: 'b' });
+      const name = r.players.find((p) => p.id === final.b)!.name;
+      expect(await winners()).toEqual([name, name]);
+
+      // Résultat annulé : le tournoi se rouvre, il n'y a plus de gagnant.
+      await alice.request('DELETE', `${r.base}/matches/R1M1/result`);
+      expect(await winners()).toEqual([null, null]);
+    });
+
     it('refuse les scores invalides, les matchs inconnus et les byes', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
@@ -494,6 +518,9 @@ describe.skipIf(!testDatabaseUrl)('tirage, scores et remplacements (base réelle
       expect(v.standings).toMatchObject({ played: 3, total: 3, complete: true });
       expect(v.status).toBe('FINISHED');
       expect(v.standings!.rows.map((x) => x.rank)).toEqual([1, 2, 3]);
+      // Le gagnant d'une ligue est le premier du classement, une fois tous les matchs joués.
+      const first = r.players.find((p) => p.id === v.standings!.rows[0]!.playerId)!.name;
+      expect(((await alice.request('GET', r.base)).body as { winner: string }).winner).toBe(first);
 
       // En ligue, tout score se corrige librement, et le tournoi se rouvre si besoin.
       v = (await alice.request('DELETE', `${r.base}/matches/${codes[0]!}/result`)).body as View;
