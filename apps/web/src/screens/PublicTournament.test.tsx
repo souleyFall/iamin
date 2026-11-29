@@ -54,6 +54,9 @@ const league = {
     { id: 'p2', platoName: 'Mehdi', status: 'ACCEPTED' },
   ],
   forfeits: {},
+  fictitious: [],
+  replaceable: [],
+  walkovers: [],
   scores: { M1: { a: 3, b: 1 } },
   schedule: { legs: 1, rounds: [[{ id: 'M1', a: 'p1', b: 'p2' }]], rests: [null] },
   standings: {

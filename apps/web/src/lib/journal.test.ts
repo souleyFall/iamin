@@ -78,6 +78,12 @@ describe('describeEvent : le journal en phrases, avec l’admin qui a agi', () =
       describeEvent(event('DRAW_DONE', { players: 8, seed: 'bf7393b1b666bf80', legs: 2 }), env)
         .detail,
     ).toBe('8 joueurs · graine bf7393b1… · aller-retour');
+    expect(
+      describeEvent(
+        event('DRAW_DONE', { players: 8, seed: 'bf7393b1b666bf80', fictitious: 3 }),
+        env,
+      ).detail,
+    ).toBe('8 joueurs · graine bf7393b1… · joueurs fictifs : 3');
   });
 
   it('le relais : de qui à qui, avec les noms des admins', () => {

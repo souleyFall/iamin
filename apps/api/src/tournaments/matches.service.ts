@@ -27,7 +27,14 @@ import {
 } from '@iamin/engine';
 import { PrismaService } from '../prisma.service';
 import { EventsService } from './events.service';
-import { assertHolder, isOpen, TournamentsService } from './tournaments.service';
+import {
+  canReplaceGhost,
+  effectiveResults,
+  ghostKey,
+  ghostName,
+  winnerAlreadyPlayed,
+} from './ghosts';
+import { assertHolder, isOpen, platoKey, TournamentsService } from './tournaments.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -114,16 +121,22 @@ export class MatchesService {
   ) {}
 
   /**
-   * Tire au sort les joueurs ACCEPTÉS et PRÉSENTS. La graine est choisie par le serveur : l'admin
+   * Tire au sort les joueurs ACCEPTÉS et PRÉSENTS, plus les joueurs fictifs demandés. La graine est choisie par le serveur : l'admin
    * ne peut pas « essayer » des graines jusqu'à obtenir le tirage qu'il veut. Elle est publiée
    * avec la liste triée des joueurs, donc n'importe qui peut refaire le tirage et comparer.
    */
-  async draw(groupId: string, actorId: string, tournamentId: string, legs: 1 | 2 = 1) {
+  async draw(
+    groupId: string,
+    actorId: string,
+    tournamentId: string,
+    legs: 1 | 2 = 1,
+    fictitious = 0,
+  ) {
     await this.prisma.$transaction(async (tx) => {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
       const tournament = await tx.tournament.findUniqueOrThrow({
         where: { id: tournamentId },
-        select: { format: true, status: true },
+        select: { format: true, status: true, capacity: true, language: true },
       });
       if (tournament.status !== TournamentStatus.CHECK_IN) {
         throw new ConflictException(
@@ -143,10 +156,36 @@ export class MatchesService {
       if (present.length < 2) {
         throw new ConflictException('Il faut au moins 2 joueurs présents pour tirer au sort');
       }
-      const ids = present.map((p) => p.id).sort();
+      // Les fictifs n'occupent que les places que les joueurs présents laissent libres.
+      const free = Math.max(0, tournament.capacity - present.length);
+      if (fictitious > free) {
+        throw new BadRequestException(
+          `Les joueurs fictifs ne peuvent pas dépasser les places libres : ${free} au plus`,
+        );
+      }
+      const ids = present.map((p) => p.id);
+      const bots = new Set<string>();
+      for (let n = 1; n <= fictitious; n++) {
+        const ghost = await tx.registration.create({
+          data: {
+            tournamentId,
+            platoName: ghostName(tournament.language, n),
+            platoKey: ghostKey(n),
+            status: RegistrationStatus.ACCEPTED,
+            presence: Presence.PRESENT,
+            fictitious: true,
+          },
+          select: { id: true },
+        });
+        ids.push(ghost.id);
+        bots.add(ghost.id);
+      }
+      ids.sort();
       const seed = randomBytes(16).toString('hex');
       const isLeague = tournament.format === TournamentFormat.LEAGUE;
-      const structure = isLeague ? buildLeague(ids, seed, { legs }) : buildBracket(ids, seed);
+      const structure = isLeague
+        ? buildLeague(ids, seed, { legs })
+        : buildBracket(ids, seed, { fictitious: (id) => bots.has(id) });
       await tx.tournament.update({
         where: { id: tournamentId },
         data: {
@@ -161,6 +200,7 @@ export class MatchesService {
       await this.events.record(tx, tournamentId, actorId, 'DRAW_DONE', {
         seed,
         players: ids.length,
+        fictitious,
         legs: isLeague ? legs : null,
       });
     });
@@ -213,14 +253,26 @@ export class MatchesService {
       }
 
       const current = await this.scores(tx, tournamentId);
+      const ghosts = await this.ghosts(tx, tournamentId);
+      const played = effectiveResults(t, current, ghosts);
+      if (
+        this.playersByMatch(t, played.results)
+          .get(code)
+          ?.some((id) => ghosts.has(id))
+      ) {
+        throw new ConflictException('Ce match est gagné d’office : il n’y a rien à saisir');
+      }
       const next = { ...current, [code]: score };
       if (t.format === TournamentFormat.ELIMINATION) {
         const bracket = t.structure as Bracket;
-        const before = resolveBracket(bracket, current);
-        const after = engineConflict(() => resolveBracket(bracket, next));
-        this.assertDownstreamFree(bracket, before, after, code, current);
+        const before = resolveBracket(bracket, played.results);
+        const after = engineConflict(() =>
+          resolveBracket(bracket, effectiveResults(t, next, ghosts).results),
+        );
+        this.assertDownstreamFree(bracket, before, after, code, current, played.walkovers);
       } else {
-        this.leagueView(t, next); // valide les scores contre le calendrier
+        // Valide les scores contre le calendrier.
+        this.leagueView(t, effectiveResults(t, next, ghosts).results);
       }
 
       const forfeitBy = 'forfeit' in input ? (input.forfeit === 'a' ? Side.A : Side.B) : null;
@@ -248,7 +300,7 @@ export class MatchesService {
           ? { code, winner: score.a > score.b ? 'a' : 'b', forfeitBy, version }
           : { code, a: score.a, b: score.b, forfeitBy, version },
       );
-      await this.syncStatus(tx, t, next);
+      await this.syncStatus(tx, t, next, ghosts);
     });
     return this.get(groupId, tournamentId);
   }
@@ -263,14 +315,16 @@ export class MatchesService {
       if (!(code in current)) throw new NotFoundException('Aucun score à annuler');
 
       const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== code));
+      const ghosts = await this.ghosts(tx, tournamentId);
       if (t.format === TournamentFormat.ELIMINATION) {
         const bracket = t.structure as Bracket;
         // Retirer un score retire le vainqueur du match : le match suivant ne doit pas être joué.
-        this.assertNextNotPlayed(bracket, code, current);
+        const { walkovers } = effectiveResults(t, current, ghosts);
+        this.assertNextNotPlayed(bracket, code, current, walkovers);
       }
       await tx.matchResult.delete({ where: { tournamentId_code: { tournamentId, code } } });
       await this.events.record(tx, tournamentId, actorId, 'RESULT_DELETED', { code });
-      await this.syncStatus(tx, t, rest);
+      await this.syncStatus(tx, t, rest, ghosts);
     });
     return this.get(groupId, tournamentId);
   }
@@ -279,13 +333,16 @@ export class MatchesService {
    * Remplace un joueur du tirage par un joueur de la liste d'attente (ou arrivé en retard), tant
    * que le joueur remplacé n'a joué aucun match. La graine et la liste d'origine ne changent pas :
    * le tirage reste vérifiable, et le remplacement est visible (le joueur remplacé reste listé).
+   *
+   * Un retardataire peut aussi être ajouté par son pseudo, à la place d'un joueur fictif (D35) : les
+   * inscriptions restent fermées, c'est un admin qui le saisit.
    */
   async replacePlayer(
     groupId: string,
     actorId: string,
     tournamentId: string,
     outId: string,
-    inId: string,
+    incoming: { inId: string } | { name: string },
   ) {
     await this.prisma.$transaction(async (tx) => {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
@@ -295,24 +352,46 @@ export class MatchesService {
       }
       const players = this.playersIn(t);
       if (!players.has(outId)) throw new NotFoundException('Joueur à remplacer introuvable');
-      if (outId === inId) throw new BadRequestException('Choisissez un autre joueur');
-      if (players.has(inId)) throw new ConflictException('Ce joueur est déjà dans le tirage');
-
-      const incoming = await tx.registration.findFirst({
-        where: {
-          id: inId,
-          tournamentId,
-          status: { in: [RegistrationStatus.ACCEPTED, RegistrationStatus.WAITLIST] },
-        },
-        select: { id: true },
-      });
-      if (!incoming) throw new NotFoundException('Joueur remplaçant introuvable');
 
       const current = await this.scores(tx, tournamentId);
-      for (const [code, who] of this.playersByMatch(t, current)) {
-        if (code in current && who.includes(outId)) {
-          throw new ConflictException('Ce joueur a déjà joué : impossible de le remplacer');
+      const ghosts = await this.ghosts(tx, tournamentId);
+      if (ghosts.has(outId)) {
+        if (!canReplaceGhost(t, outId, current, ghosts)) {
+          throw new ConflictException(
+            'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé',
+          );
         }
+      } else {
+        if ('name' in incoming) {
+          throw new BadRequestException(
+            'Seul un joueur fictif peut être remplacé par un nouveau joueur',
+          );
+        }
+        const { results } = effectiveResults(t, current, ghosts);
+        for (const [code, who] of this.playersByMatch(t, results)) {
+          if (code in current && who.includes(outId)) {
+            throw new ConflictException('Ce joueur a déjà joué : impossible de le remplacer');
+          }
+        }
+      }
+
+      const inId =
+        'name' in incoming
+          ? await this.lateComer(tx, tournamentId, incoming.name, players)
+          : incoming.inId;
+      if (outId === inId) throw new BadRequestException('Choisissez un autre joueur');
+      if (players.has(inId)) throw new ConflictException('Ce joueur est déjà dans le tirage');
+      if ('inId' in incoming) {
+        const found = await tx.registration.findFirst({
+          where: {
+            id: inId,
+            tournamentId,
+            fictitious: false,
+            status: { in: [RegistrationStatus.ACCEPTED, RegistrationStatus.WAITLIST] },
+          },
+          select: { id: true },
+        });
+        if (!found) throw new NotFoundException('Joueur remplaçant introuvable');
       }
 
       await tx.tournament.update({
@@ -332,6 +411,38 @@ export class MatchesService {
     return this.get(groupId, tournamentId);
   }
 
+  /**
+   * L'inscription du retardataire : celle qu'il avait déjà (restée à valider ou en attente), sinon
+   * une nouvelle. La transaction entière est annulée si le remplacement est refusé ensuite.
+   */
+  private async lateComer(
+    tx: Tx,
+    tournamentId: string,
+    name: string,
+    players: ReadonlySet<string>,
+  ): Promise<string> {
+    const key = platoKey(name);
+    const known = await tx.registration.findUnique({
+      where: { tournamentId_platoKey: { tournamentId, platoKey: key } },
+      select: { id: true },
+    });
+    if (known) {
+      if (players.has(known.id)) throw new ConflictException('Ce joueur est déjà dans le tirage');
+      return known.id;
+    }
+    const created = await tx.registration.create({
+      data: {
+        tournamentId,
+        platoName: name,
+        platoKey: key,
+        status: RegistrationStatus.ACCEPTED,
+        validatedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    return created.id;
+  }
+
   // ---------------------------------------------------------------------------------------------
 
   private async drawnTournament(tx: Tx, tournamentId: string): Promise<Drawn> {
@@ -346,6 +457,15 @@ export class MatchesService {
   private async scores(tx: Tx, tournamentId: string): Promise<Record<string, Score>> {
     const rows = await tx.matchResult.findMany({ where: { tournamentId } });
     return Object.fromEntries(rows.map((r) => [r.code, { a: r.scoreA, b: r.scoreB }]));
+  }
+
+  /** Les joueurs fictifs du tournoi (vide pour presque tous). */
+  private async ghosts(tx: Tx, tournamentId: string): Promise<Set<string>> {
+    const rows = await tx.registration.findMany({
+      where: { tournamentId, fictitious: true },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
   }
 
   private matchCodes(t: Drawn): Set<string> {
@@ -391,28 +511,33 @@ export class MatchesService {
     after: ReturnType<typeof resolveBracket>,
     code: string,
     results: Record<string, Score>,
+    walkovers: string[],
   ) {
     const winner = (r: typeof before) => r.rounds.flat().find((m) => m.id === code)?.winner ?? null;
     if (winner(before) === winner(after)) return;
-    this.assertNextNotPlayed(bracket, code, results);
+    this.assertNextNotPlayed(bracket, code, results, walkovers);
   }
 
-  private assertNextNotPlayed(bracket: Bracket, code: string, results: Record<string, Score>) {
-    const next = bracket.rounds
-      .flat()
-      .find(
-        (m) =>
-          (m.a.kind === 'winner-of' && m.a.matchId === code) ||
-          (m.b.kind === 'winner-of' && m.b.matchId === code),
-      );
-    if (next && next.id in results) {
+  private assertNextNotPlayed(
+    bracket: Bracket,
+    code: string,
+    results: Record<string, Score>,
+    walkovers: string[],
+  ) {
+    if (winnerAlreadyPlayed(bracket, code, results, new Set(walkovers))) {
       throw new ConflictException(
         'Le match suivant a déjà un score : corrigez-le d’abord (le vainqueur de ce match change)',
       );
     }
   }
 
-  private async syncStatus(tx: Tx, t: Drawn, results: Record<string, Score>) {
+  private async syncStatus(
+    tx: Tx,
+    t: Drawn,
+    stored: Record<string, Score>,
+    ghosts: ReadonlySet<string>,
+  ) {
+    const { results } = effectiveResults(t, stored, ghosts);
     const finished =
       t.format === TournamentFormat.ELIMINATION
         ? resolveBracket(t.structure as Bracket, results).champion !== null
@@ -483,7 +608,7 @@ export class MatchesService {
     if (!t.structure) throw new NotFoundException(NOT_DRAWN);
 
     const rows = await db.matchResult.findMany({ where: { tournamentId } });
-    const scores: Record<string, Score> = Object.fromEntries(
+    const stored: Record<string, Score> = Object.fromEntries(
       rows.map((r) => [r.code, { a: r.scoreA, b: r.scoreB }]),
     );
     const players = await db.registration.findMany({
@@ -491,6 +616,15 @@ export class MatchesService {
       select: { id: true, platoName: true, status: true },
       orderBy: { createdAt: 'asc' },
     });
+    const ghosts = await this.ghosts(db, tournamentId);
+    const { results: scores, walkovers } = effectiveResults(t, stored, ghosts);
+    // Les fictifs encore dans le tirage, et ceux dont un retardataire peut prendre la place.
+    const inDraw = this.playersIn(t);
+    const fictitious = [...ghosts].filter((id) => inDraw.has(id)).sort();
+    const replaceable =
+      t.status === TournamentStatus.STARTED
+        ? fictitious.filter((id) => canReplaceGhost(t, id, stored, ghosts))
+        : [];
     const common = {
       format: t.format,
       status: t.status,
@@ -502,6 +636,10 @@ export class MatchesService {
       /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
       allowDraws: t.allowDraws,
       players,
+      fictitious,
+      replaceable,
+      /** Codes des matchs gagnés d'office contre un fictif. */
+      walkovers,
       /** Version de chaque score : à renvoyer en le corrigeant (voir setResult). */
       versions: Object.fromEntries(rows.map((r) => [r.code, r.version])),
       forfeits: Object.fromEntries(

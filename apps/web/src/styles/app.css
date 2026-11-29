@@ -1545,3 +1545,21 @@ textarea.input {
   margin: 4px 16px 0;
   font-size: 17px;
 }
+
+/* Joueurs fictifs : le nombre à ajouter au tirage (D35). */
+.bots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.bots-count {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+}
+.bots .step-btn:disabled {
+  opacity: 0.4;
+}

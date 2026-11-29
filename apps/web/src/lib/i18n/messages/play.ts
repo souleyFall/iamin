@@ -22,6 +22,24 @@ export const play = defineMessages({
     'El sorteo no está hecho. ',
   ],
   'play.goToDraw': ['Va à l’onglet Tirage.', 'Go to the Draw tab.', 'Ve a la pestaña Sorteo.'],
+  'match.state.walkover': ['Gagné d’office', 'Won by default', 'Victoria automática'],
+  'late.title': ['Un joueur arrive en retard', 'A player arrives late', 'Un jugador llega tarde'],
+  'late.hint': [
+    'Les inscriptions restent fermées : saisis son pseudo, il prend la place d’un joueur fictif.',
+    'Registration stays closed: type their username and they take the place of a bot.',
+    'Las inscripciones siguen cerradas: escribe su usuario y ocupará el lugar de un jugador ficticio.',
+  ],
+  'late.name': [
+    'Pseudo Plato du retardataire',
+    'Late player’s Plato username',
+    'Usuario de Plato del que llega tarde',
+  ],
+  'late.replaces': ['Prend la place de', 'Takes the place of', 'Ocupa el lugar de'],
+  'late.submit': [
+    'Ajouter à la place de {name}',
+    'Add in place of {name}',
+    'Añadir en lugar de {name}',
+  ],
   'winner.line': ['Vainqueur : {name}', 'Winner: {name}', 'Ganador: {name}'],
   'play.champion': [
     'Vainqueur du tournoi : {name}',

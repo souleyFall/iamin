@@ -6,6 +6,7 @@ import {
   type Score,
 } from '@iamin/engine';
 import { type Prisma, TournamentFormat, TournamentStatus } from '@prisma/client';
+import { effectiveResults } from './ghosts';
 
 /**
  * Le gagnant des tournois TERMINÉS parmi ceux demandés (D33) : le champion du tableau, ou le premier
@@ -28,14 +29,21 @@ export async function winnerNames(
       format: true,
       structure: true,
       allowDraws: true,
+      forfeitScore: true,
       results: { select: { code: true, scoreA: true, scoreB: true } },
+      registrations: { where: { fictitious: true }, select: { id: true } },
     },
   });
   const winners = new Map<string, string>();
   for (const t of finished) {
     if (!t.structure) continue;
-    const scores: Record<string, Score> = Object.fromEntries(
+    const stored: Record<string, Score> = Object.fromEntries(
       t.results.map((r) => [r.code, { a: r.scoreA, b: r.scoreB }]),
+    );
+    const { results: scores } = effectiveResults(
+      t,
+      stored,
+      new Set(t.registrations.map((r) => r.id)),
     );
     const id =
       t.format === TournamentFormat.ELIMINATION

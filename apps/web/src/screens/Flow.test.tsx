@@ -157,6 +157,9 @@ function bracket(won: Partial<Record<'R1M1' | 'R1M2' | 'R2M1', 'a' | 'b'>>): Bra
     })),
     versions: {},
     forfeits: {},
+    fictitious: [],
+    replaceable: [],
+    walkovers: [],
     bracket: { size: 4, byes: 0, rounds: [[m1, m2], [final]] },
     champion: final.winner,
   };
@@ -242,6 +245,9 @@ function league(allowDraws: boolean): LeagueView {
     ],
     versions: {},
     forfeits: {},
+    fictitious: [],
+    replaceable: [],
+    walkovers: [],
     schedule: {
       legs: 1,
       rests: [null],
@@ -311,6 +317,91 @@ describe('tournoi terminé : le nom du gagnant se voit', () => {
     });
     renderAt(`/t/${'b'.repeat(22)}`);
     expect(await screen.findByText('Vainqueur du tournoi : naruto')).toBeTruthy();
+  });
+});
+
+describe('joueurs fictifs : compléter les places, gagner d’office, accueillir un retardataire', () => {
+  const before = (registrations = [reg('r1'), reg('r2')], capacity = 4) =>
+    tournament({ status: 'CHECK_IN', drawnAt: null, drawSeed: null, capacity, registrations });
+
+  it('au tirage, on en ajoute jusqu’à remplir les places libres, pas davantage', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: before() });
+    handlers['POST /groups/g1/tournaments/t1/draw'] = () => ({ status: 201, body: bracket({}) });
+    const user = renderAt('/tournois/t1/tirage');
+    const more = await screen.findByRole<HTMLButtonElement>('button', {
+      name: 'Ajouter un joueur fictif',
+    });
+    const less = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Retirer un joueur fictif',
+    });
+    expect(less.disabled).toBe(true);
+    await user.click(more);
+    await user.click(more);
+    expect(more.disabled).toBe(true);
+    expect(screen.getByRole('status', { name: 'Joueurs fictifs' }).textContent).toBe('2');
+    expect(screen.getByText('Tableau de 4, aucun bye.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Faire le tirage' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === 'POST /groups/g1/tournaments/t1/draw')?.body).toEqual({
+        fictitious: 2,
+      }),
+    );
+  });
+
+  it('sans place libre, la question ne se pose pas', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: before(undefined, 2) });
+    renderAt('/tournois/t1/tirage');
+    await screen.findByRole('button', { name: 'Faire le tirage' });
+    expect(screen.queryByRole('button', { name: 'Ajouter un joueur fictif' })).toBeNull();
+  });
+
+  /** r1 gagne d’office contre r2, qui est ici un joueur fictif. */
+  function withGhost(replaceable: string[]) {
+    const view = bracket({ R1M1: 'a' });
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({
+      body: tournament({ registrations: [reg('r1'), reg('r3'), reg('r4')] }),
+    });
+    handlers['GET /groups/g1/tournaments/t1/draw'] = () => ({
+      body: {
+        ...view,
+        players: view.players.map((p) => (p.id === 'r2' ? { ...p, platoName: 'Fictif 1' } : p)),
+        fictitious: ['r2'],
+        replaceable,
+        walkovers: ['R1M1'],
+      },
+    });
+  }
+
+  it('marque le match gagné d’office, qui ne se saisit pas', async () => {
+    withGhost(['r2']);
+    renderAt('/tournois/t1/jeu');
+    expect(await screen.findByText('Gagné d’office')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Désigner le vainqueur du match 1' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Désigner le vainqueur du match 2' })).toBeTruthy();
+  });
+
+  it('un admin ajoute un retardataire à la place d’un fictif', async () => {
+    withGhost(['r2']);
+    handlers['POST /groups/g1/tournaments/t1/replacements'] = () => ({ body: bracket({}) });
+    const user = renderAt('/tournois/t1/jeu');
+    await user.click(await screen.findByText('Un joueur arrive en retard'));
+    await user.type(screen.getByLabelText('Pseudo Plato du retardataire'), '  Retard_42 ');
+    await user.click(screen.getByRole('button', { name: 'Ajouter à la place de Fictif 1' }));
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.key === 'POST /groups/g1/tournaments/t1/replacements')?.body,
+      ).toEqual({ outId: 'r2', name: 'Retard_42' }),
+    );
+  });
+
+  it('ne propose rien quand plus aucun fictif ne peut être remplacé', async () => {
+    withGhost([]);
+    renderAt('/tournois/t1/jeu');
+    await screen.findByText('Gagné d’office');
+    expect(screen.queryByText('Un joueur arrive en retard')).toBeNull();
   });
 });
 

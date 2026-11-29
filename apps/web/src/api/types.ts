@@ -193,6 +193,12 @@ interface DrawCommon {
   /** Version de chaque score : à renvoyer en le corrigeant. */
   versions: Record<string, number>;
   forfeits: Record<string, 'A' | 'B' | null>;
+  /** Joueurs fictifs encore dans le tirage (D35). */
+  fictitious: string[];
+  /** Ceux dont un retardataire peut prendre la place (vide sur la page publique). */
+  replaceable: string[];
+  /** Codes des matchs gagnés d'office contre un fictif. */
+  walkovers: string[];
 }
 
 export interface BracketView extends DrawCommon {

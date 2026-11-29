@@ -117,6 +117,8 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       const seed = (text(p.seed) ?? '').slice(0, 8);
       detail = t('journal.d.drawDone', { n, seed });
       if (p.legs === 2) detail += ` · ${t('journal.d.legs2')}`;
+      const bots = count(p.fictitious) ?? 0;
+      if (bots > 0) detail += ` · ${t('journal.d.bots', { n: bots })}`;
       break;
     }
     case 'PLAYER_REPLACED':

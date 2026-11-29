@@ -199,6 +199,26 @@ export const CATALOG: readonly Entry[] = [
   ],
   ['Les inscriptions sont closes', 'Registration is closed', 'Las inscripciones están cerradas'],
   [
+    'Les joueurs fictifs ne peuvent pas dépasser les places libres : {n} au plus',
+    'Bots cannot exceed the free spots: {n} at most',
+    'Los jugadores ficticios no pueden superar las plazas libres: {n} como máximo',
+  ],
+  [
+    'Ce match est gagné d’office : il n’y a rien à saisir',
+    'This match is won by default: there is nothing to enter',
+    'Este partido se gana automáticamente: no hay nada que anotar',
+  ],
+  [
+    'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé',
+    'This bot can no longer be replaced: the bracket has moved on',
+    'Este jugador ficticio ya no se puede sustituir: el cuadro ha avanzado',
+  ],
+  [
+    'Seul un joueur fictif peut être remplacé par un nouveau joueur',
+    'Only a bot can be replaced by a new player',
+    'Solo un jugador ficticio puede ser sustituido por un jugador nuevo',
+  ],
+  [
     'Trop d’inscriptions en attente, réessayez plus tard',
     'Too many registrations waiting, try again later',
     'Demasiadas inscripciones pendientes, vuelve a intentarlo más tarde',

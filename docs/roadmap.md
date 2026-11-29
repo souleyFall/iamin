@@ -43,6 +43,7 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 35  | `feat(web)` : créer un groupe depuis Moi                                           | fusionnée |
 | 36  | `feat(web)` : écran Moi aéré                                                       | fusionnée |
 | 37  | `fix` : inscriptions ouvertes jusqu’au tirage                                      | fusionnée |
+| 38  | `feat` : joueurs fictifs et retardataires                                          | fusionnée |
 
 ## Après
 

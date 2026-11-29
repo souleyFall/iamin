@@ -83,18 +83,22 @@ export class OverviewService {
             groupId: true,
             status: true,
             createdAt: true,
-            _count: { select: { registrations: { where: { status: { in: COUNTED } } } } },
+            _count: {
+              select: {
+                registrations: { where: { status: { in: COUNTED }, fictitious: false } },
+              },
+            },
           },
         }),
         this.prisma.registration.groupBy({
           by: ['status'],
-          where: { status: { in: COUNTED } },
+          where: { status: { in: COUNTED }, fictitious: false },
           _count: { _all: true },
         }),
         // Joueurs différents : un même pseudo dans plusieurs tournois ne compte qu'une fois.
         this.prisma.registration.findMany({
           // Un pseudo effacé (code anonyme) ne désigne plus un joueur : il ne se compte pas ici.
-          where: { status: { in: COUNTED }, anonymizedAt: null },
+          where: { status: { in: COUNTED }, anonymizedAt: null, fictitious: false },
           distinct: ['platoKey'],
           select: { platoKey: true },
         }),
@@ -242,7 +246,11 @@ export class OverviewService {
         ? []
         : await this.prisma.registration.groupBy({
             by: ['tournamentId', 'status'],
-            where: { tournamentId: { in: page.map((t) => t.id) }, status: { in: COUNTED } },
+            where: {
+              tournamentId: { in: page.map((t) => t.id) },
+              status: { in: COUNTED },
+              fictitious: false,
+            },
             _count: { _all: true },
           });
     const winners = await winnerNames(

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isBracketView } from '../api/types';
 import { ErrorNote } from '../components/ErrorNote';
+import { Icon } from '../components/Icon';
 import { namesOf } from '../lib/chat';
 import { useI18n } from '../lib/i18n';
 import { useTournamentCtx } from './tournament-context';
@@ -18,6 +19,7 @@ export function Draw() {
   const { t, tn } = useI18n();
   const navigate = useNavigate();
   const [legs, setLegs] = useState<1 | 2>(1);
+  const [wanted, setWanted] = useState(0);
   const present = tournament.registrations.filter(
     (r) => r.status === 'ACCEPTED' && r.presence === 'PRESENT',
   ).length;
@@ -66,8 +68,12 @@ export function Draw() {
 
   const pending = tournament.registrations.filter((r) => r.status === 'PENDING').length;
   const isLeague = tournament.format === 'LEAGUE';
-  const size = bracketSize(Math.max(present, 2));
-  const byes = size - present;
+  // Les fictifs ne remplissent que les places que les joueurs présents laissent libres.
+  const free = Math.max(0, tournament.capacity - present);
+  const bots = Math.min(wanted, free);
+  const waiting = tournament.registrations.filter((r) => r.status === 'WAITLIST').length;
+  const size = bracketSize(Math.max(present + bots, 2));
+  const byes = size - present - bots;
   const ready = tournament.status === 'CHECK_IN' && present >= 2 && isHolder;
 
   return (
@@ -96,6 +102,41 @@ export function Draw() {
             </div>
           </div>
         )}
+        {tournament.status === 'CHECK_IN' && present >= 2 && free > 0 && (
+          <div className="field">
+            <span id="bots-label" className="section-title" style={{ fontSize: 18 }}>
+              {t('draw.bots')}
+            </span>
+            <div className="bots">
+              <button
+                type="button"
+                className="step-btn"
+                aria-label={t('draw.botsLess')}
+                disabled={!isHolder || bots === 0}
+                onClick={() => setWanted(bots - 1)}
+              >
+                <Icon name="minus" stroke={2.5} />
+              </button>
+              <output className="bots-count tabular" aria-labelledby="bots-label">
+                {bots}
+              </output>
+              <button
+                type="button"
+                className="step-btn"
+                aria-label={t('draw.botsMore')}
+                disabled={!isHolder || bots === free}
+                onClick={() => setWanted(bots + 1)}
+              >
+                <Icon name="plus" stroke={2.5} />
+              </button>
+              <span className="muted">{tn('draw.freeSpots', free)}</span>
+            </div>
+            <p className="hint">{t('draw.botsHint')}</p>
+            {bots > 0 && waiting > 0 && (
+              <p className="notice">{t('draw.botsWaitlist', { n: waiting })}</p>
+            )}
+          </div>
+        )}
         {tournament.status === 'REGISTRATION' && (
           <p className="notice notice-bad">{t('draw.openCheckInFirst')}</p>
         )}
@@ -110,7 +151,11 @@ export function Draw() {
           disabled={!ready || act.isPending}
           onClick={() =>
             act.mutate(
-              { method: 'POST', path: '/draw', body: isLeague ? { legs } : {} },
+              {
+                method: 'POST',
+                path: '/draw',
+                body: { ...(isLeague ? { legs } : {}), ...(bots > 0 ? { fictitious: bots } : {}) },
+              },
               // Étape suivante sans clic : les matchs du premier tour.
               { onSuccess: () => void navigate('../jeu') },
             )
