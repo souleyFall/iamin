@@ -118,9 +118,9 @@ export const auth = defineMessages({
   'group.title': ['Groupe', 'Group', 'Grupo'],
   'group.none': ['Aucun groupe.', 'No group.', 'Ningún grupo.'],
   'group.creatorNone': [
-    'Tu n’as pas encore de groupe.',
-    'You do not have a group yet.',
-    'Todavía no tienes grupo.',
+    'Tu n’as pas encore de groupe. Crée-le depuis l’onglet Moi.',
+    'You do not have a group yet. Create it from the Me tab.',
+    'Todavía no tienes grupo. Créalo desde la pestaña Yo.',
   ],
   'group.inviteTitle': ['Inviter un admin', 'Invite an admin', 'Invitar a un admin'],
   'group.inviteIntro': [

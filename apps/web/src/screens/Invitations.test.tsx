@@ -176,6 +176,32 @@ describe('un super admin crée ses groupes', () => {
     expect(await screen.findByRole('button', { name: 'Créer un lien d’invitation' })).toBeTruthy();
   });
 
+  it('crée un groupe depuis « Moi », et plus depuis l’écran Groupe', async () => {
+    loggedInAs('GROUP_CREATOR', [{ id: 'g1', name: 'G', myRole: 'SUPER_ADMIN', memberCount: 1 }]);
+    handlers['GET /groups/g1'] = () => ({
+      body: { id: 'g1', name: 'G', myRole: 'SUPER_ADMIN', members: [] },
+    });
+    handlers['GET /groups/g1/invitations'] = () => ({ body: [] });
+    const u = renderApp('/groupe');
+    await screen.findByRole('button', { name: 'Créer un lien d’invitation' });
+    expect(screen.queryByRole('link', { name: 'Créer un groupe' })).toBeNull();
+
+    await u.click(screen.getByRole('link', { name: 'Moi' }));
+    const create = await screen.findByRole('link', { name: 'Créer un groupe' });
+    // Il n'est pas dans la barre latérale : visible aussi sur ordinateur.
+    expect(create.closest('.nav-twin')).toBeNull();
+    await u.click(create);
+    // Le retour ramène là d'où l'on vient.
+    expect((await screen.findByRole('link', { name: 'Retour' })).getAttribute('href')).toBe('/moi');
+  });
+
+  it('un simple admin ne trouve pas la création de groupe dans « Moi »', async () => {
+    loggedInAs('MEMBER', [{ id: 'g1', name: 'G', myRole: 'ADMIN', memberCount: 2 }]);
+    renderApp('/moi');
+    await screen.findByRole('heading', { name: 'Moi' });
+    expect(screen.queryByRole('link', { name: 'Créer un groupe' })).toBeNull();
+  });
+
   it('un simple admin ne voit ni la création de groupe ni les invitations', async () => {
     loggedInAs('MEMBER', [{ id: 'g1', name: 'G', myRole: 'ADMIN', memberCount: 2 }]);
     handlers['GET /groups/g1'] = () => ({

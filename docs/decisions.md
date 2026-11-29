@@ -235,6 +235,7 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 
 - **Propriétaire** : « Tournois » et « Groupe » sortent de sa navigation (il n’a accès ni aux uns ni à l’autre, D14, et son tableau de bord les montre, D30). Son accueil est le **tableau de bord** : `/`, `/groupe`, `/nouveau` et `/tournois/…` y renvoient. Le tableau de bord reprend le choix de la langue et, tant qu’il n’y a aucun groupe, le conseil d’inviter un super admin.
 - **Groupe actif** : un menu déroulant unique, **hors des onglets** (en haut de la barre latérale sur ordinateur, première ligne de l’écran sur téléphone), valable pour tous les écrans. Il n’est plus dans la liste des tournois. Il est là même avec un seul groupe, pour dire lequel est affiché. En changer depuis un tournoi ou sa création ramène à la liste du nouveau groupe.
+- **Créer un groupe** (super admin) : le bouton est dans **Moi**, plus sur l’écran Groupe. La liste des tournois le garde tant qu’il n’existe **aucun** groupe, pour le premier pas.
 - **Écran Moi** : les liens que la barre latérale montre déjà (sécurité, super admins, retours) y sont **masqués sur ordinateur seulement** : sur téléphone, sans barre latérale, c’est leur seul chemin. Le lien vers le tableau de bord disparaît partout (il est dans la navigation des deux).
 
 ## D33. Le gagnant d’un tournoi terminé

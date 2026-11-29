@@ -33,7 +33,7 @@ export function NewGroup() {
   return (
     <>
       <header className="topbar">
-        <Link className="icon-btn flat" to="/groupe" aria-label={t('common.back')}>
+        <Link className="icon-btn flat" to="/moi" aria-label={t('common.back')}>
           <Icon name="back" size={24} />
         </Link>
         <h1 className="title">{t('group.newTitle')}</h1>
