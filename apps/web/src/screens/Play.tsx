@@ -21,7 +21,11 @@ function Replacement() {
   const [inId, setInId] = useState('');
   if (!draw) return null;
   const inDraw = new Set(draw.initialPlayers);
-  const outs = tournament.registrations.filter((r) => inDraw.has(r.id) && r.status === 'ACCEPTED');
+  // Un joueur de la liste d'attente peut aussi prendre la place d'un fictif.
+  const outs = [
+    ...tournament.registrations.filter((r) => inDraw.has(r.id) && r.status === 'ACCEPTED'),
+    ...draw.players.filter((p) => draw.replaceable.includes(p.id)),
+  ];
   const ins = tournament.registrations.filter(
     (r) => r.status === 'WAITLIST' || (r.status === 'ACCEPTED' && !inDraw.has(r.id)),
   );
@@ -86,6 +90,81 @@ function Replacement() {
       >
         {t('replace.submit')}
       </button>
+    </details>
+  );
+}
+
+/**
+ * Un joueur arrive après le tirage : les inscriptions restent fermées, l'admin qui a la main saisit
+ * son pseudo, et il prend la place d'un joueur fictif.
+ */
+function LateComer() {
+  const { draw, act } = useTournamentCtx();
+  const { t } = useI18n();
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState('');
+  if (!draw) return null;
+  const options = draw.players.filter((p) => draw.replaceable.includes(p.id));
+  const out = options.find((p) => p.id === picked) ?? options[0];
+  if (!out) return null;
+  return (
+    <details className="panel fold desk-b">
+      <summary className="section-title">{t('late.title')}</summary>
+      <p className="hint">{t('late.hint')}</p>
+      <form
+        className="field"
+        style={{ gap: 12 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          act.mutate(
+            { method: 'POST', path: '/replacements', body: { outId: out.id, name: name.trim() } },
+            { onSuccess: () => setName('') },
+          );
+        }}
+      >
+        <div className="field">
+          <label htmlFor="late-name" style={{ fontSize: 16 }}>
+            {t('late.name')}
+          </label>
+          <input
+            id="late-name"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={40}
+          />
+        </div>
+        {options.length > 1 && (
+          <div className="field">
+            <label htmlFor="late-out" style={{ fontSize: 16 }}>
+              {t('late.replaces')}
+            </label>
+            <select
+              id="late-out"
+              className="input"
+              style={{ height: 44, fontSize: 16 }}
+              value={out.id}
+              onChange={(e) => setPicked(e.target.value)}
+            >
+              {options.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.platoName}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <button
+          type="submit"
+          className="btn btn-accent"
+          disabled={name.trim() === '' || act.isPending}
+        >
+          {t('late.submit', { name: out.platoName })}
+        </button>
+      </form>
     </details>
   );
 }
@@ -211,7 +290,8 @@ function Board({ draw }: { draw: DrawView }) {
           <div key={index} className="round-enter">
             <ul className="match-list">
               {round.lines.map((l, i) => {
-                const editable = isHolder && (l.state === 'ready' || l.state === 'done');
+                const editable =
+                  isHolder && !l.walkover && (l.state === 'ready' || l.state === 'done');
                 const content = <MatchContent line={l} position={i + 1} nameOf={nameOf} />;
                 return (
                   <li key={l.code}>
@@ -245,6 +325,7 @@ function Board({ draw }: { draw: DrawView }) {
           </div>
         )}
         <ErrorNote error={editing ? null : act.error} />
+        {isHolder && tournament.status === 'STARTED' && <LateComer />}
         {isHolder && tournament.status === 'STARTED' && <Replacement />}
       </div>
 

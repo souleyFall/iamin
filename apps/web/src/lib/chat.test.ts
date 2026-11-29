@@ -50,7 +50,17 @@ const view = (
   t: Tournament,
 ): Pick<
   BracketView,
-  'format' | 'status' | 'seed' | 'drawnAt' | 'forfeitScore' | 'allowDraws' | 'versions' | 'forfeits'
+  | 'format'
+  | 'status'
+  | 'seed'
+  | 'drawnAt'
+  | 'forfeitScore'
+  | 'allowDraws'
+  | 'versions'
+  | 'forfeits'
+  | 'fictitious'
+  | 'replaceable'
+  | 'walkovers'
 > & {
   players: BracketView['players'];
   initialPlayers: string[];
@@ -63,6 +73,9 @@ const view = (
   allowDraws: false,
   versions: {},
   forfeits: {},
+  fictitious: [],
+  replaceable: [],
+  walkovers: [],
   initialPlayers: players.map((p) => p.id),
   players: players.map((p) => ({ id: p.id, platoName: p.platoName, status: p.status })),
 });

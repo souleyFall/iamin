@@ -207,6 +207,9 @@ model Registration {
   /// Pseudo effacé par la suppression automatique (12 mois sans activité, D32) : `platoName` n'est
   /// plus qu'un code anonyme.
   anonymizedAt DateTime?
+  /// Joueur fictif créé au tirage pour compléter les places (D35) : on gagne d'office contre lui. Il
+  /// ne compte ni parmi les inscrits ni parmi les joueurs.
+  fictitious   Boolean            @default(false)
 
   @@unique([tournamentId, platoKey])
   @@index([tournamentId, status])

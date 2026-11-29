@@ -111,7 +111,10 @@ export class TournamentsService {
     const rows = await this.prisma.tournament.findMany({
       where: { groupId },
       orderBy: { createdAt: 'desc' },
-      select: { ...tournamentSelect, registrations: { select: { status: true } } },
+      select: {
+        ...tournamentSelect,
+        registrations: { where: { fictitious: false }, select: { status: true } },
+      },
     });
     const winners = await winnerNames(
       this.prisma,
@@ -130,6 +133,8 @@ export class TournamentsService {
       select: {
         ...tournamentSelect,
         registrations: {
+          // Les joueurs fictifs ne sont pas des inscrits : ils ne vivent que dans le tirage.
+          where: { fictitious: false },
           select: registrationSelect,
           orderBy: [{ validatedAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
         },

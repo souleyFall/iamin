@@ -65,18 +65,28 @@ function nextPowerOfTwo(n: number): number {
  * - Les byes vont aux têtes de série les mieux placées, c'est-à-dire à des joueurs tirés au sort :
  *   personne n'est avantagé à l'avance.
  * - Il n'y a jamais deux byes dans le même match, et jamais de bye après le premier tour.
+ * - Joueurs fictifs : après le mélange, ils passent en fin de liste (sans changer l'ordre des
+ *   autres). Quand les joueurs réels occupent au moins la moitié du tableau, deux fictifs ne se
+ *   rencontrent donc pas au premier tour, et le hasard décide toujours quels réels tombent sur eux. Le tirage reste
+ *   vérifiable avec la graine, la liste et les fictifs, tous publiés.
  */
-export function buildBracket(playerIds: readonly string[], seed: string): Bracket {
+export function buildBracket(
+  playerIds: readonly string[],
+  seed: string,
+  options: { fictitious?: (playerId: string) => boolean } = {},
+): Bracket {
   if (seed.trim() === '') throw new EngineError('La graine du tirage est obligatoire.');
   if (playerIds.length < 2) throw new EngineError('Il faut au moins 2 joueurs.');
   if (new Set(playerIds).size !== playerIds.length) {
     throw new EngineError('Un joueur apparaît plusieurs fois dans la liste.');
   }
 
-  const draw = shuffle(
+  const shuffled = shuffle(
     [...playerIds].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)),
     createRandom(seed),
   );
+  const isGhost = options.fictitious ?? (() => false);
+  const draw = [...shuffled.filter((id) => !isGhost(id)), ...shuffled.filter(isGhost)];
   const size = nextPowerOfTwo(draw.length);
   const order = seedOrder(size);
 

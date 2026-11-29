@@ -17,6 +17,8 @@ export interface Line {
   /** `waiting` : un joueur n'est pas encore connu ; `bye` : exempt. */
   state: 'waiting' | 'ready' | 'done' | 'bye';
   forfeit: boolean;
+  /** Gagné d'office contre un joueur fictif : rien à saisir. */
+  walkover: boolean;
 }
 
 export interface Round {
@@ -39,6 +41,7 @@ export function roundsOf(draw: DrawView, t: I18n['t']): Round[] {
         scored: false,
         state: m.status,
         forfeit: draw.forfeits[m.id] != null,
+        walkover: draw.walkovers.includes(m.id),
       })),
     }));
   }
@@ -55,6 +58,7 @@ export function roundsOf(draw: DrawView, t: I18n['t']): Round[] {
         scored: true,
         state: score ? 'done' : 'ready',
         forfeit: draw.forfeits[m.id] != null,
+        walkover: draw.walkovers.includes(m.id),
       } satisfies Line;
     }),
   }));
@@ -132,9 +136,11 @@ export function MatchContent({
   const drawn = line.scored && line.score !== null && line.score.a === line.score.b;
   const tag = line.forfeit
     ? { text: 'match.state.forfeit' as MessageKey, className: 'tag tag-bad' }
-    : drawn
-      ? { text: 'score.drawValid' as MessageKey, className: 'tag tag-ok' }
-      : STATE_TAG[line.state];
+    : line.walkover
+      ? { text: 'match.state.walkover' as MessageKey, className: 'tag' }
+      : drawn
+        ? { text: 'score.drawValid' as MessageKey, className: 'tag tag-ok' }
+        : STATE_TAG[line.state];
   return (
     <>
       <span className="row-head">

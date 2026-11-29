@@ -14,13 +14,17 @@ import {
 import { GroupRole } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../auth/auth.controller';
-import { parseBody } from '../auth/schemas';
+import { parseBody, platoUsernameSchema } from '../auth/schemas';
 import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guard';
 import { MatchesService } from './matches.service';
 
 const idSchema = z.string().uuid();
 const codeSchema = z.string().regex(/^R\d{1,3}M\d{1,3}$/, 'Code de match invalide');
-const drawSchema = z.object({ legs: z.union([z.literal(1), z.literal(2)]).optional() });
+const drawSchema = z.object({
+  legs: z.union([z.literal(1), z.literal(2)]).optional(),
+  // Joueurs fictifs à ajouter ; le service borne ce nombre aux places libres.
+  fictitious: z.number().int().min(0).max(127).optional(),
+});
 const score = z.number().int().min(0).max(99);
 // version (facultative) : celle du score affiché ; un écran périmé reçoit 409 au lieu d'écraser.
 const version = z.number().int().min(0);
@@ -30,7 +34,11 @@ const resultSchema = z.union([
   z.object({ winner: z.enum(['a', 'b']), version: version.optional() }).strict(),
   z.object({ forfeit: z.enum(['a', 'b']), version: version.optional() }).strict(),
 ]);
-const replaceSchema = z.object({ outId: idSchema, inId: idSchema });
+// Le remplaçant : un inscrit (`inId`), ou le pseudo d'un retardataire, pour la place d'un fictif.
+const replaceSchema = z.union([
+  z.object({ outId: idSchema, inId: idSchema }).strict(),
+  z.object({ outId: idSchema, name: platoUsernameSchema }).strict(),
+]);
 
 const actorOf = (req: GroupRequest): string => requireAuth(req).user.id;
 
@@ -49,8 +57,14 @@ export class MatchesController {
   /** Tirage au sort des joueurs présents (une seule fois). `legs` : 2 pour une ligue aller-retour. */
   @Post('draw')
   draw(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
-    const { legs } = parseBody(drawSchema, body ?? {});
-    return this.matches.draw(groupIdOf(req), actorOf(req), parseBody(idSchema, id), legs);
+    const { legs, fictitious } = parseBody(drawSchema, body ?? {});
+    return this.matches.draw(
+      groupIdOf(req),
+      actorOf(req),
+      parseBody(idSchema, id),
+      legs,
+      fictitious,
+    );
   }
 
   /** Tableau ou calendrier, scores, classement. */
@@ -92,13 +106,13 @@ export class MatchesController {
   @HttpCode(200)
   @Post('replacements')
   replace(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
-    const { outId, inId } = parseBody(replaceSchema, body);
+    const { outId, ...incoming } = parseBody(replaceSchema, body);
     return this.matches.replacePlayer(
       groupIdOf(req),
       actorOf(req),
       parseBody(idSchema, id),
       outId,
-      inId,
+      incoming,
     );
   }
 }

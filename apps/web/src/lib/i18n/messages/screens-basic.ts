@@ -96,6 +96,7 @@ export const screensBasic = defineMessages({
     '{n} players · seed {seed}…',
     '{n} jugadores · semilla {seed}…',
   ],
+  'journal.d.bots': ['joueurs fictifs : {n}', 'bots: {n}', 'jugadores ficticios: {n}'],
   'journal.d.legs2': ['aller-retour', 'home and away', 'ida y vuelta'],
   'journal.d.replaced': [
     '{out} remplacé par {in}',

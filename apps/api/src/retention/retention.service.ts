@@ -114,7 +114,7 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
       const found = await this.prisma.tournament.findMany({
         where: {
           ...inactiveSince(cutoff),
-          registrations: { some: { anonymizedAt: null } },
+          registrations: { some: { anonymizedAt: null, fictitious: false } },
           ...(after === undefined ? {} : { id: { gt: after } }),
         },
         orderBy: { id: 'asc' },
@@ -148,7 +148,8 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
         },
       });
       const kept = await tx.registration.findMany({
-        where: { tournamentId: id, anonymizedAt: null },
+        // Un joueur fictif ne désigne personne : son nom n'a pas à être effacé.
+        where: { tournamentId: id, anonymizedAt: null, fictitious: false },
         select: { id: true },
       });
       for (const registration of kept) {

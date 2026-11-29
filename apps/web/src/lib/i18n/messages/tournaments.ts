@@ -228,6 +228,29 @@ export const tournaments = defineMessages({
     'Registrations still to approve: {count}. The draw closes registration and leaves them out.',
     'Inscripciones aún por validar: {count}. El sorteo cierra las inscripciones y las deja fuera.',
   ],
+  'draw.bots': ['Joueurs fictifs', 'Bots', 'Jugadores ficticios'],
+  'draw.botsLess': ['Retirer un joueur fictif', 'Remove a bot', 'Quitar un jugador ficticio'],
+  'draw.botsMore': ['Ajouter un joueur fictif', 'Add a bot', 'Añadir un jugador ficticio'],
+  'draw.freeSpots_one': [
+    'sur {count} place libre',
+    'of {count} free spot',
+    'de {count} plaza libre',
+  ],
+  'draw.freeSpots_other': [
+    'sur {count} places libres',
+    'of {count} free spots',
+    'de {count} plazas libres',
+  ],
+  'draw.botsHint': [
+    'Pour compléter quand il manque du monde. Un joueur qui tombe sur un fictif gagne d’office. Un retardataire pourra prendre sa place.',
+    'To fill up when players are missing. Anyone who meets a bot wins by default. A late player can take its place.',
+    'Para completar cuando faltan jugadores. Quien se enfrente a un ficticio gana automáticamente. Un jugador que llegue tarde podrá ocupar su lugar.',
+  ],
+  'draw.botsWaitlist': [
+    'En liste d’attente : {n}. Pour les faire jouer à la place de fictifs, retire d’abord des absents.',
+    'On the waiting list: {n}. To let them play instead of bots, remove absent players first.',
+    'En lista de espera: {n}. Para que jueguen en lugar de ficticios, quita antes a los ausentes.',
+  ],
   'draw.fairHint': [
     'Le serveur choisit la graine et la publie avec la liste des joueurs : personne ne peut « essayer » un tirage jusqu’à obtenir celui qu’il veut. Le tirage ne se refait pas.',
     'The server picks the seed and publishes it with the player list: nobody can “try” a draw until they get the one they want. The draw cannot be redone.',
