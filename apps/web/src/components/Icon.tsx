@@ -1,6 +1,8 @@
 const PATHS = {
   back: <polyline points="15 18 9 12 15 6" />,
   down: <polyline points="6 9 12 15 18 9" />,
+  next: <polyline points="9 6 15 12 9 18" />,
+  message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   plus: (
     <>
       <line x1="12" y1="5" x2="12" y2="19" />
