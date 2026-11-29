@@ -40,6 +40,7 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 32  | `feat(web)` : menu de langue en haut des écrans                                    | fusionnée |
 | 33  | `feat` : nom du gagnant dans les listes et dans le tournoi                         | fusionnée |
 | 34  | `feat(web)` : menu du groupe actif, navigation du propriétaire allégée             | fusionnée |
+| 35  | `feat(web)` : créer un groupe depuis Moi                                           | fusionnée |
 
 ## Après
 

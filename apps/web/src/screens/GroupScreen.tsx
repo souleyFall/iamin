@@ -1,8 +1,6 @@
-import { Link } from 'react-router-dom';
 import { useGroup } from '../api/queries';
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
-import { Icon } from '../components/Icon';
 import { InvitationManager } from '../components/InvitationManager';
 import { initialOf } from '../lib/labels';
 import { useCurrentGroup } from '../groups/current';
@@ -56,14 +54,6 @@ export function GroupScreen() {
               createLabel={t('inv.createLink')}
               intro={t('group.inviteIntro')}
             />
-          </div>
-        )}
-        {user?.role === 'GROUP_CREATOR' && (
-          <div className="desk-b">
-            <Link className="key key-wide" to="/groupe/nouveau">
-              <Icon name="plus" stroke={2.25} />
-              {t('group.create')}
-            </Link>
           </div>
         )}
       </div>

@@ -32,6 +32,11 @@ export function Me() {
             <span className="tag tag-live">{t('role.creatorTag')}</span>
           )}
         </div>
+        {user?.role === 'GROUP_CREATOR' && (
+          <Link className="btn btn-primary" to="/groupe/nouveau">
+            {t('group.create')}
+          </Link>
+        )}
         {/* Déjà dans la barre latérale : ces liens ne s'affichent que sur téléphone. */}
         <div className="nav-twin">
           {user?.role === 'PLATFORM_OWNER' && (
