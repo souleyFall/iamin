@@ -42,6 +42,7 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 34  | `feat(web)` : menu du groupe actif, navigation du propriétaire allégée             | fusionnée |
 | 35  | `feat(web)` : créer un groupe depuis Moi                                           | fusionnée |
 | 36  | `feat(web)` : écran Moi aéré                                                       | fusionnée |
+| 37  | `fix` : inscriptions ouvertes jusqu’au tirage                                      | fusionnée |
 
 ## Après
 

@@ -64,6 +64,7 @@ export function Draw() {
     );
   }
 
+  const pending = tournament.registrations.filter((r) => r.status === 'PENDING').length;
   const isLeague = tournament.format === 'LEAGUE';
   const size = bracketSize(Math.max(present, 2));
   const byes = size - present;
@@ -101,6 +102,7 @@ export function Draw() {
         {present < 2 && tournament.status === 'CHECK_IN' && (
           <p className="notice notice-bad">{t('draw.needTwo')}</p>
         )}
+        {pending > 0 && <p className="notice notice-bad">{tn('draw.pending', pending)}</p>}
         <p className="hint">{t('draw.fairHint')}</p>
         <button
           className="key key-wide"
