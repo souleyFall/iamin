@@ -9,7 +9,11 @@ export const overview = defineMessages({
     'Read-only overview: you can look, you change nothing.',
     'Vista de solo lectura: puedes mirar, no modificas nada.',
   ],
-  'ov.open': ['Ouvrir le tableau de bord', 'Open the dashboard', 'Abrir el panel'],
+  'ov.firstSteps': [
+    'Aucun groupe pour l’instant. Invite un super admin : c’est lui qui crée les groupes.',
+    'No group yet. Invite a super admin: they create the groups.',
+    'Todavía no hay grupos. Invita a un superadmin: él crea los grupos.',
+  ],
   'ov.figures': ['Chiffres clés', 'Key figures', 'Cifras clave'],
   'ov.groups': ['Groupes', 'Groups', 'Grupos'],
   'ov.superAdmins': ['Super admins', 'Super admins', 'Superadmins'],

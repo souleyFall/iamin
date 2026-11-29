@@ -173,16 +173,6 @@ describe('liste des tournois', () => {
     expect(write?.headers['x-csrf-token']).toBe('csrf-1');
   });
 
-  it('explique au propriétaire de la plateforme qu’il n’a pas accès aux tournois', async () => {
-    handlers['GET /auth/me'] = () => ({
-      body: { user: { ...me, role: 'PLATFORM_OWNER', mfaEnabled: true }, csrfToken: 'c' },
-    });
-    handlers['GET /groups'] = () => ({ body: [{ ...GROUP, myRole: null }] });
-    renderApp('/');
-    expect(await screen.findByText(/n’accède pas aux tournois des groupes/)).toBeTruthy();
-    expect(calls.some((c) => c.key.includes('/tournaments'))).toBe(false);
-  });
-
   it('dit quoi faire quand il n’y a aucun tournoi', async () => {
     loggedIn();
     handlers['GET /groups/g1/tournaments'] = () => ({ body: [] });

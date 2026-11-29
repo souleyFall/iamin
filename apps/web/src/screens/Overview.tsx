@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api/client';
 import type {
   Overview as Summary,
@@ -12,6 +12,7 @@ import type {
 } from '../api/types';
 import { useAuth } from '../auth/session';
 import { ErrorNote } from '../components/ErrorNote';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { When } from '../components/When';
 import { WinnerLine } from '../components/WinnerLine';
 import { useI18n } from '../lib/i18n';
@@ -48,6 +49,7 @@ export function Overview() {
           <h1 className="title">{t('ov.title')}</h1>
           <p className="subtitle">{t('ov.readOnly')}</p>
         </div>
+        <LanguagePicker />
       </header>
       <div className="page page-wide">
         <ErrorNote error={query.error} />
@@ -55,6 +57,14 @@ export function Overview() {
           <p className="muted" role="status">
             {t('common.loading')}
           </p>
+        )}
+        {data && data.groups.length === 0 && (
+          <div className="card">
+            <p>{t('ov.firstSteps')}</p>
+            <Link className="btn btn-accent" to="/super-admins">
+              {t('me.inviteSuperAdmin')}
+            </Link>
+          </div>
         )}
         {data && (
           <>

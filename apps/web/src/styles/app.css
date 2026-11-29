@@ -147,6 +147,39 @@ ul {
   border-top-color: var(--action);
 }
 
+/* Téléphone : le menu de groupe est la première ligne de l'écran, la navigation la dernière. */
+.shell-app .nav {
+  order: 1;
+}
+.group-switch {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.group-switch label {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.group-switch select.input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nav-twin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 /* ----- Touches (boutons) ----- */
 .key {
   height: 56px;
@@ -665,7 +698,10 @@ textarea.input {
 }
 
 /* ----- Éléments propres à la mise en page (téléphone : comme avant) ----- */
-.nav .nav-brand,
+.side {
+  display: contents;
+}
+.side .nav-brand,
 .nav .nav-section,
 .nav .nav-extra,
 .nav .nav-user {
@@ -698,22 +734,55 @@ textarea.input {
     grid-row: 1;
     padding-bottom: 48px;
   }
-  .shell-app .nav {
+  .shell-app .side {
     grid-column: 1;
     grid-row: 1;
-    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 26px;
+    background: var(--nav);
+    border-right: 1px solid var(--line);
+  }
+  .shell-app .side .nav-brand {
+    display: block;
+    padding: 2px 28px 22px;
+    font-size: 30px;
+  }
+  .shell-app .group-switch {
+    order: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0 14px 12px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .shell-app .group-switch label {
+    padding: 0 14px;
+  }
+  /* En colonne, « flex: 1 » écraserait la hauteur du menu. */
+  .shell-app .group-switch select.input {
+    flex: none;
+  }
+  .shell-app .nav {
+    order: 0;
+    flex: 1;
+    min-height: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
-    padding: 26px 14px 18px;
+    padding: 0 14px 18px;
     border-top: 0;
-    border-right: 1px solid var(--line);
     overflow-y: auto;
   }
-  .shell-app .nav .nav-brand {
-    display: block;
-    padding: 2px 14px 22px;
-    font-size: 30px;
+  /* La marque est déjà en haut de la barre latérale : l'en-tête garde sa place, pas le logo. */
+  .shell-app .topbar > .logo {
+    visibility: hidden;
+  }
+  /* Écran Moi : la barre latérale offre déjà ces liens. */
+  .shell-app .nav-twin {
+    display: none;
   }
   .shell-app .nav a {
     flex: 0 0 auto;

@@ -24,42 +24,6 @@ function relayLine(
   return { text: tr('list.relay.nobody'), className: 'muted' };
 }
 
-function GroupPicker() {
-  const { groups, current, select } = useCurrentGroup();
-  const { t, tn } = useI18n();
-  if (!current) return null;
-  const members = tn('members.count', current.memberCount);
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-      {groups.length > 1 ? (
-        <>
-          <label className="sr-only" htmlFor="group-select">
-            {t('list.group')}
-          </label>
-          <select
-            id="group-select"
-            className="input"
-            style={{ height: 44, fontSize: 17, fontWeight: 600, maxWidth: 240 }}
-            value={current.id}
-            onChange={(e) => select(e.target.value)}
-          >
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : (
-        <strong style={{ fontSize: 17 }}>{current.name}</strong>
-      )}
-      <span className="muted" style={{ fontSize: 14 }}>
-        {members}
-      </span>
-    </div>
-  );
-}
-
 export function Tournaments() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -77,7 +41,6 @@ export function Tournaments() {
         <LanguagePicker />
       </header>
       <div className="page page-wide">
-        <GroupPicker />
         <ErrorNote error={groupsError} />
         {loading && (
           <p className="muted" role="status">
@@ -94,19 +57,9 @@ export function Tournaments() {
             </Link>
           </>
         )}
-        {!loading && !current && user?.role === 'PLATFORM_OWNER' && (
-          <p className="card">{t('list.ownerHint')}</p>
-        )}
-        {user?.role === 'PLATFORM_OWNER' && (
-          <Link className="key key-wide" to="/apercu">
-            <Icon name="chart" stroke={2.25} />
-            {t('ov.open')}
-          </Link>
-        )}
         {!loading && !current && user?.role === 'MEMBER' && (
           <p className="card">{t('list.memberHint')}</p>
         )}
-        {current && !readable && <p className="card">{t('list.ownerNoAccess')}</p>}
 
         {readable &&
           offers.map((tour) => <RelayOffer key={tour.id} groupId={current.id} tournament={tour} />)}

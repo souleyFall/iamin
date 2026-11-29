@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -124,8 +124,24 @@ describe('le propriétaire valide les super admins', () => {
 
   it('le propriétaire est dirigé vers les super admins quand il n’y a aucun groupe', async () => {
     loggedInAs('PLATFORM_OWNER');
+    handlers['GET /overview'] = () => ({
+      body: {
+        generatedAt: '2026-11-29T12:00:00Z',
+        accounts: { total: 0, superAdmins: 0, admins: 0 },
+        active: { online: 0, week: 0, month: 0 },
+        tournaments: { total: 0, REGISTRATION: 0, CHECK_IN: 0, STARTED: 0, FINISHED: 0 },
+        registrations: { total: 0, accepted: 0, waitlist: 0, pending: 0, players: 0 },
+        groups: [],
+        people: [],
+      },
+    });
     renderApp('/');
-    expect(await screen.findByText(/Invite un super admin depuis l’onglet Moi/)).toBeTruthy();
+    expect(await screen.findByText(/c’est lui qui crée les groupes/)).toBeTruthy();
+    // « main » : la barre latérale a aussi son entrée « Super admins ».
+    const link = within(screen.getByRole('main')).getByRole('link', {
+      name: 'Inviter un super admin',
+    });
+    expect(link.getAttribute('href')).toBe('/super-admins');
   });
 });
 
