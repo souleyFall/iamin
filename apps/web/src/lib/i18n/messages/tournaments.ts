@@ -7,7 +7,6 @@ export const tournaments = defineMessages({
   'list.relay.you': ['Tu as la main', 'You have control', 'Tienes el control'],
   'list.relay.other': ['Main : {name}', 'Control: {name}', 'Control: {name}'],
   'list.relay.nobody': ['Personne n’a la main', 'Nobody has control', 'Nadie tiene el control'],
-  'list.group': ['Groupe', 'Group', 'Grupo'],
   'list.title': ['Mes tournois', 'My tournaments', 'Mis torneos'],
   'list.empty': [
     'Aucun tournoi pour l’instant. Crée le premier ci-dessous.',
@@ -21,20 +20,10 @@ export const tournaments = defineMessages({
     'You are a super admin: create your first group to get started.',
     'Eres superadmin: crea tu primer grupo para empezar.',
   ],
-  'list.ownerHint': [
-    'Aucun groupe pour l’instant. Invite un super admin depuis l’onglet Moi : c’est lui qui crée les groupes.',
-    'No group yet. Invite a super admin from the Me tab: they create the groups.',
-    'Todavía no hay grupos. Invita a un superadmin desde la pestaña Yo: él crea los grupos.',
-  ],
   'list.memberHint': [
     'Tu n’es membre d’aucun groupe. Demande une invitation à un super admin de ton groupe.',
     'You are not a member of any group. Ask a super admin of your group for an invitation.',
     'No eres miembro de ningún grupo. Pide una invitación a un superadmin de tu grupo.',
-  ],
-  'list.ownerNoAccess': [
-    'Le propriétaire de la plateforme n’accède pas aux tournois des groupes : connecte-toi avec un compte admin de groupe.',
-    'The platform owner cannot access group tournaments: sign in with a group admin account.',
-    'El propietario de la plataforma no accede a los torneos de los grupos: inicia sesión con una cuenta de admin de grupo.',
   ],
 
   // Création

@@ -87,7 +87,7 @@ describe('connexion en deux étapes', () => {
         code: '123456',
       }),
     );
-    expect(await screen.findByText(/Invite un super admin depuis l’onglet Moi/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeTruthy();
   });
 
   it('un code faux laisse réessayer ; un jeton expiré renvoie au mot de passe', async () => {

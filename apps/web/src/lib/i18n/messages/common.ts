@@ -29,6 +29,7 @@ export const common = defineMessages({
   'nav.tournaments': ['Tournois', 'Tournaments', 'Torneos'],
   'nav.group': ['Groupe', 'Group', 'Grupo'],
   'nav.me': ['Moi', 'Me', 'Yo'],
+  'nav.activeGroup': ['Groupe actif', 'Active group', 'Grupo activo'],
   'nav.security': ['Sécurité', 'Security', 'Seguridad'],
   'nav.superAdmins': ['Super admins', 'Super admins', 'Superadmins'],
   'nav.feedback': ['Retours', 'Feedback', 'Comentarios'],

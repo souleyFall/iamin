@@ -32,23 +32,23 @@ export function Me() {
             <span className="tag tag-live">{t('role.creatorTag')}</span>
           )}
         </div>
-        {user?.role === 'PLATFORM_OWNER' && (
-          <>
-            <Link className="btn btn-primary" to="/apercu">
-              {t('nav.overview')}
-            </Link>
-            <Link className="btn btn-accent" to="/super-admins">
-              {t('me.inviteSuperAdmin')}
-            </Link>
-            <Link className="btn" to="/retours">
-              {t('me.feedbackInbox')}
-            </Link>
-          </>
-        )}
-        <Link className="btn" to="/securite">
-          {t('me.security')}
-          {user?.mfaEnabled ? '' : t('me.securityMfa')}
-        </Link>
+        {/* Déjà dans la barre latérale : ces liens ne s'affichent que sur téléphone. */}
+        <div className="nav-twin">
+          {user?.role === 'PLATFORM_OWNER' && (
+            <>
+              <Link className="btn btn-accent" to="/super-admins">
+                {t('me.inviteSuperAdmin')}
+              </Link>
+              <Link className="btn" to="/retours">
+                {t('me.feedbackInbox')}
+              </Link>
+            </>
+          )}
+          <Link className="btn" to="/securite">
+            {t('me.security')}
+            {user?.mfaEnabled ? '' : t('me.securityMfa')}
+          </Link>
+        </div>
         <Link className="btn" to="/avis">
           {t('me.giveFeedback')}
         </Link>
