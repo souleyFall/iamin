@@ -34,6 +34,9 @@ const drawSchema = z.object({
   // Joueurs fictifs à ajouter ; le service borne ce nombre aux places libres.
   fictitious: z.number().int().min(0).max(127).optional(),
 });
+const phasesSchema = z
+  .object({ from: z.number().int().min(2).max(255), composition: compositionSchema })
+  .strict();
 const score = z.number().int().min(0).max(99);
 // version (facultative) : celle du score affiché ; un écran périmé reçoit 409 au lieu d'écraser.
 const version = z.number().int().min(0);
@@ -118,6 +121,19 @@ export class MatchesController {
       actorOf(req),
       parseBody(idSchema, id),
       parseBody(codeSchema, code),
+    );
+  }
+
+  /** Élimination personnalisée : remplace la phase `from` et les suivantes. */
+  @Put('phases')
+  changePhases(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
+    const { from, composition } = parseBody(phasesSchema, body);
+    return this.matches.changePhases(
+      groupIdOf(req),
+      actorOf(req),
+      parseBody(idSchema, id),
+      from,
+      composition,
     );
   }
 

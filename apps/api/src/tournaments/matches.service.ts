@@ -44,6 +44,7 @@ import {
 import {
   assertNewResult,
   assertUntouched,
+  changedPhases,
   isGhostIn,
   phaseChampion,
   phaseRows,
@@ -386,6 +387,47 @@ export class MatchesService {
       await tx.matchResult.delete({ where: { tournamentId_code: { tournamentId, code } } });
       await this.events.record(tx, tournamentId, actorId, 'RESULT_DELETED', { code });
       await this.syncStatus(tx, t, rest, ghosts);
+    });
+    return this.get(groupId, tournamentId);
+  }
+
+  /**
+   * Élimination personnalisée : remplace la phase `from` et les suivantes, tant que personne ne sait
+   * encore qui y jouera. Le verrou du tournoi empêche qu'un résultat arrive entre le contrôle et
+   * l'écriture.
+   */
+  async changePhases(
+    groupId: string,
+    actorId: string,
+    tournamentId: string,
+    from: number,
+    composition: Composition,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
+      const t = await this.drawnTournament(tx, tournamentId);
+      if (t.format !== TournamentFormat.CUSTOM) {
+        throw new ConflictException('Seule une élimination personnalisée a des phases à modifier');
+      }
+      if (t.status !== TournamentStatus.STARTED) {
+        throw new ConflictException('Le tournoi est terminé : plus de modification possible');
+      }
+      const d = t.structure as PhaseDraw;
+      const rows = await phaseRows(tx, tournamentId);
+      const structure = changedPhases(
+        d,
+        from,
+        composition,
+        rows.map((r) => r.code),
+      );
+      await tx.tournament.update({
+        where: { id: tournamentId },
+        data: { structure: structure as unknown as Prisma.InputJsonValue },
+      });
+      await this.events.record(tx, tournamentId, actorId, 'PHASES_CHANGED', {
+        from,
+        composition: composition as unknown as Prisma.InputJsonValue,
+      });
     });
     return this.get(groupId, tournamentId);
   }

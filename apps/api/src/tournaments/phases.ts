@@ -3,10 +3,12 @@ import {
   canRecomposeFrom,
   canReplaceInPhases,
   changedPlayedMatches,
+  type Composition,
   EngineError,
   type PhaseDraw,
   type PhaseResult,
   type PhaseResults,
+  recompose,
   resolvePhases,
 } from '@iamin/engine';
 import type { Prisma } from '@prisma/client';
@@ -107,3 +109,24 @@ export function assertUntouched(
 }
 
 const phaseOf = (code: string): number => Number(/^P(\d+)M/.exec(code)?.[1]);
+
+/** La nouvelle structure, ou la raison pour laquelle ces phases ne se modifient plus. */
+export function changedPhases(
+  d: PhaseDraw,
+  from: number,
+  composition: Composition,
+  played: readonly string[],
+): PhaseDraw {
+  // Une phase inexistante est une demande invalide (400) ; une phase fermée est un conflit (409).
+  if (from <= d.phases.length && !canRecomposeFrom(d, from, played)) {
+    throw new ConflictException(
+      'Cette phase ne peut plus être modifiée : des résultats sont déjà saisis',
+    );
+  }
+  try {
+    return recompose(d, from, composition);
+  } catch (error) {
+    if (error instanceof EngineError) throw new BadRequestException(error.message);
+    throw error;
+  }
+}

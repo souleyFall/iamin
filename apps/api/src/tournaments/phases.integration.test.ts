@@ -462,6 +462,93 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
     });
   });
 
+  describe('modifier les phases à venir', () => {
+    const change = (r: Ready, from: number, composition: unknown, who = r.admin) =>
+      who.request('PUT', `${r.base}/phases`, { from, composition });
+    /** Un total faux : 5 places pour les 4 qualifiés de la phase 1. */
+    const SHORT = [[{ size: 3, qualifiers: 1 }, duel]];
+
+    it('change la suite tant que personne ne sait qui y jouera, et le direct le sait', async () => {
+      const r = await ready();
+      await drawn(r);
+      const before = await r.view();
+      const slug = (await r.detail()).publicSlug;
+      const revision = async () =>
+        ((await client().request('GET', `/public/tournaments/${slug}/view`)).body as View)
+          .revision!;
+      const seen = await revision();
+
+      const reply = await change(r, 2, [[trio2, { size: 2, qualifiers: 1 }]]);
+      expect(reply.status).toBe(400);
+
+      const done = await change(r, 3, [[duel]]);
+      expect(done.status).toBe(200);
+      const after = done.body as View;
+      expect(after.phases.slice(0, 2)).toEqual(before.phases.slice(0, 2));
+      expect(await revision()).toBeGreaterThan(seen);
+      const event = await t.prisma.tournamentEvent.findFirstOrThrow({
+        where: { type: 'PHASES_CHANGED' },
+      });
+      expect(event.payload).toEqual({ from: 3, composition: [[duel]] });
+    });
+
+    it('accepte une autre forme avant tout résultat', async () => {
+      const r = await ready();
+      await drawn(r);
+      const reply = await change(r, 2, [[duel, duel], [duel]]);
+      expect(reply.status).toBe(200);
+      expect((reply.body as View).phases.map((p) => p.length)).toEqual([3, 2, 1]);
+    });
+
+    it('se ferme dès qu’un résultat est saisi dans la phase précédente', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      await pick(r, 'P1M2', p.dan);
+      expect((await r.view()).recomposableFrom).toBe(3);
+      const refused = await change(r, 2, [[duel, duel], [duel]]);
+      expect(refused.status).toBe(409);
+      expect((refused.body as Reply).message).toBe(
+        'Cette phase ne peut plus être modifiée : des résultats sont déjà saisis',
+      );
+      expect((await change(r, 3, [[duel]])).status).toBe(200);
+    });
+
+    it('refuse la phase 1, une phase inexistante, un mauvais total et un admin sans la main', async () => {
+      const r = await ready();
+      await drawn(r);
+      expect((await change(r, 1, SEVEN)).status).toBe(400);
+      expect((await change(r, 4, [[duel]])).status).toBe(400);
+      const wrong = await change(r, 2, SHORT);
+      expect(wrong.status).toBe(400);
+      expect((wrong.body as Reply).message).toMatch(/Phase 2 : .*4 joueurs, pas 5/);
+      const adam = await loggedIn('adam');
+      expect((await change(r, 3, [[duel]], adam)).status).toBe(403);
+      expect(await t.prisma.tournamentEvent.count({ where: { type: 'PHASES_CHANGED' } })).toBe(0);
+    });
+
+    it('n’existe ni en élimination classique ni sur un tournoi terminé', async () => {
+      const r = await ready({ names: ['Ana', 'Bob', 'Cleo'] });
+      await r.draw({ composition: [[{ size: 3, qualifiers: 2 }], [duel]] });
+      let v = await r.view();
+      v = (await pick(r, 'P1M1', ...(seated(v, 'P1M1').slice(0, 2) as string[]))).body as View;
+      await pick(r, 'P2M1', seated(v, 'P2M1')[0]!);
+      const finished = await change(r, 2, [[duel]]);
+      expect(finished.status).toBe(409);
+      expect((finished.body as Reply).message).toBe(
+        'Le tournoi est terminé : plus de modification possible',
+      );
+      await t.prisma.tournament.update({
+        where: { id: r.tourId },
+        data: { format: 'ELIMINATION' },
+      });
+      const classic = await change(r, 2, [[duel]]);
+      expect(classic.status).toBe(409);
+      expect((classic.body as Reply).message).toBe(
+        'Seule une élimination personnalisée a des phases à modifier',
+      );
+    });
+  });
+
   describe('données', () => {
     it('efface les pseudos après 12 mois, comme pour les autres formats', async () => {
       const r = await ready();

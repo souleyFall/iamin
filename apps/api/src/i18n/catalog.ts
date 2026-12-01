@@ -373,6 +373,21 @@ export const CATALOG: readonly Entry[] = [
   ],
   // Élimination personnalisée (D36).
   [
+    'Seule une élimination personnalisée a des phases à modifier',
+    'Only a custom knockout has phases to change',
+    'Solo una eliminación personalizada tiene fases que modificar',
+  ],
+  [
+    'Le tournoi est terminé : plus de modification possible',
+    'The tournament is over: no more changes',
+    'El torneo ha terminado: ya no se puede modificar',
+  ],
+  [
+    'Cette phase ne peut plus être modifiée : des résultats sont déjà saisis',
+    'This phase can no longer be changed: results have already been entered',
+    'Esta fase ya no se puede modificar: ya hay resultados',
+  ],
+  [
     'Les qualifiés ne se désignent qu’en élimination personnalisée',
     'Qualifiers are only picked in a custom knockout',
     'Los clasificados solo se eligen en una eliminación personalizada',
