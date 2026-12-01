@@ -1,5 +1,6 @@
 import type { ResolvedBracket, ResolvedMatch, Score } from './bracket';
 import type { League, Standings } from './league';
+import type { ResolvedPhaseDraw, ResolvedPhaseSlot } from './phases';
 
 /**
  * Générateurs de texte à copier-coller dans le chat Plato.
@@ -30,6 +31,12 @@ interface Phrases {
   quarterFinals: string;
   round: (n: number) => string;
   bye: (player: string) => string;
+  phase: (n: number) => string;
+  /** Place pas encore connue d'une élimination personnalisée. */
+  qualifierOf: (rank: number, match: number) => string;
+  /** Combien se qualifient, annoncé pour les matchs à trois. */
+  qualifying: (n: number) => string;
+  qualifiedFrom: (match: number, n: number, players: string) => string;
   matchday: (n: number, total: number) => string;
   rest: (player: string) => string;
   wins: (player: string) => string;
@@ -68,6 +75,11 @@ const PHRASES: Record<Locale, Phrases> = {
     quarterFinals: 'Quarts de finale',
     round: (n) => `Tour ${n}`,
     bye: (player) => `${player} : exempt (bye)`,
+    phase: (n) => `Phase ${n}`,
+    qualifierOf: (rank, match) => `Qualifié ${rank} du match ${match}`,
+    qualifying: (n) => `${n} qualifié${n > 1 ? 's' : ''}`,
+    qualifiedFrom: (match, n, players) =>
+      `Match ${match}, qualifié${n > 1 ? 's' : ''} : ${players}`,
     matchday: (n, total) => `Journée ${n}/${total}`,
     rest: (player) => `Repos : ${player}`,
     wins: (player) => `victoire de ${player}`,
@@ -95,6 +107,10 @@ const PHRASES: Record<Locale, Phrases> = {
     quarterFinals: 'Quarter-finals',
     round: (n) => `Round ${n}`,
     bye: (player) => `${player}: bye`,
+    phase: (n) => `Phase ${n}`,
+    qualifierOf: (rank, match) => `Qualifier ${rank} of match ${match}`,
+    qualifying: (n) => `${n} qualif${n > 1 ? 'y' : 'ies'}`,
+    qualifiedFrom: (match, _n, players) => `Match ${match}, qualified: ${players}`,
     matchday: (n, total) => `Matchday ${n}/${total}`,
     rest: (player) => `Rest: ${player}`,
     wins: (player) => `${player} wins`,
@@ -122,6 +138,11 @@ const PHRASES: Record<Locale, Phrases> = {
     quarterFinals: 'Cuartos de final',
     round: (n) => `Ronda ${n}`,
     bye: (player) => `${player}: pase directo (bye)`,
+    phase: (n) => `Fase ${n}`,
+    qualifierOf: (rank, match) => `Clasificado ${rank} del partido ${match}`,
+    qualifying: (n) => `${n} clasificado${n > 1 ? 's' : ''}`,
+    qualifiedFrom: (match, n, players) =>
+      `Partido ${match}, clasificado${n > 1 ? 's' : ''}: ${players}`,
     matchday: (n, total) => `Jornada ${n}/${total}`,
     rest: (player) => `Descansa: ${player}`,
     wins: (player) => `gana ${player}`,
@@ -316,6 +337,69 @@ export function formatLeagueResults(
   if (played.length === 0) lines.push(p.noResults);
   for (const m of played) {
     lines.push(scoreLine(nameOf(names, m.a, p), nameOf(names, m.b, p), results[m.id] as Score, p));
+  }
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Élimination personnalisée
+// ---------------------------------------------------------------------------------------------
+
+/** « Phase N », et « Finale » pour la dernière. */
+export function phaseName(phase: number, total: number, locale: Locale = 'fr'): string {
+  const p = PHRASES[locale];
+  return phase === total ? p.final : p.phase(phase);
+}
+
+/** `P2M3` → 3. */
+const matchNumber = (id: string): number => Number(id.slice(id.indexOf('M') + 1));
+
+function slotName(slot: ResolvedPhaseSlot, names: Names, p: Phrases): string {
+  if (slot.playerId === null && slot.from !== null) {
+    return p.qualifierOf(slot.from.rank, matchNumber(slot.from.matchId));
+  }
+  return nameOf(names, slot.playerId, p);
+}
+
+/** Les matchs d'une phase : « A vs B », ou « A vs B vs C (2 qualifiés) ». */
+export function formatPhaseRound(
+  draw: ResolvedPhaseDraw,
+  phase: number,
+  names: Names,
+  title?: string,
+  locale: Locale = 'fr',
+): string {
+  const p = PHRASES[locale];
+  const matches = draw.phases[phase - 1];
+  if (!matches) throw new RangeError(`Phase inconnue : ${phase}.`);
+  const lines = heading(title, phaseName(phase, draw.phases.length, locale));
+  for (const m of matches) {
+    const versus = m.slots.map((s) => slotName(s, names, p)).join(' vs ');
+    lines.push(m.slots.length > 2 ? `${versus} (${p.qualifying(m.qualifiers)})` : versus);
+  }
+  return lines.join('\n');
+}
+
+/** Les qualifiés des matchs décidés d'une phase, et le vainqueur après la finale. */
+export function formatPhaseResults(
+  draw: ResolvedPhaseDraw,
+  phase: number,
+  names: Names,
+  title?: string,
+  locale: Locale = 'fr',
+): string {
+  const p = PHRASES[locale];
+  const matches = draw.phases[phase - 1];
+  if (!matches) throw new RangeError(`Phase inconnue : ${phase}.`);
+  const lines = heading(title, p.resultsRound(phaseName(phase, draw.phases.length, locale)));
+  const decided = matches.filter((m) => m.qualified.length > 0);
+  if (decided.length === 0) lines.push(p.noResults);
+  for (const m of decided) {
+    const who = m.qualified.map((id) => nameOf(names, id, p)).join(', ');
+    lines.push(p.qualifiedFrom(m.index, m.qualified.length, who));
+  }
+  if (phase === draw.phases.length && draw.champion !== null) {
+    lines.push('', p.champion(nameOf(names, draw.champion, p)));
   }
   return lines.join('\n');
 }

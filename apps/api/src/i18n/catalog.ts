@@ -371,6 +371,73 @@ export const CATALOG: readonly Entry[] = [
     '{id} does not have its two players yet: score refused.',
     '{id} aún no tiene sus dos jugadores: marcador rechazado.',
   ],
+  // Élimination personnalisée (D36).
+  ['Composez au moins une phase.', 'Set up at least one phase.', 'Configura al menos una fase.'],
+  [
+    'Phase {phase} : il ne reste qu’un joueur, la phase précédente était la finale.',
+    'Phase {phase}: only one player is left, the previous phase was the final.',
+    'Fase {phase}: solo queda un jugador, la fase anterior era la final.',
+  ],
+  [
+    'Phase {phase} : un match se joue à 2 avec 1 qualifié, ou à 3 avec 1 ou 2 qualifiés.',
+    'Phase {phase}: a match has 2 players with 1 qualifier, or 3 players with 1 or 2 qualifiers.',
+    'Fase {phase}: un partido es de 2 jugadores con 1 clasificado, o de 3 con 1 o 2 clasificados.',
+  ],
+  [
+    'Phase {phase} : les matchs doivent réunir {expected} joueurs, pas {got}.',
+    'Phase {phase}: the matches must seat {expected} players, not {got}.',
+    'Fase {phase}: los partidos deben reunir {expected} jugadores, no {got}.',
+  ],
+  [
+    'La dernière phase doit être un seul match avec 1 qualifié.',
+    'The last phase must be a single match with 1 qualifier.',
+    'La última fase debe ser un solo partido con 1 clasificado.',
+  ],
+  [
+    '{id} : une personne désignée ne joue pas ce match.',
+    '{id}: someone you picked is not in this match.',
+    '{id}: una de las personas elegidas no juega este partido.',
+  ],
+  [
+    '{id} : nombre de qualifiés attendu : {n}.',
+    '{id}: expected number of qualifiers: {n}.',
+    '{id}: número de clasificados esperado: {n}.',
+  ],
+  [
+    '{id} : un forfait ne peut pas se qualifier.',
+    '{id}: a forfeit cannot qualify.',
+    '{id}: quien se retira no puede clasificarse.',
+  ],
+  [
+    '{id} : un joueur fictif ne déclare pas forfait.',
+    '{id}: a bot cannot forfeit.',
+    '{id}: un jugador ficticio no puede retirarse.',
+  ],
+  [
+    '{id} : trop de forfaits pour ce match.',
+    '{id}: too many forfeits for this match.',
+    '{id}: demasiadas retiradas para este partido.',
+  ],
+  [
+    '{id} : un joueur fictif ne passe pas devant un joueur réel.',
+    '{id}: a bot never goes ahead of a real player.',
+    '{id}: un jugador ficticio nunca pasa por delante de un jugador real.',
+  ],
+  [
+    '{id} n’a pas encore ses joueurs : résultat refusé.',
+    '{id} does not have its players yet: result refused.',
+    '{id} aún no tiene sus jugadores: resultado rechazado.',
+  ],
+  [
+    '{id} est gagné d’office : il n’y a rien à saisir.',
+    '{id} is won by default: there is nothing to enter.',
+    '{id} se gana automáticamente: no hay nada que introducir.',
+  ],
+  [
+    'Seules les phases à partir de la deuxième se modifient.',
+    'Only phases from the second one onwards can be changed.',
+    'Solo se pueden modificar las fases a partir de la segunda.',
+  ],
   ['Joueur inconnu dans {id}.', 'Unknown player in {id}.', 'Jugador desconocido en {id}.'],
 ];
 
