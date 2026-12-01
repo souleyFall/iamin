@@ -2,11 +2,13 @@ import {
   type Bracket,
   computeStandings,
   type League,
+  type PhaseDraw,
   resolveBracket,
   type Score,
 } from '@iamin/engine';
 import { type Prisma, TournamentFormat, TournamentStatus } from '@prisma/client';
 import { effectiveResults } from './ghosts';
+import { phaseChampion, toPhaseResults } from './phases';
 
 /**
  * Le gagnant des tournois TERMINÉS parmi ceux demandés (D33) : le champion du tableau, ou le premier
@@ -31,20 +33,27 @@ export async function winnerNames(
       allowDraws: true,
       forfeitScore: true,
       results: { select: { code: true, scoreA: true, scoreB: true } },
+      phaseResults: { select: { code: true, qualifiedIds: true, forfeitIds: true } },
       registrations: { where: { fictitious: true }, select: { id: true } },
     },
   });
   const winners = new Map<string, string>();
   for (const t of finished) {
     if (!t.structure) continue;
+    const ghosts = new Set(t.registrations.map((r) => r.id));
+    if (t.format === TournamentFormat.CUSTOM) {
+      const champion = phaseChampion(
+        t.structure as unknown as PhaseDraw,
+        toPhaseResults(t.phaseResults),
+        ghosts,
+      );
+      if (champion) winners.set(champion, t.id);
+      continue;
+    }
     const stored: Record<string, Score> = Object.fromEntries(
       t.results.map((r) => [r.code, { a: r.scoreA, b: r.scoreB }]),
     );
-    const { results: scores } = effectiveResults(
-      t,
-      stored,
-      new Set(t.registrations.map((r) => r.id)),
-    );
+    const { results: scores } = effectiveResults(t, stored, ghosts);
     const id =
       t.format === TournamentFormat.ELIMINATION
         ? resolveBracket(t.structure as unknown as Bracket, scores).champion

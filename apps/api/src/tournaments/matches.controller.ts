@@ -19,12 +19,24 @@ import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guar
 import { MatchesService } from './matches.service';
 
 const idSchema = z.string().uuid();
-const codeSchema = z.string().regex(/^R\d{1,3}M\d{1,3}$/, 'Code de match invalide');
+const codeSchema = z.string().regex(/^[RP]\d{1,3}M\d{1,3}$/, 'Code de match invalide');
+// Élimination personnalisée : la forme du parcours. Le moteur vérifie que les nombres tombent juste.
+const matchSpec = z
+  .object({
+    size: z.union([z.literal(2), z.literal(3)]),
+    qualifiers: z.union([z.literal(1), z.literal(2)]),
+  })
+  .strict();
+const compositionSchema = z.array(z.array(matchSpec).min(1).max(128)).min(1).max(255);
 const drawSchema = z.object({
+  composition: compositionSchema.optional(),
   legs: z.union([z.literal(1), z.literal(2)]).optional(),
   // Joueurs fictifs à ajouter ; le service borne ce nombre aux places libres.
   fictitious: z.number().int().min(0).max(127).optional(),
 });
+const phasesSchema = z
+  .object({ from: z.number().int().min(2).max(255), composition: compositionSchema })
+  .strict();
 const score = z.number().int().min(0).max(99);
 // version (facultative) : celle du score affiché ; un écran périmé reçoit 409 au lieu d'écraser.
 const version = z.number().int().min(0);
@@ -33,6 +45,14 @@ const resultSchema = z.union([
   // Élimination directe : on désigne le vainqueur, sans score.
   z.object({ winner: z.enum(['a', 'b']), version: version.optional() }).strict(),
   z.object({ forfeit: z.enum(['a', 'b']), version: version.optional() }).strict(),
+  // Élimination personnalisée : les qualifiés et les forfaits d'un match à 2 ou 3.
+  z
+    .object({
+      qualified: z.array(idSchema).min(1).max(2),
+      forfeits: z.array(idSchema).max(2).optional(),
+      version: version.optional(),
+    })
+    .strict(),
 ]);
 // Le remplaçant : un inscrit (`inId`), ou le pseudo d'un retardataire, pour la place d'un fictif.
 const replaceSchema = z.union([
@@ -57,13 +77,14 @@ export class MatchesController {
   /** Tirage au sort des joueurs présents (une seule fois). `legs` : 2 pour une ligue aller-retour. */
   @Post('draw')
   draw(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
-    const { legs, fictitious } = parseBody(drawSchema, body ?? {});
+    const { legs, fictitious, composition } = parseBody(drawSchema, body ?? {});
     return this.matches.draw(
       groupIdOf(req),
       actorOf(req),
       parseBody(idSchema, id),
       legs,
       fictitious,
+      composition,
     );
   }
 
@@ -100,6 +121,19 @@ export class MatchesController {
       actorOf(req),
       parseBody(idSchema, id),
       parseBody(codeSchema, code),
+    );
+  }
+
+  /** Élimination personnalisée : remplace la phase `from` et les suivantes. */
+  @Put('phases')
+  changePhases(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
+    const { from, composition } = parseBody(phasesSchema, body);
+    return this.matches.changePhases(
+      groupIdOf(req),
+      actorOf(req),
+      parseBody(idSchema, id),
+      from,
+      composition,
     );
   }
 

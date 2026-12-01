@@ -15,14 +15,21 @@ import {
   TournamentStatus,
 } from '@prisma/client';
 import {
+  assertComposition,
   assertScore,
   type Bracket,
   buildBracket,
   buildLeague,
+  canReplaceInPhases,
+  type Composition,
   computeStandings,
+  drawPhases,
   EngineError,
   type League,
+  type PhaseDraw,
+  type PhaseResults,
   resolveBracket,
+  resolvePhases,
   type Score,
 } from '@iamin/engine';
 import { PrismaService } from '../prisma.service';
@@ -34,6 +41,17 @@ import {
   ghostName,
   winnerAlreadyPlayed,
 } from './ghosts';
+import {
+  assertNewResult,
+  assertUntouched,
+  changedPhases,
+  isGhostIn,
+  phaseChampion,
+  phaseRows,
+  recomposableFrom,
+  replaceableGhosts,
+  toPhaseResults,
+} from './phases';
 import { assertHolder, isOpen, platoKey, TournamentsService } from './tournaments.service';
 
 type Tx = Prisma.TransactionClient;
@@ -47,7 +65,10 @@ const MATCH_NOT_FOUND = 'Match introuvable';
  * version : celle du résultat que l'écran affichait (0 s'il n'y en avait pas) ; voir setResult.
  */
 export type ResultInput = (
-  { a: number; b: number } | { winner: 'a' | 'b' } | { forfeit: 'a' | 'b' }
+  | { a: number; b: number }
+  | { winner: 'a' | 'b' }
+  | { forfeit: 'a' | 'b' }
+  | { qualified: string[]; forfeits?: string[] }
 ) & {
   version?: number;
 };
@@ -88,11 +109,22 @@ function engineConflict<T>(run: () => T): T {
   }
 }
 
-function omitVersions<T extends { versions: unknown }>(view: T): Omit<T, 'versions'> {
-  return Object.fromEntries(Object.entries(view).filter(([key]) => key !== 'versions')) as Omit<
+/** Ce que seuls les admins reçoivent : un spectateur n'en a pas l'usage. */
+const ADMIN_ONLY = new Set(['versions', 'recomposableFrom']);
+
+function withoutAdminFields<T extends object>(view: T): Omit<T, 'versions' | 'recomposableFrom'> {
+  return Object.fromEntries(Object.entries(view).filter(([key]) => !ADMIN_ONLY.has(key))) as Omit<
     T,
-    'versions'
+    'versions' | 'recomposableFrom'
   >;
+}
+
+/** Version optimiste : un écran périmé (le résultat a changé depuis) ne peut pas l'écraser. */
+function nextVersion(seen: number | undefined, stored: number | undefined): number {
+  if (seen !== undefined && seen !== (stored ?? 0)) {
+    throw new ConflictException('Ce score a changé depuis : rechargez la page');
+  }
+  return (stored ?? 0) + 1;
 }
 
 /** Remplace un identifiant partout dans la structure JSON (les codes de match ne sont pas des uuid). */
@@ -131,6 +163,7 @@ export class MatchesService {
     tournamentId: string,
     legs: 1 | 2 = 1,
     fictitious = 0,
+    composition?: Composition,
   ) {
     await this.prisma.$transaction(async (tx) => {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
@@ -163,6 +196,22 @@ export class MatchesService {
           `Les joueurs fictifs ne peuvent pas dépasser les places libres : ${free} au plus`,
         );
       }
+      const isCustom = tournament.format === TournamentFormat.CUSTOM;
+      if (!isCustom && composition) {
+        throw new BadRequestException(
+          'La composition des phases ne concerne que l’élimination personnalisée',
+        );
+      }
+      if (isCustom) {
+        if (!composition) throw new BadRequestException('Composez les phases avant le tirage');
+        // Vérifiée avant de créer les fictifs : elle porte sur tout le monde, fictifs compris.
+        try {
+          assertComposition(composition, present.length + fictitious);
+        } catch (error) {
+          if (error instanceof EngineError) throw new BadRequestException(error.message);
+          throw error;
+        }
+      }
       const ids = present.map((p) => p.id);
       const bots = new Set<string>();
       for (let n = 1; n <= fictitious; n++) {
@@ -183,9 +232,12 @@ export class MatchesService {
       ids.sort();
       const seed = randomBytes(16).toString('hex');
       const isLeague = tournament.format === TournamentFormat.LEAGUE;
+      const options = { fictitious: (id: string) => bots.has(id) };
       const structure = isLeague
         ? buildLeague(ids, seed, { legs })
-        : buildBracket(ids, seed, { fictitious: (id) => bots.has(id) });
+        : composition
+          ? drawPhases(ids, seed, composition, options)
+          : buildBracket(ids, seed, options);
       await tx.tournament.update({
         where: { id: tournamentId },
         data: {
@@ -225,6 +277,16 @@ export class MatchesService {
       const t = await this.drawnTournament(tx, tournamentId);
       const matchIds = this.matchCodes(t);
       if (!matchIds.has(code)) throw new NotFoundException(MATCH_NOT_FOUND);
+
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.setPhaseResult(tx, t, actorId, code, input);
+        return;
+      }
+      if ('qualified' in input) {
+        throw new BadRequestException(
+          'Les qualifiés ne se désignent qu’en élimination personnalisée',
+        );
+      }
 
       const isBracket = t.format === TournamentFormat.ELIMINATION;
       if ('winner' in input && !isBracket) {
@@ -276,15 +338,11 @@ export class MatchesService {
       }
 
       const forfeitBy = 'forfeit' in input ? (input.forfeit === 'a' ? Side.A : Side.B) : null;
-      // Version optimiste : un écran périmé (le score a changé depuis) ne peut pas l'écraser.
       const existing = await tx.matchResult.findUnique({
         where: { tournamentId_code: { tournamentId, code } },
         select: { version: true },
       });
-      if (input.version !== undefined && input.version !== (existing?.version ?? 0)) {
-        throw new ConflictException('Ce score a changé depuis : rechargez la page');
-      }
-      const version = (existing?.version ?? 0) + 1;
+      const version = nextVersion(input.version, existing?.version);
       await tx.matchResult.upsert({
         where: { tournamentId_code: { tournamentId, code } },
         create: { tournamentId, code, scoreA: score.a, scoreB: score.b, forfeitBy, version },
@@ -311,6 +369,10 @@ export class MatchesService {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
       const t = await this.drawnTournament(tx, tournamentId);
       if (!this.matchCodes(t).has(code)) throw new NotFoundException(MATCH_NOT_FOUND);
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.deletePhaseResult(tx, t, actorId, code);
+        return;
+      }
       const current = await this.scores(tx, tournamentId);
       if (!(code in current)) throw new NotFoundException('Aucun score à annuler');
 
@@ -325,6 +387,47 @@ export class MatchesService {
       await tx.matchResult.delete({ where: { tournamentId_code: { tournamentId, code } } });
       await this.events.record(tx, tournamentId, actorId, 'RESULT_DELETED', { code });
       await this.syncStatus(tx, t, rest, ghosts);
+    });
+    return this.get(groupId, tournamentId);
+  }
+
+  /**
+   * Élimination personnalisée : remplace la phase `from` et les suivantes, tant que personne ne sait
+   * encore qui y jouera. Le verrou du tournoi empêche qu'un résultat arrive entre le contrôle et
+   * l'écriture.
+   */
+  async changePhases(
+    groupId: string,
+    actorId: string,
+    tournamentId: string,
+    from: number,
+    composition: Composition,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
+      const t = await this.drawnTournament(tx, tournamentId);
+      if (t.format !== TournamentFormat.CUSTOM) {
+        throw new ConflictException('Seule une élimination personnalisée a des phases à modifier');
+      }
+      if (t.status !== TournamentStatus.STARTED) {
+        throw new ConflictException('Le tournoi est terminé : plus de modification possible');
+      }
+      const d = t.structure as PhaseDraw;
+      const rows = await phaseRows(tx, tournamentId);
+      const structure = changedPhases(
+        d,
+        from,
+        composition,
+        rows.map((r) => r.code),
+      );
+      await tx.tournament.update({
+        where: { id: tournamentId },
+        data: { structure: structure as unknown as Prisma.InputJsonValue },
+      });
+      await this.events.record(tx, tournamentId, actorId, 'PHASES_CHANGED', {
+        from,
+        composition: composition as unknown as Prisma.InputJsonValue,
+      });
     });
     return this.get(groupId, tournamentId);
   }
@@ -355,7 +458,9 @@ export class MatchesService {
 
       const current = await this.scores(tx, tournamentId);
       const ghosts = await this.ghosts(tx, tournamentId);
-      if (ghosts.has(outId)) {
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.assertPhaseReplacement(tx, t, outId, 'name' in incoming, ghosts);
+      } else if (ghosts.has(outId)) {
         if (!canReplaceGhost(t, outId, current, ghosts)) {
           throw new ConflictException(
             'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé',
@@ -411,6 +516,37 @@ export class MatchesService {
     return this.get(groupId, tournamentId);
   }
 
+  /** Mêmes conditions qu'ailleurs, jugées sur le parcours par phases. */
+  private async assertPhaseReplacement(
+    tx: Tx,
+    t: Drawn,
+    outId: string,
+    byName: boolean,
+    ghosts: ReadonlySet<string>,
+  ) {
+    const isGhost = ghosts.has(outId);
+    if (!isGhost && byName) {
+      throw new BadRequestException(
+        'Seul un joueur fictif peut être remplacé par un nouveau joueur',
+      );
+    }
+    const stored = toPhaseResults(await phaseRows(tx, t.id));
+    const allowed = canReplaceInPhases(
+      t.structure as PhaseDraw,
+      outId,
+      'nouveau',
+      stored,
+      isGhostIn(ghosts),
+    );
+    if (!allowed) {
+      throw new ConflictException(
+        isGhost
+          ? 'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé'
+          : 'Ce joueur a déjà joué : impossible de le remplacer',
+      );
+    }
+  }
+
   /**
    * L'inscription du retardataire : celle qu'il avait déjà (restée à valider ou en attente), sinon
    * une nouvelle. La transaction entière est annulée si le remplacement est refusé ensuite.
@@ -445,6 +581,67 @@ export class MatchesService {
 
   // ---------------------------------------------------------------------------------------------
 
+  private async setPhaseResult(
+    tx: Tx,
+    t: Drawn,
+    actorId: string,
+    code: string,
+    input: ResultInput,
+  ) {
+    if (!('qualified' in input)) {
+      throw new BadRequestException('Désignez les qualifiés de ce match');
+    }
+    const rows = await phaseRows(tx, t.id);
+    const ghosts = await this.ghosts(tx, t.id);
+    const result = { qualified: input.qualified, forfeits: input.forfeits ?? [] };
+    const next = assertNewResult(
+      t.structure as PhaseDraw,
+      toPhaseResults(rows),
+      code,
+      result,
+      ghosts,
+    );
+    const version = nextVersion(input.version, rows.find((r) => r.code === code)?.version);
+    const data = { qualifiedIds: result.qualified, forfeitIds: result.forfeits, version };
+    await tx.phaseMatchResult.upsert({
+      where: { tournamentId_code: { tournamentId: t.id, code } },
+      create: { tournamentId: t.id, code, ...data },
+      update: data,
+    });
+    await this.events.record(tx, t.id, actorId, 'RESULT_SET', { code, ...result, version });
+    await this.syncPhaseStatus(tx, t, next, ghosts);
+  }
+
+  private async deletePhaseResult(tx: Tx, t: Drawn, actorId: string, code: string) {
+    const stored = toPhaseResults(await phaseRows(tx, t.id));
+    if (!(code in stored)) throw new NotFoundException('Aucun score à annuler');
+    const ghosts = await this.ghosts(tx, t.id);
+    const rest = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== code));
+    assertUntouched(t.structure as PhaseDraw, stored, rest, isGhostIn(ghosts));
+    await tx.phaseMatchResult.delete({
+      where: { tournamentId_code: { tournamentId: t.id, code } },
+    });
+    await this.events.record(tx, t.id, actorId, 'RESULT_DELETED', { code });
+    await this.syncPhaseStatus(tx, t, rest, ghosts);
+  }
+
+  private async syncPhaseStatus(
+    tx: Tx,
+    t: Drawn,
+    stored: PhaseResults,
+    ghosts: ReadonlySet<string>,
+  ) {
+    const champion = phaseChampion(t.structure as PhaseDraw, stored, ghosts);
+    await this.setFinished(tx, t.id, champion !== null);
+  }
+
+  private async setFinished(tx: Tx, tournamentId: string, finished: boolean) {
+    await tx.tournament.update({
+      where: { id: tournamentId },
+      data: { status: finished ? TournamentStatus.FINISHED : TournamentStatus.STARTED },
+    });
+  }
+
   private async drawnTournament(tx: Tx, tournamentId: string): Promise<Drawn> {
     const t = await tx.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
@@ -469,6 +666,9 @@ export class MatchesService {
   }
 
   private matchCodes(t: Drawn): Set<string> {
+    if (t.format === TournamentFormat.CUSTOM) {
+      return new Set((t.structure as PhaseDraw).phases.flat().map((m) => m.id));
+    }
     return new Set(this.playersByMatch(t).keys());
   }
 
@@ -542,10 +742,7 @@ export class MatchesService {
       t.format === TournamentFormat.ELIMINATION
         ? resolveBracket(t.structure as Bracket, results).champion !== null
         : computeStandings(t.structure as League, results, { allowDraws: t.allowDraws }).complete;
-    await tx.tournament.update({
-      where: { id: t.id },
-      data: { status: finished ? TournamentStatus.FINISHED : TournamentStatus.STARTED },
-    });
+    await this.setFinished(tx, t.id, finished);
   }
 
   private leagueView(t: Drawn, results: Record<string, Score>) {
@@ -595,7 +792,50 @@ export class MatchesService {
     }
     const view = await this.buildView(this.prisma, t.groupId, t.id);
     // Les versions servent aux admins (anti-écrasement) : un spectateur n'en a pas besoin.
-    return { ...head, ...omitVersions(view), drawn: true as const };
+    return { ...head, ...withoutAdminFields(view), drawn: true as const };
+  }
+
+  private viewHead(t: Drawn) {
+    return {
+      format: t.format,
+      status: t.status,
+      seed: t.drawSeed,
+      drawnAt: t.drawnAt,
+      /** Liste triée utilisée pour le tirage : avec la graine, elle permet de le refaire. */
+      initialPlayers: t.drawPlayers,
+      forfeitScore: t.forfeitScore,
+      /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
+      allowDraws: t.allowDraws,
+    };
+  }
+
+  private async phasesView(
+    db: Tx,
+    t: Drawn,
+    players: { id: string; platoName: string; status: RegistrationStatus }[],
+    ghosts: ReadonlySet<string>,
+    fictitious: string[],
+  ) {
+    const d = t.structure as PhaseDraw;
+    const rows = await phaseRows(db, t.id);
+    const stored = toPhaseResults(rows);
+    const resolved = resolvePhases(d, stored, isGhostIn(ghosts));
+    const running = t.status === TournamentStatus.STARTED;
+    const played = rows.map((r) => r.code);
+    return {
+      ...this.viewHead(t),
+      players,
+      fictitious,
+      replaceable: running ? replaceableGhosts(d, fictitious, stored, ghosts) : [],
+      walkovers: resolved.walkovers,
+      versions: Object.fromEntries(rows.map((r) => [r.code, r.version])),
+      // Les forfaits de ce format sont portés par chaque match.
+      forfeits: {},
+      phases: resolved.phases,
+      champion: resolved.champion,
+      /** Première phase encore modifiable (admins seulement). */
+      recomposableFrom: running ? recomposableFrom(d, played) : null,
+    };
   }
 
   private async buildView(db: Tx, groupId: string, tournamentId: string) {
@@ -617,24 +857,19 @@ export class MatchesService {
       orderBy: { createdAt: 'asc' },
     });
     const ghosts = await this.ghosts(db, tournamentId);
-    const { results: scores, walkovers } = effectiveResults(t, stored, ghosts);
     // Les fictifs encore dans le tirage, et ceux dont un retardataire peut prendre la place.
     const inDraw = this.playersIn(t);
     const fictitious = [...ghosts].filter((id) => inDraw.has(id)).sort();
+    if (t.format === TournamentFormat.CUSTOM) {
+      return this.phasesView(db, t, players, ghosts, fictitious);
+    }
+    const { results: scores, walkovers } = effectiveResults(t, stored, ghosts);
     const replaceable =
       t.status === TournamentStatus.STARTED
         ? fictitious.filter((id) => canReplaceGhost(t, id, stored, ghosts))
         : [];
     const common = {
-      format: t.format,
-      status: t.status,
-      seed: t.drawSeed,
-      drawnAt: t.drawnAt,
-      /** Liste triée utilisée pour le tirage : avec la graine, elle permet de le refaire. */
-      initialPlayers: t.drawPlayers,
-      forfeitScore: t.forfeitScore,
-      /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
-      allowDraws: t.allowDraws,
+      ...this.viewHead(t),
       players,
       fictitious,
       replaceable,

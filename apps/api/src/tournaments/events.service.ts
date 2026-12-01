@@ -13,6 +13,7 @@ export type EventType =
   | 'PLAYER_REMOVED'
   | 'PRESENCE_SET'
   | 'DRAW_DONE'
+  | 'PHASES_CHANGED'
   | 'RESULT_SET'
   | 'RESULT_DELETED'
   | 'PLAYER_REPLACED'
