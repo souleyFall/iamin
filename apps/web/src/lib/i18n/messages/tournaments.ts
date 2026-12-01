@@ -80,6 +80,11 @@ export const tournaments = defineMessages({
     'Posible mientras ningún resultado revele quién jugará estas fases. La fase 1 queda fijada.',
   ],
   'phases.change.from': ['À partir de', 'Starting from', 'A partir de'],
+  'phases.change.saved': [
+    'Phases enregistrées : les joueurs voient le nouveau parcours.',
+    'Phases saved: players can see the new path.',
+    'Fases guardadas: los jugadores ven el nuevo recorrido.',
+  ],
   'phases.change.save': ['Enregistrer les phases', 'Save the phases', 'Guardar las fases'],
   'new.capacity': ['Nombre de places', 'Number of places', 'Número de plazas'],
   'new.capacityHint': [

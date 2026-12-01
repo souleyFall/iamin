@@ -113,13 +113,7 @@ export function NewTournament() {
               {t('format.league')}
             </button>
           </div>
-          <p className="hint">
-            {format === 'LEAGUE'
-              ? t('new.leagueHint')
-              : format === 'CUSTOM'
-                ? t('new.customHint')
-                : t('new.eliminationHint')}
-          </p>
+          {format === 'LEAGUE' && <p className="hint">{t('new.leagueHint')}</p>}
         </fieldset>
 
         {format !== 'LEAGUE' && (
@@ -137,6 +131,9 @@ export function NewTournament() {
                 </button>
               ))}
             </div>
+            <p className="hint">
+              {t(format === 'CUSTOM' ? 'new.customHint' : 'new.eliminationHint')}
+            </p>
           </fieldset>
         )}
 
@@ -154,7 +151,7 @@ export function NewTournament() {
             <p className="hint">{allowDraws ? t('new.draws.hintYes') : t('new.draws.hintNo')}</p>
           </fieldset>
         ) : (
-          <p className="hint">{t('new.draws.knockout')}</p>
+          format === 'ELIMINATION' && <p className="hint">{t('new.draws.knockout')}</p>
         )}
 
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>

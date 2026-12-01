@@ -41,6 +41,7 @@ function ChangePhases({ draw, first }: { draw: PhasesView; first: number }) {
         matches.map((m) => ({ size: m.slots.length as 2 | 3, qualifiers: m.qualifiers })),
       );
   const [picked, setPicked] = useState(first);
+  const [saved, setSaved] = useState(false);
   const [edited, setEdited] = useState<{ from: number; value: Composition } | null>(null);
   // La première phase modifiable avance quand des résultats arrivent.
   const from = Math.max(picked, first);
@@ -76,7 +77,10 @@ function ChangePhases({ draw, first }: { draw: PhasesView; first: number }) {
         players={entrants}
         firstPhase={from}
         value={value}
-        onChange={(next) => setEdited({ from, value: next })}
+        onChange={(next) => {
+          setSaved(false);
+          setEdited({ from, value: next });
+        }}
       />
       <button
         type="button"
@@ -85,12 +89,22 @@ function ChangePhases({ draw, first }: { draw: PhasesView; first: number }) {
         onClick={() =>
           act.mutate(
             { method: 'PUT', path: '/phases', body: { from, composition: value } },
-            { onSuccess: () => setEdited(null) },
+            {
+              onSuccess: () => {
+                setEdited(null);
+                setSaved(true);
+              },
+            },
           )
         }
       >
         {t('phases.change.save')}
       </button>
+      {saved && (
+        <p className="notice notice-ok" role="status">
+          {t('phases.change.saved')}
+        </p>
+      )}
       <ErrorNote error={act.error} />
     </details>
   );

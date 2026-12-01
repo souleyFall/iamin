@@ -281,6 +281,9 @@ describe('après le tirage', () => {
         composition: [[{ size: 3, qualifiers: 2 }], [{ size: 2, qualifiers: 1 }]],
       }),
     );
+    expect(
+      await screen.findByText('Phases enregistrées : les joueurs voient le nouveau parcours.'),
+    ).toBeTruthy();
   });
 
   it('ne le propose pas quand plus rien n’est modifiable', async () => {
@@ -314,6 +317,9 @@ describe('création', () => {
       'true',
     );
     await user.click(screen.getByRole('button', { name: 'Personnalisée' }));
+    // L’explication suit le choix : plus question d’un seul vainqueur par match.
+    expect(screen.queryByText(/vainqueur de chaque match/)).toBeNull();
+    expect(screen.getByText(/tu composes les phases au moment du tirage/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Créer le tournoi' }));
     await waitFor(() =>
       expect(sent('POST /groups/g1/tournaments')).toMatchObject({ format: 'CUSTOM' }),
