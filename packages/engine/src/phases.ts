@@ -253,8 +253,6 @@ const playersOf = (m: ResolvedPhaseMatch): string[] =>
 
 const distinct = (ids: string[]) => new Set(ids).size === ids.length;
 
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
-
 function assertResult(
   match: PhaseMatch,
   players: string[],
@@ -272,9 +270,7 @@ function assertResult(
     throw new EngineError(`${match.id} : trop de forfaits pour ce match.`);
   }
   if (qualified.length !== match.qualifiers || !distinct(qualified)) {
-    throw new EngineError(
-      `${match.id} : désignez exactement ${plural(match.qualifiers, 'qualifié')}.`,
-    );
+    throw new EngineError(`${match.id} : nombre de qualifiés attendu : ${match.qualifiers}.`);
   }
   if (qualified.some((id) => forfeits.includes(id))) {
     throw new EngineError(`${match.id} : un forfait ne peut pas se qualifier.`);

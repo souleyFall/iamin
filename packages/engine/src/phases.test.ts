@@ -243,9 +243,9 @@ describe('résultats', () => {
   it.each<[string, PhaseResults, RegExp]>([
     ['match inconnu', { P9M1: won('ana') }, /inconnu/],
     ['joueurs pas encore connus', { P2M1: won('ana') }, /pas encore/],
-    ['pas assez de qualifiés', { P1M1: won('ana') }, /2 qualifiés/],
-    ['trop de qualifiés', { P1M2: won('dan', 'eve') }, /1 qualifié/],
-    ['doublon', { P1M1: won('ana', 'ana') }, /2 qualifiés/],
+    ['pas assez de qualifiés', { P1M1: won('ana') }, /attendu : 2/],
+    ['trop de qualifiés', { P1M2: won('dan', 'eve') }, /attendu : 1/],
+    ['doublon', { P1M1: won('ana', 'ana') }, /attendu : 2/],
     ['personne extérieure au match', { P1M2: won('ana') }, /ne joue pas/],
     ['forfait coché qualifié', { P1M2: { qualified: ['dan'], forfeits: ['dan'] } }, /forfait/],
     ['forfait extérieur', { P1M2: { qualified: ['dan'], forfeits: ['ana'] } }, /ne joue pas/],
