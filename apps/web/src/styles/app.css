@@ -1563,3 +1563,14 @@ textarea.input {
 .bots .step-btn:disabled {
   opacity: 0.4;
 }
+
+/* ----- Élimination personnalisée : matchs à 2 ou 3 ----- */
+.match-line .match-name {
+  margin-inline-end: auto;
+}
+.match-note {
+  font-size: 13px;
+}
+.winner-btn .tag {
+  margin-inline-start: auto;
+}

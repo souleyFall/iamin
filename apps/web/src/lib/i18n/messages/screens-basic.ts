@@ -33,6 +33,23 @@ export const screensBasic = defineMessages({
   'journal.seed': ['graine {seed}…', 'seed {seed}…', 'semilla {seed}…'],
   'journal.empty': ['Rien pour le moment.', 'Nothing yet.', 'Nada por ahora.'],
   'journal.winnerPicked': ['Vainqueur désigné', 'Winner picked', 'Ganador designado'],
+  'journal.qualifiersPicked': [
+    'Qualifiés désignés',
+    'Qualifiers picked',
+    'Clasificados designados',
+  ],
+  'journal.d.qualified': [
+    '{match} : qualification de {names}',
+    '{match}: {names} qualified',
+    '{match}: clasificación de {names}',
+  ],
+  'journal.d.forfeits': ['forfait : {names}', 'forfeit: {names}', 'abandono: {names}'],
+  'journal.d.phases': [
+    'À partir de la phase {n}',
+    'From phase {n} onwards',
+    'A partir de la fase {n}',
+  ],
+  'journal.field.format': ['format', 'format', 'formato'],
   'journal.today': ['Aujourd’hui', 'Today', 'Hoy'],
   'journal.yesterday': ['Hier', 'Yesterday', 'Ayer'],
   'journal.by': ['par {name}', 'by {name}', 'por {name}'],
@@ -139,6 +156,7 @@ export const screensBasic = defineMessages({
   'event.DRAW_DONE': ['Tirage effectué', 'Draw done', 'Sorteo realizado'],
   'event.RESULT_SET': ['Score saisi', 'Score entered', 'Marcador introducido'],
   'event.RESULT_DELETED': ['Score supprimé', 'Score deleted', 'Marcador eliminado'],
+  'event.PHASES_CHANGED': ['Phases modifiées', 'Phases changed', 'Fases modificadas'],
   'event.PLAYER_REPLACED': ['Joueur remplacé', 'Player replaced', 'Jugador sustituido'],
   'event.RELAY_TAKEN': ['Main prise', 'Control taken', 'Control tomado'],
   'event.RELAY_RECLAIMED': [
@@ -183,4 +201,5 @@ export const screensBasic = defineMessages({
   'round.semi': ['Demi-finales', 'Semi-finals', 'Semifinales'],
   'round.quarter': ['Quarts de finale', 'Quarter-finals', 'Cuartos de final'],
   'round.n': ['Tour {n}', 'Round {n}', 'Ronda {n}'],
+  'round.phase': ['Phase {n}', 'Phase {n}', 'Fase {n}'],
 });

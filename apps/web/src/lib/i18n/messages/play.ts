@@ -67,6 +67,24 @@ export const play = defineMessages({
 
   // Élimination directe : on désigne le vainqueur, sans score
   'match.winnerMark': ['Vainqueur', 'Winner', 'Ganador'],
+  'match.enterResult': [
+    'Saisir le résultat du match {n}',
+    'Enter the result of match {n}',
+    'Introducir el resultado del partido {n}',
+  ],
+  'match.qualifiers_one': ['{count} qualifié', '{count} qualifies', '{count} clasificado'],
+  'match.qualifiers_other': ['{count} qualifiés', '{count} qualify', '{count} clasificados'],
+  'match.qualifierOf': [
+    'Qualifié {rank} du match {n}',
+    'Qualifier {rank} of match {n}',
+    'Clasificado {rank} del partido {n}',
+  ],
+  'match.qualifiedMark': ['Qualification', 'Qualified', 'Clasificación'],
+  'qualifiers.title': ['Qui se qualifie ?', 'Who qualifies?', '¿Quién se clasifica?'],
+  'qualifiers.count': ['{n} sur {total}', '{n} of {total}', '{n} de {total}'],
+  'qualifiers.save': ['Valider', 'Confirm', 'Confirmar'],
+  'qualifiers.forfeitWho': ['Qui déclare forfait ?', 'Who forfeits?', '¿Quién abandona?'],
+  'qualifiers.clearForfeits': ['Annuler les forfaits', 'Clear forfeits', 'Anular los abandonos'],
   'match.enterWinner': [
     'Désigner le vainqueur du match {n}',
     'Pick the winner of match {n}',

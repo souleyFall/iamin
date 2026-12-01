@@ -49,6 +49,7 @@ export const common = defineMessages({
   'status.finished': ['TERMINÉ', 'FINISHED', 'TERMINADO'],
   'format.elimination': ['Élimination directe', 'Single elimination', 'Eliminación directa'],
   'format.league': ['Ligue', 'League', 'Liga'],
+  'format.custom': ['Élimination personnalisée', 'Custom knockout', 'Eliminación personalizada'],
   'presence.unknown': ['à pointer', 'to check in', 'por registrar'],
   'presence.present': ['présent', 'present', 'presente'],
   'presence.absent': ['absent', 'absent', 'ausente'],

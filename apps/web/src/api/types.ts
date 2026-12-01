@@ -1,11 +1,17 @@
-import type { LeagueMatch, ResolvedMatch, Score, Standings } from '@iamin/engine';
+import type {
+  ResolvedPhaseMatch,
+  LeagueMatch,
+  ResolvedMatch,
+  Score,
+  Standings,
+} from '@iamin/engine';
 
 /** Formes des réponses de l'API (voir apps/api). Écrites à la main : l'API est la référence. */
 
 /** `GROUP_CREATOR` = « super admin » : invité par le propriétaire, seul à pouvoir créer des groupes. */
 export type Role = 'PLATFORM_OWNER' | 'GROUP_CREATOR' | 'MEMBER';
 export type GroupRole = 'SUPER_ADMIN' | 'ADMIN';
-export type TournamentFormat = 'ELIMINATION' | 'LEAGUE';
+export type TournamentFormat = 'ELIMINATION' | 'LEAGUE' | 'CUSTOM';
 /** Langue d'un tournoi : celle de la page des joueurs et du texte du chat (choisie par l'admin). */
 export type TournamentLanguage = 'fr' | 'en' | 'es';
 export type TournamentStatus = 'REGISTRATION' | 'CHECK_IN' | 'STARTED' | 'FINISHED';
@@ -172,7 +178,16 @@ export interface Tournament extends Omit<TournamentSummary, 'counts'> {
 
 // ---- Tirage, matchs ----------------------------------------------------------------------------
 
-export type { LeagueMatch, Score, StandingRow, Standings } from '@iamin/engine';
+export type {
+  Composition,
+  LeagueMatch,
+  MatchSpec,
+  PhaseResult,
+  ResolvedPhaseMatch,
+  Score,
+  StandingRow,
+  Standings,
+} from '@iamin/engine';
 export type BracketMatch = ResolvedMatch;
 
 export interface DrawPlayer {
@@ -212,9 +227,20 @@ export interface LeagueView extends DrawCommon {
   standings: Standings;
 }
 
-export type DrawView = BracketView | LeagueView;
+/** Élimination personnalisée (D36) : des phases de matchs à 2 ou 3, sans score. */
+export interface PhasesView extends DrawCommon {
+  phases: ResolvedPhaseMatch[][];
+  champion: string | null;
+  /** Première phase encore modifiable ; absent de la page publique. */
+  recomposableFrom?: number | null;
+}
 
+export type DrawView = BracketView | LeagueView | PhasesView;
+
+// Trois formats : on demande toujours lequel on a, jamais « sinon, c'est une ligue ».
 export const isBracketView = (v: DrawView): v is BracketView => 'bracket' in v;
+export const isLeagueView = (v: DrawView): v is LeagueView => 'schedule' in v;
+export const isPhasesView = (v: DrawView): v is PhasesView => 'phases' in v;
 
 // ---- Pages publiques (sans compte) -------------------------------------------------------------
 
@@ -235,7 +261,8 @@ export type PublicView =
       players: { id: string; platoName: string; status: RegistrationStatus }[];
     })
   | (PublicHead & Omit<BracketView, 'versions'> & { drawn: true })
-  | (PublicHead & Omit<LeagueView, 'versions'> & { drawn: true });
+  | (PublicHead & Omit<LeagueView, 'versions'> & { drawn: true })
+  | (PublicHead & Omit<PhasesView, 'versions' | 'recomposableFrom'> & { drawn: true });
 
 /** L'inscription du joueur, retrouvée grâce à son lien personnel. */
 export interface MyRegistration {

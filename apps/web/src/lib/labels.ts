@@ -40,6 +40,7 @@ export const STATUS_CLASS: Record<TournamentStatus, string> = {
 export const FORMAT_KEY: Record<TournamentFormat, MessageKey> = {
   ELIMINATION: 'format.elimination',
   LEAGUE: 'format.league',
+  CUSTOM: 'format.custom',
 };
 
 export const PRESENCE_KEY: Record<Presence, MessageKey> = {
@@ -81,6 +82,7 @@ const EVENT_TYPES = [
   'RESULT_SET',
   'RESULT_DELETED',
   'PLAYER_REPLACED',
+  'PHASES_CHANGED',
   'RELAY_TAKEN',
   'RELAY_RECLAIMED',
   'RELAY_RELEASED',
@@ -131,4 +133,9 @@ export function roundName(round: number, totalRounds: number, t: I18n['t']): str
   if (fromEnd === 1) return t('round.semi');
   if (fromEnd === 2) return t('round.quarter');
   return t('round.n', { n: round });
+}
+
+/** Phases d'une élimination personnalisée : « Phase n », et « Finale » pour la dernière. */
+export function phaseName(phase: number, total: number, t: I18n['t']): string {
+  return phase === total ? t('round.final') : t('round.phase', { n: phase });
 }

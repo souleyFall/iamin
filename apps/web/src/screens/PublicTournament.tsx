@@ -10,7 +10,7 @@ import {
   useRegister,
   useWithdraw,
 } from '../api/public';
-import { isBracketView, type PublicView } from '../api/types';
+import { isLeagueView, type PublicView } from '../api/types';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { ErrorNote } from '../components/ErrorNote';
@@ -151,8 +151,8 @@ function Results({ view }: { view: PublicView }) {
   const index = Math.min(picked ?? defaultRound(rounds), rounds.length - 1);
   const round = rounds[index];
   if (!round) return null;
-  // Gagnant : le champion du tableau ; en ligue, le premier une fois tous les matchs joués.
-  const winner = isBracketView(draw)
+  // Gagnant : le champion d'une élimination ; en ligue, le premier une fois tous les matchs joués.
+  const winner = !isLeagueView(draw)
     ? draw.champion
     : draw.standings.complete
       ? (draw.standings.rows[0]?.playerId ?? null)
@@ -178,7 +178,7 @@ function Results({ view }: { view: PublicView }) {
           </ul>
         </div>
         {round.rest && <p className="muted">{t('play.rest', { name: nameOf(round.rest) })}</p>}
-        {!isBracketView(draw) && <StandingsTable standings={draw.standings} nameOf={nameOf} />}
+        {isLeagueView(draw) && <StandingsTable standings={draw.standings} nameOf={nameOf} />}
         {draw.seed && (
           <details className="panel fold">
             <summary className="section-title">{t('pub.verify')}</summary>

@@ -227,6 +227,7 @@ function Tournaments({ data }: { data: Summary }) {
             <option value="">{t('ov.filter.allFormats')}</option>
             <option value="ELIMINATION">{t('format.elimination')}</option>
             <option value="LEAGUE">{t('format.league')}</option>
+            <option value="CUSTOM">{t('format.custom')}</option>
           </select>
         </label>
       </div>
