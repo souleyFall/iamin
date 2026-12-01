@@ -1574,3 +1574,47 @@ textarea.input {
 .winner-btn .tag {
   margin-inline-start: auto;
 }
+.phases {
+  display: grid;
+  gap: 12px;
+}
+.phase-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.phase-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.phase-line {
+  display: grid;
+  grid-template-columns: 1fr auto 2.5ch auto;
+  align-items: center;
+  gap: 8px;
+}
+.phase-line .bots-count {
+  font-size: 22px;
+}
+.phase-card .step-btn {
+  width: 44px;
+  height: 44px;
+}
+.phase-card .step-btn:disabled {
+  opacity: 0.4;
+}
+.phase-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--ok);
+  font-weight: 600;
+}
+.phase-total.is-short {
+  color: var(--muted);
+}

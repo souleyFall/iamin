@@ -100,8 +100,8 @@ export function NewTournament() {
           <div className="segmented">
             <button
               type="button"
-              aria-pressed={format === 'ELIMINATION'}
-              onClick={() => setFormat('ELIMINATION')}
+              aria-pressed={format !== 'LEAGUE'}
+              onClick={() => setFormat((now) => (now === 'LEAGUE' ? 'ELIMINATION' : now))}
             >
               {t('format.elimination')}
             </button>
@@ -114,9 +114,31 @@ export function NewTournament() {
             </button>
           </div>
           <p className="hint">
-            {format === 'LEAGUE' ? t('new.leagueHint') : t('new.eliminationHint')}
+            {format === 'LEAGUE'
+              ? t('new.leagueHint')
+              : format === 'CUSTOM'
+                ? t('new.customHint')
+                : t('new.eliminationHint')}
           </p>
         </fieldset>
+
+        {format !== 'LEAGUE' && (
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend>{t('format.kind')}</legend>
+            <div className="segmented">
+              {(['ELIMINATION', 'CUSTOM'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={format === kind}
+                  onClick={() => setFormat(kind)}
+                >
+                  {t(kind === 'CUSTOM' ? 'format.kind.custom' : 'format.kind.classic')}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         {format === 'LEAGUE' ? (
           <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
