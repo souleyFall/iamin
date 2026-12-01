@@ -44,12 +44,15 @@ const validSpec = (m: MatchSpec) =>
   (m.qualifiers === 1 || m.qualifiers === 2) &&
   m.qualifiers < m.size;
 
-/** Lève une `EngineError` si la composition ne mène pas `players` joueurs à un seul vainqueur. */
-export function assertComposition(composition: Composition, players: number): void {
+/**
+ * Lève une `EngineError` si la composition ne mène pas `players` joueurs à un seul vainqueur.
+ * `firstPhase` : numéro de la première phase composée, pour des messages justes quand on recompose.
+ */
+export function assertComposition(composition: Composition, players: number, firstPhase = 1): void {
   if (composition.length === 0) throw new EngineError('Composez au moins une phase.');
   let entrants = players;
   composition.forEach((matches, i) => {
-    const phase = i + 1;
+    const phase = firstPhase + i;
     if (entrants < 2) {
       throw new EngineError(
         `Phase ${phase} : il ne reste qu’un joueur, la phase précédente était la finale.`,
@@ -202,4 +205,276 @@ export function drawPhases(
     draw: first.flatMap((m) => m.slots.map((s) => (s.kind === 'player' ? s.playerId : ''))),
     phases: [first, ...laterPhases(first, rest, 2)],
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Résultats
+// ---------------------------------------------------------------------------------------------
+
+/** Ce qu'on enregistre pour un match : qui se qualifie, et qui a déclaré forfait. Pas de score. */
+export interface PhaseResult {
+  qualified: string[];
+  forfeits: string[];
+}
+
+export type PhaseResults = Readonly<Record<string, PhaseResult>>;
+
+export interface ResolvedPhaseSlot {
+  /** `null` tant que le match qui fournit cette place n'est pas terminé. */
+  playerId: string | null;
+  /** D'où vient la place ; `null` en phase 1. */
+  from: { matchId: string; rank: 1 | 2 } | null;
+}
+
+export interface ResolvedPhaseMatch {
+  id: string;
+  phase: number;
+  index: number;
+  qualifiers: 1 | 2;
+  slots: ResolvedPhaseSlot[];
+  /** `walkover` : gagné d'office contre des fictifs, jamais enregistré. */
+  status: 'waiting' | 'ready' | 'done' | 'walkover';
+  /** Dans l'ordre des positions du match ; vide tant qu'il n'est pas décidé. */
+  qualified: string[];
+  forfeits: string[];
+}
+
+export interface ResolvedPhaseDraw {
+  phases: ResolvedPhaseMatch[][];
+  champion: string | null;
+  walkovers: string[];
+}
+
+type IsGhost = (playerId: string) => boolean;
+const noGhost: IsGhost = () => false;
+
+const playersOf = (m: ResolvedPhaseMatch): string[] =>
+  m.slots.flatMap((s) => (s.playerId === null ? [] : [s.playerId]));
+
+const distinct = (ids: string[]) => new Set(ids).size === ids.length;
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+function assertResult(
+  match: PhaseMatch,
+  players: string[],
+  result: PhaseResult,
+  isGhost: IsGhost,
+): void {
+  const { qualified, forfeits } = result;
+  if ([...qualified, ...forfeits].some((id) => !players.includes(id))) {
+    throw new EngineError(`${match.id} : une personne désignée ne joue pas ce match.`);
+  }
+  if (forfeits.some(isGhost)) {
+    throw new EngineError(`${match.id} : un joueur fictif ne déclare pas forfait.`);
+  }
+  if (!distinct(forfeits) || forfeits.length > players.length - match.qualifiers) {
+    throw new EngineError(`${match.id} : trop de forfaits pour ce match.`);
+  }
+  if (qualified.length !== match.qualifiers || !distinct(qualified)) {
+    throw new EngineError(
+      `${match.id} : désignez exactement ${plural(match.qualifiers, 'qualifié')}.`,
+    );
+  }
+  if (qualified.some((id) => forfeits.includes(id))) {
+    throw new EngineError(`${match.id} : un forfait ne peut pas se qualifier.`);
+  }
+  if (qualified.some(isGhost)) {
+    throw new EngineError(`${match.id} : un joueur fictif ne passe pas devant un joueur réel.`);
+  }
+}
+
+/**
+ * Avec `lenient`, un résultat devenu illisible est ignoré au lieu d'être refusé : cela sert à voir ce
+ * qu'une correction changerait dans les matchs suivants.
+ */
+function resolve(
+  d: PhaseDraw,
+  stored: PhaseResults,
+  isGhost: IsGhost,
+  lenient: boolean,
+): ResolvedPhaseDraw {
+  if (!lenient) {
+    const known = new Set(d.phases.flat().map((m) => m.id));
+    for (const id of Object.keys(stored)) {
+      if (!known.has(id)) throw new EngineError(`Résultat pour un match inconnu : ${id}.`);
+    }
+  }
+  const done = new Map<string, string[]>();
+  const walkovers: string[] = [];
+
+  const phases = d.phases.map((phase) =>
+    phase.map((match): ResolvedPhaseMatch => {
+      const slots = match.slots.map((slot): ResolvedPhaseSlot =>
+        slot.kind === 'player'
+          ? { playerId: slot.playerId, from: null }
+          : {
+              playerId: done.get(slot.matchId)?.[slot.rank - 1] ?? null,
+              from: { matchId: slot.matchId, rank: slot.rank },
+            },
+      );
+      const out: ResolvedPhaseMatch = {
+        id: match.id,
+        phase: match.phase,
+        index: match.index,
+        qualifiers: match.qualifiers,
+        slots,
+        status: 'waiting',
+        qualified: [],
+        forfeits: [],
+      };
+      const result = stored[match.id];
+      const players = playersOf(out);
+      if (players.length < slots.length) {
+        if (result && !lenient) {
+          throw new EngineError(`${match.id} n’a pas encore ses joueurs : résultat refusé.`);
+        }
+        return out;
+      }
+      const inOrder = (ids: string[]) => players.filter((id) => ids.includes(id));
+      const reals = players.filter((id) => !isGhost(id));
+      if (reals.length < players.length && reals.length <= match.qualifiers) {
+        if (result && !lenient) {
+          throw new EngineError(`${match.id} est gagné d’office : il n’y a rien à saisir.`);
+        }
+        const fillers = players.filter(isGhost).slice(0, match.qualifiers - reals.length);
+        out.status = 'walkover';
+        out.qualified = inOrder([...reals, ...fillers]);
+        walkovers.push(match.id);
+      } else if (result) {
+        try {
+          assertResult(match, players, result, isGhost);
+        } catch (error) {
+          if (!lenient) throw error;
+          out.status = 'ready';
+          return out;
+        }
+        out.status = 'done';
+        out.qualified = inOrder(result.qualified);
+        out.forfeits = inOrder(result.forfeits);
+      } else {
+        out.status = 'ready';
+        return out;
+      }
+      done.set(match.id, out.qualified);
+      return out;
+    }),
+  );
+
+  const final = phases[phases.length - 1]?.[0];
+  return { phases, champion: final?.qualified[0] ?? null, walkovers };
+}
+
+/** Applique les résultats saisis et les victoires d'office. Fonction pure. */
+export function resolvePhases(
+  d: PhaseDraw,
+  stored: PhaseResults,
+  isGhost: IsGhost = noGhost,
+): ResolvedPhaseDraw {
+  return resolve(d, stored, isGhost, false);
+}
+
+/**
+ * Les qualifiés quand les forfaits suffisent à décider le match : il reste juste assez de joueurs
+ * réels. `null` tant qu'il reste quelque chose à jouer, ou si les forfaits sont trop nombreux.
+ */
+export function decidedByForfeits(
+  match: ResolvedPhaseMatch,
+  forfeits: string[],
+  isGhost: IsGhost = noGhost,
+): string[] | null {
+  const players = playersOf(match);
+  if (players.length < match.slots.length || forfeits.length === 0) return null;
+  if (forfeits.length > players.length - match.qualifiers) return null;
+  const left = players.filter((id) => !forfeits.includes(id) && !isGhost(id));
+  return left.length === match.qualifiers ? left : null;
+}
+
+const key = (ids: (string | null)[]) => ids.map(String).sort().join('|');
+
+/**
+ * Les matchs saisis (présents avant ET après) dont les joueurs changeraient en passant des résultats
+ * `before` aux résultats `after`. Seul compte qui joue, pas la position dans le match.
+ */
+export function changedPlayedMatches(
+  d: PhaseDraw,
+  before: PhaseResults,
+  after: PhaseResults,
+  isGhost: IsGhost = noGhost,
+): string[] {
+  const old = resolve(d, before, isGhost, false).phases.flat();
+  const next = resolve(d, after, isGhost, true).phases.flat();
+  const seated = (list: ResolvedPhaseMatch[], id: string) =>
+    key(list.find((m) => m.id === id)?.slots.map((s) => s.playerId) ?? []);
+  return Object.keys(after).filter((id) => id in before && seated(old, id) !== seated(next, id));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Après le tirage
+// ---------------------------------------------------------------------------------------------
+
+const phaseOf = (code: string): number => Number(/^P(\d+)M/.exec(code)?.[1]);
+
+/**
+ * La phase `from` et les suivantes sont modifiables tant qu'aucun résultat n'est saisi dans la phase
+ * `from − 1` ni après : personne ne sait encore qui y jouera. La phase 1 est figée au tirage.
+ */
+export function canRecomposeFrom(d: PhaseDraw, from: number, played: Iterable<string>): boolean {
+  if (!Number.isInteger(from) || from < 2 || from > d.phases.length) return false;
+  return [...played].every((code) => phaseOf(code) < from - 1);
+}
+
+/** Remplace la phase `from` et les suivantes, sans toucher au tirage ni aux phases précédentes. */
+export function recompose(d: PhaseDraw, from: number, composition: Composition): PhaseDraw {
+  if (!Number.isInteger(from) || from < 2 || from > d.phases.length) {
+    throw new EngineError('Seules les phases à partir de la deuxième se modifient.');
+  }
+  const previous = d.phases[from - 2] as PhaseMatch[];
+  assertComposition(composition, sum(previous.map((m) => m.qualifiers)), from);
+  return {
+    ...d,
+    phases: [...d.phases.slice(0, from - 1), ...laterPhases(previous, composition, from)],
+  };
+}
+
+export function replaceInPhases(d: PhaseDraw, outId: string, inId: string): PhaseDraw {
+  const swap = (id: string) => (id === outId ? inId : id);
+  return {
+    ...d,
+    draw: d.draw.map(swap),
+    phases: d.phases.map((phase) =>
+      phase.map((m) => ({
+        ...m,
+        slots: m.slots.map((s): PhaseSlot =>
+          s.kind === 'player' ? { ...s, playerId: swap(s.playerId) } : s,
+        ),
+      })),
+    ),
+  };
+}
+
+/**
+ * `inId` peut-il prendre la place de `outId` ? Non si `outId` figure dans un match saisi, ou si le
+ * remplacement changeait les joueurs d'un match saisi (un fictif qui perd sa victoire d'office).
+ */
+export function canReplaceInPhases(
+  d: PhaseDraw,
+  outId: string,
+  inId: string,
+  stored: PhaseResults,
+  isGhost: IsGhost = noGhost,
+): boolean {
+  const seatedBefore = resolve(d, stored, isGhost, false).phases.flat();
+  const played = seatedBefore.filter((m) => m.id in stored);
+  if (played.some((m) => playersOf(m).includes(outId))) return false;
+  const next = resolve(
+    replaceInPhases(d, outId, inId),
+    stored,
+    (id) => id !== inId && isGhost(id),
+    true,
+  ).phases.flat();
+  return played.every((m) => {
+    const after = next.find((n) => n.id === m.id);
+    return after?.status === 'done' && key(playersOf(after)) === key(playersOf(m));
+  });
 }
