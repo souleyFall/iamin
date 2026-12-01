@@ -21,6 +21,7 @@ import {
   buildBracket,
   buildLeague,
   canReplaceInPhases,
+  classicAlternatives,
   type Composition,
   computeStandings,
   drawPhases,
@@ -194,6 +195,16 @@ export class MatchesService {
       if (fictitious > free) {
         throw new BadRequestException(
           `Les joueurs fictifs ne peuvent pas dépasser les places libres : ${free} au plus`,
+        );
+      }
+      // Élimination classique : 1 contre 1 jusqu'à la finale, donc aucun bye.
+      const other =
+        tournament.format === TournamentFormat.ELIMINATION
+          ? classicAlternatives(present.length + fictitious)
+          : null;
+      if (other) {
+        throw new BadRequestException(
+          `En élimination classique, il faut 2, 4, 8, 16… joueurs au tirage, et non ${present.length + fictitious}. Passez à ${other.lower} ou à ${other.upper} joueurs, ou en élimination personnalisée.`,
         );
       }
       const isCustom = tournament.format === TournamentFormat.CUSTOM;

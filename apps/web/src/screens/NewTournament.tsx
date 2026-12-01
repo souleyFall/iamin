@@ -1,9 +1,11 @@
+import { classicAlternatives } from '@iamin/engine';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { keys } from '../api/queries';
 import type { Tournament, TournamentFormat, TournamentLanguage } from '../api/types';
+import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
 import { useCurrentGroup } from '../groups/current';
@@ -25,6 +27,11 @@ export function NewTournament() {
   const [when, setWhen] = useState('');
   const startsAt = localInputToIso(when);
   const groupId = current?.id;
+  // Élimination classique : on signale tout de suite un nombre qui ne tombe pas juste.
+  const unfit =
+    format === 'ELIMINATION' && Number.isInteger(capacity) && capacity >= 2 && capacity <= 256
+      ? classicAlternatives(capacity)
+      : null;
 
   const create = useMutation({
     mutationFn: () =>
@@ -186,6 +193,20 @@ export function NewTournament() {
             required
           />
           <p className="hint">{t('new.capacityHint')}</p>
+          {unfit && (
+            <ClassicSizeAlert count={capacity}>
+              <div className="classic-actions">
+                {[unfit.lower, unfit.upper].map((n) => (
+                  <button key={n} type="button" className="btn" onClick={() => setCapacity(n)}>
+                    {t('classic.setPlaces', { n })}
+                  </button>
+                ))}
+                <button type="button" className="btn" onClick={() => setFormat('CUSTOM')}>
+                  {t('classic.toCustom')}
+                </button>
+              </div>
+            </ClassicSizeAlert>
+          )}
           {fieldError.capacity && <p className="error">{fieldError.capacity}</p>}
         </div>
 
@@ -193,7 +214,9 @@ export function NewTournament() {
         <button
           className="key key-wide"
           type="submit"
-          disabled={create.isPending || name.trim().length < 2 || startsAt === null}
+          disabled={
+            create.isPending || name.trim().length < 2 || startsAt === null || unfit !== null
+          }
         >
           {t('new.submit')}
         </button>

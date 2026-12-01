@@ -395,7 +395,8 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
     it('refuse de réduire les places sous le nombre de joueurs acceptés, et promeut si on les augmente', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
-      const tour = await create(alice, a.id, { capacity: 2 });
+      // En ligue : tout nombre de places est permis.
+      const tour = await create(alice, a.id, { format: 'LEAGUE', capacity: 2 });
       for (const name of ['Un', 'Deux', 'Trois']) await addPlayer(alice, a.id, tour.id, name);
       const path = `/groups/${a.id}/tournaments/${tour.id}`;
 

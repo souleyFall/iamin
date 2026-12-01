@@ -1,7 +1,13 @@
-import { assertComposition, type Composition, defaultComposition } from '@iamin/engine';
+import {
+  assertComposition,
+  classicAlternatives,
+  type Composition,
+  defaultComposition,
+} from '@iamin/engine';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isBracketView, isPhasesView, type PhasesView } from '../api/types';
+import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
 import { PhaseComposer } from '../components/PhaseComposer';
@@ -9,13 +15,6 @@ import { namesOf } from '../lib/chat';
 import { useI18n } from '../lib/i18n';
 import { phaseName } from '../lib/labels';
 import { useTournamentCtx } from './tournament-context';
-
-/** Plus petite puissance de deux au moins égale à n (taille du tableau d'élimination). */
-export const bracketSize = (n: number): number => {
-  let size = 2;
-  while (size < n) size *= 2;
-  return size;
-};
 
 /** Le parcours mène-t-il ces joueurs à un seul vainqueur ? */
 function leadsToWinner(composition: Composition, players: number): boolean {
@@ -173,10 +172,15 @@ export function Draw() {
   const free = Math.max(0, tournament.capacity - present);
   const bots = Math.min(wanted, free);
   const waiting = tournament.registrations.filter((r) => r.status === 'WAITLIST').length;
-  const size = bracketSize(Math.max(present + bots, 2));
-  const byes = size - present - bots;
   const isCustom = tournament.format === 'CUSTOM';
   const players = present + bots;
+  // Élimination classique : sans nombre qui tombe juste, pas de tirage, mais des façons d'en sortir.
+  const unfit =
+    tournament.format === 'ELIMINATION' && tournament.status === 'CHECK_IN' && present >= 2
+      ? classicAlternatives(players)
+      : null;
+  // Fictifs qu'il faudrait pour atteindre le nombre au-dessus, si les places libres le permettent.
+  const fill = unfit && unfit.upper - present <= free ? unfit.upper - present : null;
   const composing = isCustom && tournament.status === 'CHECK_IN' && present >= 2;
   const reset = shape !== null && shape.players !== players;
   const composition = shape && !reset ? shape.value : defaultComposition(Math.max(players, 2));
@@ -184,6 +188,7 @@ export function Draw() {
     tournament.status === 'CHECK_IN' &&
     present >= 2 &&
     isHolder &&
+    !unfit &&
     (!isCustom || leadsToWinner(composition, players));
 
   return (
@@ -214,10 +219,10 @@ export function Draw() {
             </div>
           </div>
         )}
-        {!isLeague && !isCustom && present >= 2 && (
+        {!isLeague && !isCustom && present >= 2 && classicAlternatives(players) === null && (
           <p className="muted">
-            {t('draw.bracketSize', { size })}
-            {byes > 0 ? tn('draw.withByes', byes) : t('draw.noBye')}
+            {t('draw.bracketSize', { size: players })}
+            {t('draw.noBye')}
           </p>
         )}
         {isLeague && (
@@ -269,6 +274,32 @@ export function Draw() {
               <p className="notice">{t('draw.botsWaitlist', { n: waiting })}</p>
             )}
           </div>
+        )}
+        {unfit && (
+          <ClassicSizeAlert count={players}>
+            {present > unfit.lower && (
+              <p>{tn('classic.removeAbsent', present - unfit.lower, { lower: unfit.lower })}</p>
+            )}
+            {isHolder && (
+              <div className="classic-actions">
+                {fill !== null && (
+                  <button type="button" className="btn" onClick={() => setWanted(fill)}>
+                    {tn('classic.addBots', fill)}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={act.isPending}
+                  onClick={() =>
+                    act.mutate({ method: 'PATCH', path: '', body: { format: 'CUSTOM' } })
+                  }
+                >
+                  {t('classic.toCustom')}
+                </button>
+              </div>
+            )}
+          </ClassicSizeAlert>
         )}
         {composing && (
           <div className="field">

@@ -232,6 +232,15 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D37. Élimination classique : 2, 4, 8, 16… joueurs seulement
+
+- **Demande** : une élimination classique se joue en 1 contre 1 jusqu’à la finale : le nombre de joueurs doit se diviser par deux à chaque tour. 12 ne convient pas (on arrive à 3). Les autres nombres relèvent de la personnalisée, et l’application doit le dire et proposer d’en sortir. Un tournoi « golf » à 9 places avait été créé et tiré en classique sans que rien n’y invite.
+- **Remplace les byes** de D16 pour les nouveaux tirages.
+- **Places** : en classique, 2, 4, 8, 16, 32, 64, 128 ou 256, à la création comme à la modification. L’écran de création le signale aussitôt, bloque le bouton et propose le nombre en dessous, celui au-dessus, ou la personnalisée.
+- **Tirage** : la règle porte aussi sur les joueurs réellement tirés (présents et fictifs), car des absences peuvent casser un nombre de places valable. L’écran propose d’ajouter les fictifs qui manquent (s’il reste assez de places libres), dit combien marquer absents pour le nombre en dessous, ou propose la personnalisée. L’API refuse (400).
+- **Passer de personnalisée à classique** reste permis quel que soit le nombre de places : aucun écran ne modifie les places après la création, et la règle du tirage suffit.
+- **Anciens tirages** : le moteur sait toujours construire des byes ; les tournois déjà tirés se lisent, se jouent et se vérifient comme avant.
+
 ## D36. Élimination directe personnalisée : des matchs à 2 ou à 3
 
 - **Demande** : certains tournois ont des matchs à trois, avec un ou deux qualifiés, à n’importe quel tour, finale comprise. Conception : [élimination personnalisée](superpowers/specs/2026-12-01-elimination-personnalisee-design.md).

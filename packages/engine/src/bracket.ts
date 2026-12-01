@@ -58,6 +58,18 @@ function nextPowerOfTwo(n: number): number {
 }
 
 /**
+ * Une élimination classique se joue en 1 contre 1 jusqu'à la finale : le nombre de joueurs doit se
+ * diviser par deux à chaque tour (2, 4, 8, 16…). Renvoie `null` si `players` convient, sinon le
+ * nombre valable juste en dessous et juste au-dessus. L'API et l'interface refusent les autres
+ * nombres ; `buildBracket` sait toujours construire des byes, pour relire et vérifier les tirages
+ * faits avant cette règle.
+ */
+export function classicAlternatives(players: number): { lower: number; upper: number } | null {
+  const upper = nextPowerOfTwo(players);
+  return players === upper ? null : { lower: upper / 2, upper };
+}
+
+/**
  * Tire au sort les joueurs et construit le tableau d'élimination directe.
  *
  * - Le tirage est vérifiable : les identifiants sont triés avant le mélange, donc le résultat ne

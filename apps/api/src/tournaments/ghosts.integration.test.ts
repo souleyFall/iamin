@@ -164,7 +164,7 @@ describe.skipIf(!testDatabaseUrl)('joueurs fictifs (base réelle)', () => {
     });
 
     it('nomme les fictifs dans la langue du tournoi', async () => {
-      const r = await ready({ names: ['Ana', 'Bob'], capacity: 3, language: 'en' });
+      const r = await ready({ names: ['Ana', 'Bob', 'Cleo'], capacity: 4, language: 'en' });
       const v = (await r.draw(1)).body as View;
       expect(nameIn(v, v.fictitious[0]!)).toBe('Bot 1');
     });
@@ -352,7 +352,7 @@ describe.skipIf(!testDatabaseUrl)('joueurs fictifs (base réelle)', () => {
     });
 
     it('un joueur de la liste d’attente peut aussi prendre la place d’un fictif', async () => {
-      const r = await ready({ names: ['Ana', 'Bob'], capacity: 3 });
+      const r = await ready({ names: ['Ana', 'Bob', 'Cleo'], capacity: 4 });
       const v = (await r.draw(1)).body as View;
       const waiting = await t.prisma.registration.create({
         data: { tournamentId: r.tourId, platoName: 'File', platoKey: 'file', status: 'WAITLIST' },
