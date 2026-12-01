@@ -1,6 +1,6 @@
 # Élimination directe personnalisée : conception
 
-État : **à valider**. Rien n’est codé.
+État : **validée** le 2026-12-01, avec la règle stricte de modification des phases.
 
 ## Intention
 
@@ -54,9 +54,9 @@ matchs à 2) → 2 joueurs ; finale à 2.
   publiée. La même graine, la même liste, la même composition et les mêmes fictifs redonnent le même
   tirage.
 - **Phases suivantes** : les chemins sont fixés au tirage (« qualifié 1 du match 2 »). L’application
-  distribue les places de qualifiés une par une, match après match, dans les matchs de la phase
-  suivante, à tour de rôle et en sautant les matchs pleins. Deux qualifiés d’un même match sont donc
-  séparés chaque fois que la composition le permet.
+  place d’abord les matchs à 2 qualifiés, puis les autres ; chaque qualifié va dans le match de la
+  phase suivante qui a le plus de places libres, hors celui de l’autre qualifié de son match. Deux
+  qualifiés d’un même match sont donc séparés chaque fois que la composition le permet.
 - Deux qualifiés d’un même match ne sont pas classés entre eux : le « qualifié 1 » est celui qui
   occupe la première des deux positions dans le match.
 
@@ -93,9 +93,9 @@ matchs à 2) → 2 joueurs ; finale à 2.
 
 ### Modifier les phases après le tirage
 
-**Point à confirmer.** « Les phases pas encore commencées restent modifiables » suffit à contourner le
-hasard : une fois les qualifiés connus, réordonner les matchs de la phase suivante revient à choisir
-qui affronte qui. La règle proposée est donc plus stricte :
+« Les phases pas encore commencées restent modifiables » suffirait à contourner le hasard : une fois
+les qualifiés connus, réordonner les matchs de la phase suivante revient à choisir qui affronte qui.
+La règle retenue est donc plus stricte :
 
 - La phase N (à partir de la 2ᵉ) et les suivantes sont modifiables tant qu’**aucun résultat n’est
   saisi dans la phase N − 1 ni après** : personne ne sait encore qui y jouera. Les victoires d’office
