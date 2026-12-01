@@ -15,14 +15,19 @@ import {
   TournamentStatus,
 } from '@prisma/client';
 import {
+  assertComposition,
   assertScore,
   type Bracket,
   buildBracket,
   buildLeague,
+  type Composition,
   computeStandings,
+  drawPhases,
   EngineError,
   type League,
+  type PhaseDraw,
   resolveBracket,
+  resolvePhases,
   type Score,
 } from '@iamin/engine';
 import { PrismaService } from '../prisma.service';
@@ -34,6 +39,13 @@ import {
   ghostName,
   winnerAlreadyPlayed,
 } from './ghosts';
+import {
+  isGhostIn,
+  phaseRows,
+  recomposableFrom,
+  replaceableGhosts,
+  toPhaseResults,
+} from './phases';
 import { assertHolder, isOpen, platoKey, TournamentsService } from './tournaments.service';
 
 type Tx = Prisma.TransactionClient;
@@ -88,10 +100,13 @@ function engineConflict<T>(run: () => T): T {
   }
 }
 
-function omitVersions<T extends { versions: unknown }>(view: T): Omit<T, 'versions'> {
-  return Object.fromEntries(Object.entries(view).filter(([key]) => key !== 'versions')) as Omit<
+/** Ce que seuls les admins reçoivent : un spectateur n'en a pas l'usage. */
+const ADMIN_ONLY = new Set(['versions', 'recomposableFrom']);
+
+function withoutAdminFields<T extends object>(view: T): Omit<T, 'versions' | 'recomposableFrom'> {
+  return Object.fromEntries(Object.entries(view).filter(([key]) => !ADMIN_ONLY.has(key))) as Omit<
     T,
-    'versions'
+    'versions' | 'recomposableFrom'
   >;
 }
 
@@ -131,6 +146,7 @@ export class MatchesService {
     tournamentId: string,
     legs: 1 | 2 = 1,
     fictitious = 0,
+    composition?: Composition,
   ) {
     await this.prisma.$transaction(async (tx) => {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
@@ -163,6 +179,22 @@ export class MatchesService {
           `Les joueurs fictifs ne peuvent pas dépasser les places libres : ${free} au plus`,
         );
       }
+      const isCustom = tournament.format === TournamentFormat.CUSTOM;
+      if (!isCustom && composition) {
+        throw new BadRequestException(
+          'La composition des phases ne concerne que l’élimination personnalisée',
+        );
+      }
+      if (isCustom) {
+        if (!composition) throw new BadRequestException('Composez les phases avant le tirage');
+        // Vérifiée avant de créer les fictifs : elle porte sur tout le monde, fictifs compris.
+        try {
+          assertComposition(composition, present.length + fictitious);
+        } catch (error) {
+          if (error instanceof EngineError) throw new BadRequestException(error.message);
+          throw error;
+        }
+      }
       const ids = present.map((p) => p.id);
       const bots = new Set<string>();
       for (let n = 1; n <= fictitious; n++) {
@@ -183,9 +215,12 @@ export class MatchesService {
       ids.sort();
       const seed = randomBytes(16).toString('hex');
       const isLeague = tournament.format === TournamentFormat.LEAGUE;
+      const options = { fictitious: (id: string) => bots.has(id) };
       const structure = isLeague
         ? buildLeague(ids, seed, { legs })
-        : buildBracket(ids, seed, { fictitious: (id) => bots.has(id) });
+        : composition
+          ? drawPhases(ids, seed, composition, options)
+          : buildBracket(ids, seed, options);
       await tx.tournament.update({
         where: { id: tournamentId },
         data: {
@@ -595,7 +630,50 @@ export class MatchesService {
     }
     const view = await this.buildView(this.prisma, t.groupId, t.id);
     // Les versions servent aux admins (anti-écrasement) : un spectateur n'en a pas besoin.
-    return { ...head, ...omitVersions(view), drawn: true as const };
+    return { ...head, ...withoutAdminFields(view), drawn: true as const };
+  }
+
+  private viewHead(t: Drawn) {
+    return {
+      format: t.format,
+      status: t.status,
+      seed: t.drawSeed,
+      drawnAt: t.drawnAt,
+      /** Liste triée utilisée pour le tirage : avec la graine, elle permet de le refaire. */
+      initialPlayers: t.drawPlayers,
+      forfeitScore: t.forfeitScore,
+      /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
+      allowDraws: t.allowDraws,
+    };
+  }
+
+  private async phasesView(
+    db: Tx,
+    t: Drawn,
+    players: { id: string; platoName: string; status: RegistrationStatus }[],
+    ghosts: ReadonlySet<string>,
+    fictitious: string[],
+  ) {
+    const d = t.structure as PhaseDraw;
+    const rows = await phaseRows(db, t.id);
+    const stored = toPhaseResults(rows);
+    const resolved = resolvePhases(d, stored, isGhostIn(ghosts));
+    const running = t.status === TournamentStatus.STARTED;
+    const played = rows.map((r) => r.code);
+    return {
+      ...this.viewHead(t),
+      players,
+      fictitious,
+      replaceable: running ? replaceableGhosts(d, fictitious, stored, ghosts) : [],
+      walkovers: resolved.walkovers,
+      versions: Object.fromEntries(rows.map((r) => [r.code, r.version])),
+      // Les forfaits de ce format sont portés par chaque match.
+      forfeits: {},
+      phases: resolved.phases,
+      champion: resolved.champion,
+      /** Première phase encore modifiable (admins seulement). */
+      recomposableFrom: running ? recomposableFrom(d, played) : null,
+    };
   }
 
   private async buildView(db: Tx, groupId: string, tournamentId: string) {
@@ -617,24 +695,19 @@ export class MatchesService {
       orderBy: { createdAt: 'asc' },
     });
     const ghosts = await this.ghosts(db, tournamentId);
-    const { results: scores, walkovers } = effectiveResults(t, stored, ghosts);
     // Les fictifs encore dans le tirage, et ceux dont un retardataire peut prendre la place.
     const inDraw = this.playersIn(t);
     const fictitious = [...ghosts].filter((id) => inDraw.has(id)).sort();
+    if (t.format === TournamentFormat.CUSTOM) {
+      return this.phasesView(db, t, players, ghosts, fictitious);
+    }
+    const { results: scores, walkovers } = effectiveResults(t, stored, ghosts);
     const replaceable =
       t.status === TournamentStatus.STARTED
         ? fictitious.filter((id) => canReplaceGhost(t, id, stored, ghosts))
         : [];
     const common = {
-      format: t.format,
-      status: t.status,
-      seed: t.drawSeed,
-      drawnAt: t.drawnAt,
-      /** Liste triée utilisée pour le tirage : avec la graine, elle permet de le refaire. */
-      initialPlayers: t.drawPlayers,
-      forfeitScore: t.forfeitScore,
-      /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
-      allowDraws: t.allowDraws,
+      ...this.viewHead(t),
       players,
       fictitious,
       replaceable,

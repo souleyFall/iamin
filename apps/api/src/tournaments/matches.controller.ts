@@ -20,7 +20,16 @@ import { MatchesService } from './matches.service';
 
 const idSchema = z.string().uuid();
 const codeSchema = z.string().regex(/^R\d{1,3}M\d{1,3}$/, 'Code de match invalide');
+// Élimination personnalisée : la forme du parcours. Le moteur vérifie que les nombres tombent juste.
+const matchSpec = z
+  .object({
+    size: z.union([z.literal(2), z.literal(3)]),
+    qualifiers: z.union([z.literal(1), z.literal(2)]),
+  })
+  .strict();
+const compositionSchema = z.array(z.array(matchSpec).min(1).max(128)).min(1).max(255);
 const drawSchema = z.object({
+  composition: compositionSchema.optional(),
   legs: z.union([z.literal(1), z.literal(2)]).optional(),
   // Joueurs fictifs à ajouter ; le service borne ce nombre aux places libres.
   fictitious: z.number().int().min(0).max(127).optional(),
@@ -57,13 +66,14 @@ export class MatchesController {
   /** Tirage au sort des joueurs présents (une seule fois). `legs` : 2 pour une ligue aller-retour. */
   @Post('draw')
   draw(@Req() req: GroupRequest, @Param('tournamentId') id: string, @Body() body: unknown) {
-    const { legs, fictitious } = parseBody(drawSchema, body ?? {});
+    const { legs, fictitious, composition } = parseBody(drawSchema, body ?? {});
     return this.matches.draw(
       groupIdOf(req),
       actorOf(req),
       parseBody(idSchema, id),
       legs,
       fictitious,
+      composition,
     );
   }
 

@@ -157,6 +157,7 @@ export class TournamentsService {
       language?: TournamentLanguage;
       /** Ligue seulement, et avant le tirage : les scores à égalité sont-ils acceptés ? */
       allowDraws?: boolean;
+      format?: typeof TournamentFormat.ELIMINATION | typeof TournamentFormat.CUSTOM;
       status?: typeof TournamentStatus.REGISTRATION | typeof TournamentStatus.CHECK_IN;
       /** Modifiable à tout moment (un tournoi se reporte) ; `null` efface la date. */
       startsAt?: string | null;
@@ -168,6 +169,16 @@ export class TournamentsService {
       const drawn = !isOpen(tournament.status);
       if (drawn && (input.status !== undefined || input.capacity !== undefined)) {
         throw new ConflictException('Le tirage est fait : les places et la phase sont figées');
+      }
+      if (input.format !== undefined) {
+        if (drawn) throw new ConflictException('Le tirage est fait : le format est figé');
+        const { format } = await tx.tournament.findUniqueOrThrow({
+          where: { id: tournamentId },
+          select: { format: true },
+        });
+        if (format === 'LEAGUE') {
+          throw new BadRequestException('Le format d’une ligue ne change pas');
+        }
       }
       if (input.allowDraws !== undefined) {
         if (drawn) throw new ConflictException('Le tirage est fait : les matchs nuls sont figés');

@@ -372,6 +372,26 @@ export const CATALOG: readonly Entry[] = [
     '{id} aún no tiene sus dos jugadores: marcador rechazado.',
   ],
   // Élimination personnalisée (D36).
+  [
+    'Composez les phases avant le tirage',
+    'Set up the phases before the draw',
+    'Configura las fases antes del sorteo',
+  ],
+  [
+    'La composition des phases ne concerne que l’élimination personnalisée',
+    'Phases can only be set up for a custom knockout',
+    'Las fases solo se configuran en una eliminación personalizada',
+  ],
+  [
+    'Le tirage est fait : le format est figé',
+    'The draw is done: the format is frozen',
+    'El sorteo ya está hecho: el formato queda fijado',
+  ],
+  [
+    'Le format d’une ligue ne change pas',
+    'The format of a league cannot be changed',
+    'El formato de una liga no se puede cambiar',
+  ],
   ['Composez au moins une phase.', 'Set up at least one phase.', 'Configura al menos una fase.'],
   [
     'Phase {phase} : il ne reste qu’un joueur, la phase précédente était la finale.',

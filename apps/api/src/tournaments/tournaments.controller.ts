@@ -60,6 +60,8 @@ const updateSchema = z
     forfeitScore: z.number().int().min(1).max(99).optional(),
     language: z.nativeEnum(TournamentLanguage).optional(),
     allowDraws: z.boolean().optional(),
+    // Entre les deux éliminations seulement, avant le tirage (D36).
+    format: z.enum([TournamentFormat.ELIMINATION, TournamentFormat.CUSTOM]).optional(),
     startsAt: startsAtSchema.nullable().optional(),
     // Le tirage (PR 9) fait passer en STARTED puis FINISHED : on ne les fixe pas à la main.
     status: z.enum([TournamentStatus.REGISTRATION, TournamentStatus.CHECK_IN]).optional(),

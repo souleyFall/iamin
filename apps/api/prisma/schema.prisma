@@ -110,6 +110,7 @@ enum TournamentLanguage {
 enum TournamentFormat {
   ELIMINATION // élimination directe
   LEAGUE // tournoi à la ronde
+  CUSTOM // élimination directe dont les phases sont composées au tirage (D36)
 }
 
 enum TournamentStatus {
@@ -183,6 +184,7 @@ model Tournament {
 
   registrations Registration[]
   results       MatchResult[]
+  phaseResults  PhaseMatchResult[]
   events        TournamentEvent[]
 
   @@index([groupId])
@@ -304,6 +306,23 @@ model MatchResult {
   /// Camp qui a déclaré forfait (le score est alors celui des réglages du tournoi).
   forfeitBy    Side?
   /// Passe de 1 en 1 à chaque modification : un écran périmé ne peut pas écraser un score plus récent.
+  version      Int        @default(1)
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([tournamentId, code])
+}
+
+/// Résultat d'un match d'une élimination personnalisée (D36), à 2 ou 3 joueurs : qui se qualifie et
+/// qui a déclaré forfait, sans score. Les joueurs viennent de `Tournament.structure`.
+model PhaseMatchResult {
+  id           String     @id @default(uuid()) @db.Uuid
+  tournamentId String     @db.Uuid
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  /// Code du moteur : `P2M1`.
+  code         String
+  qualifiedIds String[]
+  forfeitIds   String[]
+  /// Même contrôle d'écran périmé que `MatchResult.version`.
   version      Int        @default(1)
   updatedAt    DateTime   @updatedAt
 
