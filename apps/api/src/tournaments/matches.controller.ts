@@ -19,7 +19,7 @@ import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guar
 import { MatchesService } from './matches.service';
 
 const idSchema = z.string().uuid();
-const codeSchema = z.string().regex(/^R\d{1,3}M\d{1,3}$/, 'Code de match invalide');
+const codeSchema = z.string().regex(/^[RP]\d{1,3}M\d{1,3}$/, 'Code de match invalide');
 // Élimination personnalisée : la forme du parcours. Le moteur vérifie que les nombres tombent juste.
 const matchSpec = z
   .object({
@@ -42,6 +42,14 @@ const resultSchema = z.union([
   // Élimination directe : on désigne le vainqueur, sans score.
   z.object({ winner: z.enum(['a', 'b']), version: version.optional() }).strict(),
   z.object({ forfeit: z.enum(['a', 'b']), version: version.optional() }).strict(),
+  // Élimination personnalisée : les qualifiés et les forfaits d'un match à 2 ou 3.
+  z
+    .object({
+      qualified: z.array(idSchema).min(1).max(2),
+      forfeits: z.array(idSchema).max(2).optional(),
+      version: version.optional(),
+    })
+    .strict(),
 ]);
 // Le remplaçant : un inscrit (`inId`), ou le pseudo d'un retardataire, pour la place d'un fictif.
 const replaceSchema = z.union([

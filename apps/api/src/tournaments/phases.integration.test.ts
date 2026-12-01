@@ -19,6 +19,7 @@ import {
   testDatabaseUrl,
   type TestApp,
 } from '../auth/test-harness';
+import { RetentionService } from '../retention/retention.service';
 
 if (!testDatabaseUrl) {
   console.warn('⚠ TEST_DATABASE_URL absent : les tests des phases sont ignorés.');
@@ -248,6 +249,240 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
     });
   });
 
-  // Les tâches suivantes complètent ce fichier : `rig` sert aux résultats.
-  void rig;
+  type Ready = Awaited<ReturnType<typeof ready>>;
+  const match = (v: View, code: string) => v.phases.flat().find((m) => m.id === code)!;
+  const seated = (v: View, code: string) => match(v, code).slots.map((x) => x.playerId);
+
+  /** Tirage à 7 avec des affrontements choisis : Ana, Bob, Cleo | Dan, Eve | Fay, Gus. */
+  async function drawn(r: Ready) {
+    expect((await r.draw()).status).toBe(201);
+    await rig(r.tourId, r.ids);
+    const [ana, bob, cleo, dan, eve, fay, gus] = r.ids as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    return { ana, bob, cleo, dan, eve, fay, gus };
+  }
+
+  const put = (r: Ready, code: string, body: unknown) =>
+    r.admin.request('PUT', `${r.base}/matches/${code}/result`, body);
+  const pick = (r: Ready, code: string, ...qualified: string[]) => put(r, code, { qualified });
+  const undo = (r: Ready, code: string) =>
+    r.admin.request('DELETE', `${r.base}/matches/${code}/result`);
+
+  describe('résultats', () => {
+    it('mène jusqu’au vainqueur, affiché partout, et l’annulation rouvre le tournoi', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      expect((await pick(r, 'P1M1', p.cleo, p.ana)).status).toBe(200);
+      await pick(r, 'P1M2', p.dan);
+      let v = (await pick(r, 'P1M3', p.fay)).body as View;
+      expect(match(v, 'P1M1').qualified).toEqual([p.ana, p.cleo]);
+      expect(v.versions).toEqual({ P1M1: 1, P1M2: 1, P1M3: 1 });
+      for (const code of ['P2M1', 'P2M2']) {
+        v = (await pick(r, code, seated(v, code)[0]!)).body as View;
+      }
+      v = (await pick(r, 'P3M1', seated(v, 'P3M1')[0]!)).body as View;
+      expect(v.status).toBe('FINISHED');
+      const champion = v.players.find((x) => x.id === v.champion)!.platoName;
+      expect((await r.detail()).winner).toBe(champion);
+      const list = (await r.admin.request('GET', `/groups/${r.group.id}/tournaments`)).body as {
+        winner: string | null;
+      }[];
+      expect(list[0]?.winner).toBe(champion);
+      const owner = await loggedIn('owner');
+      const page = (await owner.request('GET', '/overview/tournaments')).body as {
+        tournaments: { winner: string | null }[];
+      };
+      expect(page.tournaments[0]?.winner).toBe(champion);
+
+      v = (await undo(r, 'P3M1')).body as View;
+      expect(v.status).toBe('STARTED');
+      expect(v.champion).toBeNull();
+      expect((await r.detail()).winner).toBeNull();
+      const event = await t.prisma.tournamentEvent.findFirstOrThrow({
+        where: { type: 'RESULT_SET' },
+        orderBy: { createdAt: 'asc' },
+      });
+      expect(event.payload).toEqual({
+        code: 'P1M1',
+        qualified: [p.cleo, p.ana],
+        forfeits: [],
+        version: 1,
+      });
+    });
+
+    it('refuse un écran périmé', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      await put(r, 'P1M2', { qualified: [p.dan], version: 0 });
+      const stale = await put(r, 'P1M2', { qualified: [p.eve], version: 0 });
+      expect(stale.status).toBe(409);
+      expect((stale.body as Reply).message).toBe('Ce score a changé depuis : rechargez la page');
+      expect((await put(r, 'P1M2', { qualified: [p.eve], version: 1 })).status).toBe(200);
+    });
+
+    it('ne change pas qui joue un match déjà saisi', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      await pick(r, 'P1M1', p.ana, p.bob);
+      await pick(r, 'P1M2', p.dan);
+      await pick(r, 'P1M3', p.fay);
+      // Chemins : P2M1 réunit le qualifié 1 de P1M1 et celui de P1M2 ; P2M2, les deux autres.
+      expect(seated(await r.view(), 'P2M1')).toEqual([p.ana, p.dan]);
+      await pick(r, 'P2M1', p.dan);
+
+      const refused = await pick(r, 'P1M2', p.eve);
+      expect(refused.status).toBe(409);
+      expect((refused.body as Reply).message).toBe(
+        'Un match suivant a déjà un résultat : corrigez-le d’abord',
+      );
+      expect((await undo(r, 'P1M2')).status).toBe(409);
+      // P2M2 n'a pas de résultat : ses joueurs peuvent encore changer.
+      expect((await pick(r, 'P1M3', p.gus)).status).toBe(200);
+      expect((await pick(r, 'P1M1', p.ana, p.cleo)).status).toBe(200);
+      expect(seated(await r.view(), 'P2M2')).toEqual([p.cleo, p.gus]);
+      expect((await pick(r, 'P1M2', p.dan)).status).toBe(200);
+    });
+
+    it('refuse des qualifiés faux, un autre corps, un match pas prêt ou inconnu', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      expect((await pick(r, 'P1M1', p.ana)).status).toBe(400);
+      expect((await pick(r, 'P1M2', p.ana)).status).toBe(400);
+      expect((await put(r, 'P1M2', { winner: 'a' })).status).toBe(400);
+      expect((await put(r, 'P1M2', { a: 1, b: 0 })).status).toBe(400);
+      expect((await put(r, 'P1M2', { forfeit: 'a' })).status).toBe(400);
+      expect((await pick(r, 'P2M1', p.ana)).status).toBe(409);
+      expect((await pick(r, 'P9M9', p.ana)).status).toBe(404);
+      expect(await t.prisma.phaseMatchResult.count()).toBe(0);
+    });
+
+    it('refuse les qualifiés sur une élimination classique', async () => {
+      const r = await ready({ names: ['Ana', 'Bob'], format: 'ELIMINATION' });
+      await r.draw({});
+      const reply = await put(r, 'R1M1', { qualified: [r.ids[0]] });
+      expect(reply.status).toBe(400);
+      expect((reply.body as Reply).message).toBe(
+        'Les qualifiés ne se désignent qu’en élimination personnalisée',
+      );
+    });
+
+    it('enregistre les forfaits avec le résultat', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      expect((await put(r, 'P1M1', { qualified: [p.ana, p.bob], forfeits: [p.cleo] })).status).toBe(
+        200,
+      );
+      expect(match(await r.view(), 'P1M1').forfeits).toEqual([p.cleo]);
+      const both = await put(r, 'P1M2', { qualified: [p.dan], forfeits: [p.dan] });
+      expect(both.status).toBe(400);
+    });
+
+    it('n’a rien à saisir sur un match gagné d’office', async () => {
+      const r = await ready({ names: NAMES.slice(0, 5), capacity: 7 });
+      const v = (await r.draw({ composition: SEVEN, fictitious: 2 })).body as View;
+      const [f1, f2] = v.fictitious as [string, string];
+      const [ana, bob, cleo, dan, eve] = r.ids as [string, string, string, string, string];
+      await rig(r.tourId, [ana, bob, cleo, dan, f1, eve, f2]);
+      const reply = await pick(r, 'P1M2', dan);
+      expect(reply.status).toBe(409);
+      expect((reply.body as Reply).message).toBe(
+        'Ce match est gagné d’office : il n’y a rien à saisir',
+      );
+      expect((await undo(r, 'P1M2')).status).toBe(404);
+    });
+  });
+
+  describe('remplacements', () => {
+    const replace = (r: Ready, body: unknown) =>
+      r.admin.request('POST', `${r.base}/replacements`, body);
+    const waiting = (r: Ready, name: string) =>
+      t.prisma.registration.create({
+        data: {
+          tournamentId: r.tourId,
+          platoName: name,
+          platoKey: name.toLowerCase(),
+          status: 'WAITLIST',
+        },
+      });
+
+    it('remplace une personne qui n’a pas joué, pas une qui a joué', async () => {
+      const r = await ready({ capacity: 7 });
+      const p = await drawn(r);
+      await pick(r, 'P1M2', p.dan);
+      const file = await waiting(r, 'File');
+      const refused = await replace(r, { outId: p.eve, inId: file.id });
+      expect(refused.status).toBe(409);
+      expect((refused.body as Reply).message).toMatch(/déjà joué/);
+      const done = await replace(r, { outId: p.fay, inId: file.id });
+      expect(done.status).toBe(200);
+      expect(seated(done.body as View, 'P1M3')).toEqual([file.id, p.gus]);
+    });
+
+    /** 5 réels et 2 fictifs, placés à la main : Ana, Bob, Cleo | Dan, f1 | Eve, f2. */
+    async function ghosted() {
+      const r = await ready({ names: NAMES.slice(0, 5), capacity: 7 });
+      const v = (await r.draw({ composition: SEVEN, fictitious: 2 })).body as View;
+      const [f1, f2] = v.fictitious as [string, string];
+      const [ana, bob, cleo, dan, eve] = r.ids as [string, string, string, string, string];
+      await rig(r.tourId, [ana, bob, cleo, dan, f1, eve, f2]);
+      return { r, ana, bob, cleo, dan, eve, f1, f2 };
+    }
+
+    it('fait entrer un retardataire à la place d’un fictif, et son match redevient à jouer', async () => {
+      const { r, dan, f1 } = await ghosted();
+      expect(match(await r.view(), 'P1M2').status).toBe('walkover');
+      const reply = await replace(r, { outId: f1, name: 'Tard' });
+      expect(reply.status).toBe(200);
+      const after = reply.body as View;
+      const added = after.players.find((x) => x.platoName === 'Tard')!.id;
+      expect(match(after, 'P1M2')).toMatchObject({ status: 'ready' });
+      expect(seated(after, 'P1M2')).toEqual([dan, added]);
+    });
+
+    it('refuse quand un match saisi dépend de la victoire d’office', async () => {
+      const { r, ana, bob, dan, f1, f2 } = await ghosted();
+      await pick(r, 'P1M1', ana, bob);
+      const v = await r.view();
+      const next = v.phases[1]!.find((m) => seated(v, m.id).includes(dan))!.id;
+      expect((await pick(r, next, dan)).status).toBe(200);
+      const now = await r.view();
+      expect(now.replaceable).not.toContain(f1);
+      const refused = await replace(r, { outId: f1, name: 'Tard' });
+      expect(refused.status).toBe(409);
+      expect((refused.body as Reply).message).toMatch(/ne peut plus être remplacé/);
+      expect(await t.prisma.registration.count({ where: { platoKey: 'tard' } })).toBe(0);
+      expect(now.replaceable.every((id) => id === f2)).toBe(true);
+    });
+  });
+
+  describe('données', () => {
+    it('efface les pseudos après 12 mois, comme pour les autres formats', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      await pick(r, 'P1M2', p.dan);
+      const then = new Date(Date.now() - 400 * 24 * 3600 * 1000);
+      await t.prisma.tournament.update({ where: { id: r.tourId }, data: { createdAt: then } });
+      await t.prisma.tournamentEvent.updateMany({
+        where: { tournamentId: r.tourId },
+        data: { createdAt: then },
+      });
+      expect((await t.app.get(RetentionService).erasePlayers()).anonymized).toBe(7);
+      expect((await r.view()).players.map((x) => x.platoName)).not.toContain('Dan');
+    });
+
+    it('supprime les résultats avec le tournoi', async () => {
+      const r = await ready();
+      const p = await drawn(r);
+      await pick(r, 'P1M2', p.dan);
+      await t.prisma.tournament.delete({ where: { id: r.tourId } });
+      expect(await t.prisma.phaseMatchResult.count()).toBe(0);
+    });
+  });
 });

@@ -1,7 +1,11 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   canRecomposeFrom,
   canReplaceInPhases,
+  changedPlayedMatches,
+  EngineError,
   type PhaseDraw,
+  type PhaseResult,
   type PhaseResults,
   resolvePhases,
 } from '@iamin/engine';
@@ -55,3 +59,51 @@ export const phaseChampion = (
 export async function phaseRows(db: Prisma.TransactionClient, tournamentId: string) {
   return db.phaseMatchResult.findMany({ where: { tournamentId } });
 }
+
+const DOWNSTREAM = 'Un match suivant a déjà un résultat : corrigez-le d’abord';
+
+/**
+ * Vérifie un nouveau résultat avant de l'enregistrer : il doit être valable, et ne changer les joueurs
+ * d'aucun match déjà saisi. Le moteur juge la validité sur le match et les phases précédentes.
+ */
+export function assertNewResult(
+  d: PhaseDraw,
+  stored: PhaseResults,
+  code: string,
+  result: PhaseResult,
+  ghosts: ReadonlySet<string>,
+): PhaseResults {
+  const isGhost = isGhostIn(ghosts);
+  const target = resolvePhases(d, stored, isGhost)
+    .phases.flat()
+    .find((m) => m.id === code);
+  if (target?.status === 'walkover') {
+    throw new ConflictException('Ce match est gagné d’office : il n’y a rien à saisir');
+  }
+  const next = { ...stored, [code]: result };
+  const upTo = Object.fromEntries(
+    Object.entries(next).filter(([other]) => other === code || phaseOf(other) < phaseOf(code)),
+  );
+  try {
+    resolvePhases(d, upTo, isGhost);
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    if (target?.status === 'waiting') throw new ConflictException(error.message);
+    throw new BadRequestException(error.message);
+  }
+  assertUntouched(d, stored, next, isGhost);
+  return next;
+}
+
+export function assertUntouched(
+  d: PhaseDraw,
+  before: PhaseResults,
+  after: PhaseResults,
+  isGhost: (id: string) => boolean,
+): void {
+  if (changedPlayedMatches(d, before, after, isGhost).length > 0) {
+    throw new ConflictException(DOWNSTREAM);
+  }
+}
+
+const phaseOf = (code: string): number => Number(/^P(\d+)M/.exec(code)?.[1]);

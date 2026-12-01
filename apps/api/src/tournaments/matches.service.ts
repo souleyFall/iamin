@@ -20,12 +20,14 @@ import {
   type Bracket,
   buildBracket,
   buildLeague,
+  canReplaceInPhases,
   type Composition,
   computeStandings,
   drawPhases,
   EngineError,
   type League,
   type PhaseDraw,
+  type PhaseResults,
   resolveBracket,
   resolvePhases,
   type Score,
@@ -40,7 +42,10 @@ import {
   winnerAlreadyPlayed,
 } from './ghosts';
 import {
+  assertNewResult,
+  assertUntouched,
   isGhostIn,
+  phaseChampion,
   phaseRows,
   recomposableFrom,
   replaceableGhosts,
@@ -59,7 +64,10 @@ const MATCH_NOT_FOUND = 'Match introuvable';
  * version : celle du résultat que l'écran affichait (0 s'il n'y en avait pas) ; voir setResult.
  */
 export type ResultInput = (
-  { a: number; b: number } | { winner: 'a' | 'b' } | { forfeit: 'a' | 'b' }
+  | { a: number; b: number }
+  | { winner: 'a' | 'b' }
+  | { forfeit: 'a' | 'b' }
+  | { qualified: string[]; forfeits?: string[] }
 ) & {
   version?: number;
 };
@@ -108,6 +116,14 @@ function withoutAdminFields<T extends object>(view: T): Omit<T, 'versions' | 're
     T,
     'versions' | 'recomposableFrom'
   >;
+}
+
+/** Version optimiste : un écran périmé (le résultat a changé depuis) ne peut pas l'écraser. */
+function nextVersion(seen: number | undefined, stored: number | undefined): number {
+  if (seen !== undefined && seen !== (stored ?? 0)) {
+    throw new ConflictException('Ce score a changé depuis : rechargez la page');
+  }
+  return (stored ?? 0) + 1;
 }
 
 /** Remplace un identifiant partout dans la structure JSON (les codes de match ne sont pas des uuid). */
@@ -261,6 +277,16 @@ export class MatchesService {
       const matchIds = this.matchCodes(t);
       if (!matchIds.has(code)) throw new NotFoundException(MATCH_NOT_FOUND);
 
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.setPhaseResult(tx, t, actorId, code, input);
+        return;
+      }
+      if ('qualified' in input) {
+        throw new BadRequestException(
+          'Les qualifiés ne se désignent qu’en élimination personnalisée',
+        );
+      }
+
       const isBracket = t.format === TournamentFormat.ELIMINATION;
       if ('winner' in input && !isBracket) {
         throw new BadRequestException('Une ligue demande le score du match');
@@ -311,15 +337,11 @@ export class MatchesService {
       }
 
       const forfeitBy = 'forfeit' in input ? (input.forfeit === 'a' ? Side.A : Side.B) : null;
-      // Version optimiste : un écran périmé (le score a changé depuis) ne peut pas l'écraser.
       const existing = await tx.matchResult.findUnique({
         where: { tournamentId_code: { tournamentId, code } },
         select: { version: true },
       });
-      if (input.version !== undefined && input.version !== (existing?.version ?? 0)) {
-        throw new ConflictException('Ce score a changé depuis : rechargez la page');
-      }
-      const version = (existing?.version ?? 0) + 1;
+      const version = nextVersion(input.version, existing?.version);
       await tx.matchResult.upsert({
         where: { tournamentId_code: { tournamentId, code } },
         create: { tournamentId, code, scoreA: score.a, scoreB: score.b, forfeitBy, version },
@@ -346,6 +368,10 @@ export class MatchesService {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
       const t = await this.drawnTournament(tx, tournamentId);
       if (!this.matchCodes(t).has(code)) throw new NotFoundException(MATCH_NOT_FOUND);
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.deletePhaseResult(tx, t, actorId, code);
+        return;
+      }
       const current = await this.scores(tx, tournamentId);
       if (!(code in current)) throw new NotFoundException('Aucun score à annuler');
 
@@ -390,7 +416,9 @@ export class MatchesService {
 
       const current = await this.scores(tx, tournamentId);
       const ghosts = await this.ghosts(tx, tournamentId);
-      if (ghosts.has(outId)) {
+      if (t.format === TournamentFormat.CUSTOM) {
+        await this.assertPhaseReplacement(tx, t, outId, 'name' in incoming, ghosts);
+      } else if (ghosts.has(outId)) {
         if (!canReplaceGhost(t, outId, current, ghosts)) {
           throw new ConflictException(
             'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé',
@@ -446,6 +474,37 @@ export class MatchesService {
     return this.get(groupId, tournamentId);
   }
 
+  /** Mêmes conditions qu'ailleurs, jugées sur le parcours par phases. */
+  private async assertPhaseReplacement(
+    tx: Tx,
+    t: Drawn,
+    outId: string,
+    byName: boolean,
+    ghosts: ReadonlySet<string>,
+  ) {
+    const isGhost = ghosts.has(outId);
+    if (!isGhost && byName) {
+      throw new BadRequestException(
+        'Seul un joueur fictif peut être remplacé par un nouveau joueur',
+      );
+    }
+    const stored = toPhaseResults(await phaseRows(tx, t.id));
+    const allowed = canReplaceInPhases(
+      t.structure as PhaseDraw,
+      outId,
+      'nouveau',
+      stored,
+      isGhostIn(ghosts),
+    );
+    if (!allowed) {
+      throw new ConflictException(
+        isGhost
+          ? 'Ce joueur fictif ne peut plus être remplacé : le tableau a avancé'
+          : 'Ce joueur a déjà joué : impossible de le remplacer',
+      );
+    }
+  }
+
   /**
    * L'inscription du retardataire : celle qu'il avait déjà (restée à valider ou en attente), sinon
    * une nouvelle. La transaction entière est annulée si le remplacement est refusé ensuite.
@@ -480,6 +539,67 @@ export class MatchesService {
 
   // ---------------------------------------------------------------------------------------------
 
+  private async setPhaseResult(
+    tx: Tx,
+    t: Drawn,
+    actorId: string,
+    code: string,
+    input: ResultInput,
+  ) {
+    if (!('qualified' in input)) {
+      throw new BadRequestException('Désignez les qualifiés de ce match');
+    }
+    const rows = await phaseRows(tx, t.id);
+    const ghosts = await this.ghosts(tx, t.id);
+    const result = { qualified: input.qualified, forfeits: input.forfeits ?? [] };
+    const next = assertNewResult(
+      t.structure as PhaseDraw,
+      toPhaseResults(rows),
+      code,
+      result,
+      ghosts,
+    );
+    const version = nextVersion(input.version, rows.find((r) => r.code === code)?.version);
+    const data = { qualifiedIds: result.qualified, forfeitIds: result.forfeits, version };
+    await tx.phaseMatchResult.upsert({
+      where: { tournamentId_code: { tournamentId: t.id, code } },
+      create: { tournamentId: t.id, code, ...data },
+      update: data,
+    });
+    await this.events.record(tx, t.id, actorId, 'RESULT_SET', { code, ...result, version });
+    await this.syncPhaseStatus(tx, t, next, ghosts);
+  }
+
+  private async deletePhaseResult(tx: Tx, t: Drawn, actorId: string, code: string) {
+    const stored = toPhaseResults(await phaseRows(tx, t.id));
+    if (!(code in stored)) throw new NotFoundException('Aucun score à annuler');
+    const ghosts = await this.ghosts(tx, t.id);
+    const rest = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== code));
+    assertUntouched(t.structure as PhaseDraw, stored, rest, isGhostIn(ghosts));
+    await tx.phaseMatchResult.delete({
+      where: { tournamentId_code: { tournamentId: t.id, code } },
+    });
+    await this.events.record(tx, t.id, actorId, 'RESULT_DELETED', { code });
+    await this.syncPhaseStatus(tx, t, rest, ghosts);
+  }
+
+  private async syncPhaseStatus(
+    tx: Tx,
+    t: Drawn,
+    stored: PhaseResults,
+    ghosts: ReadonlySet<string>,
+  ) {
+    const champion = phaseChampion(t.structure as PhaseDraw, stored, ghosts);
+    await this.setFinished(tx, t.id, champion !== null);
+  }
+
+  private async setFinished(tx: Tx, tournamentId: string, finished: boolean) {
+    await tx.tournament.update({
+      where: { id: tournamentId },
+      data: { status: finished ? TournamentStatus.FINISHED : TournamentStatus.STARTED },
+    });
+  }
+
   private async drawnTournament(tx: Tx, tournamentId: string): Promise<Drawn> {
     const t = await tx.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
@@ -504,6 +624,9 @@ export class MatchesService {
   }
 
   private matchCodes(t: Drawn): Set<string> {
+    if (t.format === TournamentFormat.CUSTOM) {
+      return new Set((t.structure as PhaseDraw).phases.flat().map((m) => m.id));
+    }
     return new Set(this.playersByMatch(t).keys());
   }
 
@@ -577,10 +700,7 @@ export class MatchesService {
       t.format === TournamentFormat.ELIMINATION
         ? resolveBracket(t.structure as Bracket, results).champion !== null
         : computeStandings(t.structure as League, results, { allowDraws: t.allowDraws }).complete;
-    await tx.tournament.update({
-      where: { id: t.id },
-      data: { status: finished ? TournamentStatus.FINISHED : TournamentStatus.STARTED },
-    });
+    await this.setFinished(tx, t.id, finished);
   }
 
   private leagueView(t: Drawn, results: Record<string, Score>) {

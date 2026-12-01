@@ -373,6 +373,21 @@ export const CATALOG: readonly Entry[] = [
   ],
   // Élimination personnalisée (D36).
   [
+    'Les qualifiés ne se désignent qu’en élimination personnalisée',
+    'Qualifiers are only picked in a custom knockout',
+    'Los clasificados solo se eligen en una eliminación personalizada',
+  ],
+  [
+    'Désignez les qualifiés de ce match',
+    'Pick who qualifies from this match',
+    'Elige quién se clasifica en este partido',
+  ],
+  [
+    'Un match suivant a déjà un résultat : corrigez-le d’abord',
+    'A later match already has a result: correct it first',
+    'Un partido posterior ya tiene resultado: corrígelo primero',
+  ],
+  [
     'Composez les phases avant le tirage',
     'Set up the phases before the draw',
     'Configura las fases antes del sorteo',
