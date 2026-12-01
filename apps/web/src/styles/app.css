@@ -1618,3 +1618,21 @@ textarea.input {
 .phase-total.is-short {
   color: var(--muted);
 }
+
+/* ----- Élimination classique : nombre qui ne tombe pas juste ----- */
+.classic-size {
+  display: grid;
+  gap: 8px;
+}
+.classic-size p {
+  margin: 0;
+}
+.classic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.classic-actions .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+}

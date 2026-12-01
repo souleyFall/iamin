@@ -7,6 +7,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { classicAlternatives } from '@iamin/engine';
 import {
   type Prisma,
   Presence,
@@ -86,6 +87,7 @@ export class TournamentsService {
     },
   ) {
     assertLeagueSize(input.format, input.capacity);
+    assertClassicCapacity(input.format, input.capacity);
     const allowDraws = input.format === 'LEAGUE' && input.allowDraws === true;
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.tournament.create({
@@ -196,6 +198,7 @@ export class TournamentsService {
           select: { format: true },
         });
         assertLeagueSize(format, input.capacity);
+        assertClassicCapacity(input.format ?? format, input.capacity);
         const accepted = await tx.registration.count({
           where: { tournamentId, status: RegistrationStatus.ACCEPTED },
         });
@@ -520,6 +523,17 @@ export function assertHolder(tournament: { holderId: string | null }, actorId: s
 
 /** Une ligue de N joueurs a N×(N-1)/2 matchs : on borne pour garder un calendrier lisible. */
 export const MAX_LEAGUE_PLAYERS = 32;
+
+/** Élimination classique : le nombre de places se divise par deux jusqu'à la finale. */
+function assertClassicCapacity(format: TournamentFormat, capacity: number): void {
+  if (format !== 'ELIMINATION') return;
+  const other = classicAlternatives(capacity);
+  if (other) {
+    throw new BadRequestException(
+      `En élimination classique, le nombre de places doit être 2, 4, 8, 16… et non ${capacity}. Choisissez ${other.lower} ou ${other.upper}, ou l’élimination personnalisée.`,
+    );
+  }
+}
 
 function assertLeagueSize(format: TournamentFormat, capacity: number): void {
   if (format === 'LEAGUE' && capacity > MAX_LEAGUE_PLAYERS) {

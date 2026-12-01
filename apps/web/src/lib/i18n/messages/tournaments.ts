@@ -37,9 +37,36 @@ export const tournaments = defineMessages({
     'Todos juegan contra todos: 32 jugadores como máximo.',
   ],
   'new.eliminationHint': [
-    'Le perdant est éliminé. Les byes vont à des joueurs tirés au sort.',
-    'The loser is out. Byes go to randomly drawn players.',
-    'El perdedor queda eliminado. Los pases directos van a jugadores sorteados.',
+    'Le perdant est éliminé. Il faut 2, 4, 8, 16… joueurs, pour diviser par deux jusqu’à la finale.',
+    'The loser is out. You need 2, 4, 8, 16… players, to halve down to the final.',
+    'El perdedor queda eliminado. Hacen falta 2, 4, 8, 16… jugadores, para dividir entre dos hasta la final.',
+  ],
+  'classic.why': [
+    'En classique, le nombre de joueurs doit être 2, 4, 8, 16… : {n} ne se divise pas par deux jusqu’à la finale.',
+    'A classic knockout needs 2, 4, 8, 16… players: {n} cannot be halved down to the final.',
+    'En la clásica hacen falta 2, 4, 8, 16… jugadores: {n} no se divide entre dos hasta la final.',
+  ],
+  'classic.setPlaces': ['Mettre {n} places', 'Set {n} places', 'Poner {n} plazas'],
+  'classic.toCustom': ['Passer en personnalisée', 'Switch to custom', 'Pasar a personalizada'],
+  'classic.addBots_one': [
+    'Ajouter {count} joueur fictif',
+    'Add {count} bot',
+    'Añadir {count} jugador ficticio',
+  ],
+  'classic.addBots_other': [
+    'Ajouter {count} joueurs fictifs',
+    'Add {count} bots',
+    'Añadir {count} jugadores ficticios',
+  ],
+  'classic.removeAbsent_one': [
+    'Pour jouer à {lower}, marque {count} joueur absent au pointage.',
+    'To play with {lower}, mark {count} player absent at check-in.',
+    'Para jugar con {lower}, marca {count} jugador ausente en el registro.',
+  ],
+  'classic.removeAbsent_other': [
+    'Pour jouer à {lower}, marque {count} joueurs absents au pointage.',
+    'To play with {lower}, mark {count} players absent at check-in.',
+    'Para jugar con {lower}, marca {count} jugadores ausentes en el registro.',
   ],
   'new.customHint': [
     'Matchs à 2 ou à 3, avec 1 ou 2 qualifiés : tu composes les phases au moment du tirage.',
@@ -239,16 +266,6 @@ export const tournaments = defineMessages({
     '{count} jugadores presentes.',
   ],
   'draw.bracketSize': ['Tableau de {size}', 'Bracket of {size}', 'Cuadro de {size}'],
-  'draw.withByes_one': [
-    ' : {count} bye. Les byes vont à des joueurs tirés au sort, jamais deux dans le même match.',
-    ': {count} bye. Byes go to randomly drawn players, never two in the same match.',
-    ': {count} pase directo. Los pases van a jugadores sorteados, nunca dos en el mismo partido.',
-  ],
-  'draw.withByes_other': [
-    ' : {count} byes. Les byes vont à des joueurs tirés au sort, jamais deux dans le même match.',
-    ': {count} byes. Byes go to randomly drawn players, never two in the same match.',
-    ': {count} pases directos. Los pases van a jugadores sorteados, nunca dos en el mismo partido.',
-  ],
   'draw.noBye': [', aucun bye.', ', no byes.', ', sin pases directos.'],
   'draw.matches': ['Matchs', 'Matches', 'Partidos'],
   'draw.singleLeg': ['Aller simple', 'Single round', 'Solo ida'],

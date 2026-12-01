@@ -371,6 +371,16 @@ export const CATALOG: readonly Entry[] = [
     '{id} does not have its two players yet: score refused.',
     '{id} aún no tiene sus dos jugadores: marcador rechazado.',
   ],
+  [
+    'En élimination classique, le nombre de places doit être 2, 4, 8, 16… et non {n}. Choisissez {lower} ou {upper}, ou l’élimination personnalisée.',
+    'In a classic knockout, the number of places must be 2, 4, 8, 16… not {n}. Choose {lower} or {upper}, or the custom knockout.',
+    'En una eliminación clásica, el número de plazas debe ser 2, 4, 8, 16… y no {n}. Elige {lower} o {upper}, o la eliminación personalizada.',
+  ],
+  [
+    'En élimination classique, il faut 2, 4, 8, 16… joueurs au tirage, et non {n}. Passez à {lower} ou à {upper} joueurs, ou en élimination personnalisée.',
+    'A classic knockout needs 2, 4, 8, 16… players at the draw, not {n}. Go to {lower} or {upper} players, or switch to a custom knockout.',
+    'Una eliminación clásica necesita 2, 4, 8, 16… jugadores en el sorteo, no {n}. Pasa a {lower} o {upper} jugadores, o a una eliminación personalizada.',
+  ],
   // Élimination personnalisée (D36).
   [
     'Seule une élimination personnalisée a des phases à modifier',

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildBracket, EngineError, resolveBracket, seedOrder } from './bracket';
+import {
+  buildBracket,
+  classicAlternatives,
+  EngineError,
+  resolveBracket,
+  seedOrder,
+} from './bracket';
 import { createRandom, shuffle } from './prng';
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
@@ -154,5 +160,23 @@ describe('resolveBracket', () => {
     );
     if (!byeMatch) throw new Error('bye attendu');
     expect(() => resolveBracket(bracket, { [byeMatch.id]: { a: 1, b: 0 } })).toThrow(/bye/);
+  });
+});
+
+describe('nombre de joueurs d’une élimination classique', () => {
+  it('accepte 2, 4, 8… jusqu’à 256 : on divise par deux jusqu’à la finale', () => {
+    for (const n of [2, 4, 8, 16, 32, 64, 128, 256])
+      expect(classicAlternatives(n), `${n}`).toBeNull();
+  });
+
+  it.each([
+    [3, 2, 4],
+    [6, 4, 8],
+    [7, 4, 8],
+    [9, 8, 16],
+    [12, 8, 16],
+    [255, 128, 256],
+  ])('propose, pour %i, le nombre juste en dessous et juste au-dessus', (n, lower, upper) => {
+    expect(classicAlternatives(n)).toEqual({ lower, upper });
   });
 });

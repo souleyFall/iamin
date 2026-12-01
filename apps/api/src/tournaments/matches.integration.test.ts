@@ -3,7 +3,7 @@
  * Vraie API, vraie base `…_test`. Comme pour les tournois, l'ACCÈS CROISÉ (R1) est testé en détail.
  */
 import { buildBracket, buildLeague } from '@iamin/engine';
-import { GroupRole, Role } from '@prisma/client';
+import { GroupRole, type Prisma, Role } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   Client,
@@ -170,12 +170,13 @@ describe.skipIf(!testDatabaseUrl)('tirage, scores et remplacements (base réelle
     it('ne tire que les joueurs acceptés ET présents, avec une graine vérifiable', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
-      // 5 acceptés : 3 présents (les 3 premiers), 1 absent, 1 inconnu.
+      // 6 acceptés : 4 présents (les 4 premiers), 1 absent, 1 inconnu.
       const r = await ready(alice, a.id, {
-        names: ['P1', 'P2', 'P3', 'P4', 'P5'],
-        present: 3,
+        names: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'],
+        capacity: 8,
+        present: 4,
       });
-      await alice.request('PATCH', `${r.base}/registrations/${r.players[3]!.id}`, {
+      await alice.request('PATCH', `${r.base}/registrations/${r.players[4]!.id}`, {
         presence: 'ABSENT',
       });
 
@@ -184,9 +185,9 @@ describe.skipIf(!testDatabaseUrl)('tirage, scores et remplacements (base réelle
       const v = reply.body as View;
       expect(v.status).toBe('STARTED');
       expect(v.seed).toMatch(/^[0-9a-f]{32}$/);
-      const presentIds = r.players.slice(0, 3).map((p) => p.id);
+      const presentIds = r.players.slice(0, 4).map((p) => p.id);
       expect(v.initialPlayers).toEqual([...presentIds].sort());
-      expect(v.bracket).toMatchObject({ size: 4, byes: 1 });
+      expect(v.bracket).toMatchObject({ size: 4, byes: 0 });
 
       // Vérifiable : n'importe qui refait le tirage avec la graine et la liste publiées.
       const again = buildBracket(v.initialPlayers, v.seed);
@@ -316,8 +317,18 @@ describe.skipIf(!testDatabaseUrl)('tirage, scores et remplacements (base réelle
     it('refuse les scores invalides, les matchs inconnus et les byes', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
-      const r = await ready(alice, a.id, { names: ['P1', 'P2', 'P3'] }); // 1 bye
-      const v = (await draw(alice, r.base)).body as View;
+      const r = await ready(alice, a.id, { names: ['P1', 'P2', 'P3', 'P4'] });
+      expect((await draw(alice, r.base)).status).toBe(201);
+      // Un tirage d’avant la règle « 2, 4, 8, 16… » a des byes : il se lit et se joue toujours.
+      await t.prisma.tournament.updateMany({
+        data: {
+          structure: buildBracket(
+            r.players.slice(0, 3).map((p) => p.id),
+            'graine',
+          ) as unknown as Prisma.InputJsonValue,
+        },
+      });
+      const v = (await alice.request('GET', `${r.base}/draw`)).body as View;
       const real = v.bracket!.rounds[0]!.find((m) => m.status === 'ready')!;
       const bye = v.bracket!.rounds[0]!.find((m) => m.status === 'bye')!;
 

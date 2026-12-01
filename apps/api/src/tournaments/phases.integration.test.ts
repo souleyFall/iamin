@@ -231,7 +231,8 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
 
   describe('format', () => {
     it('passe de classique à personnalisée tant que le tirage n’est pas fait', async () => {
-      const r = await ready({ format: 'ELIMINATION' });
+      const r = await ready();
+      expect((await r.admin.request('PATCH', r.base, { format: 'ELIMINATION' })).status).toBe(200);
       expect((await r.admin.request('PATCH', r.base, { format: 'CUSTOM' })).status).toBe(200);
       expect((await r.detail()).format).toBe('CUSTOM');
       expect((await r.admin.request('PATCH', r.base, { format: 'LEAGUE' })).status).toBe(400);
