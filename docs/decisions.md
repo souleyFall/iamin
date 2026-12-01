@@ -232,6 +232,18 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D36. Élimination directe personnalisée : des matchs à 2 ou à 3
+
+- **Demande** : certains tournois ont des matchs à trois, avec un ou deux qualifiés, à n’importe quel tour, finale comprise. Conception : [élimination personnalisée](superpowers/specs/2026-12-01-elimination-personnalisee-design.md).
+- **Deux déroulements** : « Classique » (inchangé) ou « Personnalisée », choisi à la création et modifiable jusqu’au tirage. En base, un format à part (`CUSTOM`) et une table de résultats à part (`PhaseMatchResult` : qualifiés, forfaits, version). Le tableau classique et `MatchResult` n’ont pas bougé.
+- **Composition au tirage** : par phase, combien de matchs « à 2, 1 qualifié », « à 3, 1 qualifié » et « à 3, 2 qualifiés ». Chaque phase place tous ses joueurs (aucun bye), la dernière est un seul match à un vainqueur. L’écran la prérègle (matchs à 2, un à 3 si le nombre est impair) ; le serveur la revalide.
+- **Équité** : l’admin choisit la forme, jamais les adversaires. La phase 1 est tirée au hasard avec la graine publiée ; les chemins suivants sont fixés au tirage et séparent les deux qualifiés d’un même match chaque fois que la forme le permet (matchs à 2 qualifiés placés d’abord, dans le match le plus libre).
+- **Résultats** : on coche les qualifiés, sans score. Un forfait qui laisse juste assez de monde décide le match. Une correction ou une annulation qui changerait qui joue un match déjà saisi est refusée (409) ; un changement de rang sans effet sur les affiches est accepté.
+- **Modifier les phases à venir** : la phase N (2 ou plus) et les suivantes se modifient tant qu’**aucun résultat n’est saisi dans la phase N − 1 ni après**. La règle d’abord envisagée (« tant que la phase N n’a pas commencé ») aurait permis de choisir les adversaires une fois les qualifiés connus. La phase 1 est figée. **Limites** : la règle ne connaît que les résultats **enregistrés**. Un admin qui sait qui a gagné peut encore modifier la phase suivante avant de saisir les résultats, ou après les avoir annulés ; une victoire d’office révèle aussi une partie des qualifiés. L’application ne peut pas l’empêcher entièrement : chaque saisie, annulation et modification reste au journal, et les joueurs voient le parcours changer en direct.
+- **Joueurs fictifs (D35)** : répartis un par match avant d’en mettre un deuxième ; s’il y a autant ou moins de réels que de places qualificatives, le match est gagné d’office. Un fictif ne passe jamais devant un réel : le champion est toujours un joueur réel. Un retardataire ne prend sa place que si aucun match saisi n’en dépend.
+- **Piège évité** : plusieurs branchements écrivaient « sinon, c’est une ligue ». L’interface demande désormais chaque format explicitement (`isBracketView`, `isLeagueView`, `isPhasesView`).
+- **Limites** : pas de match à 4 ou plus, pas de classement 2ᵉ et 3ᵉ, pas de score dans un match à 3. Les matchs d’une phase sont rangés par sorte (à 2, puis à 3) : leur ordre ne se choisit pas.
+
 ## D35. Joueurs fictifs, et le retardataire qui prend leur place
 
 - **Demande** : quand il manque du monde (pas assez d’inscrits, liste d’attente vide, trop d’absents), pouvoir compléter avec des joueurs fictifs ; tout joueur réel qui tombe sur l’un d’eux **gagne d’office**. Un joueur arrivé après le début peut prendre la place d’un fictif : les inscriptions restent fermées, c’est un admin qui l’ajoute.

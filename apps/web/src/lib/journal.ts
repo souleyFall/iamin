@@ -17,6 +17,7 @@ export const CATEGORY: Record<string, EventCategory> = {
   PRESENCE_SET: 'checkin',
   DRAW_DONE: 'draw',
   PLAYER_REPLACED: 'draw',
+  PHASES_CHANGED: 'draw',
   RESULT_SET: 'match',
   RESULT_DELETED: 'match',
   RELAY_TAKEN: 'relay',
@@ -129,7 +130,13 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       const side = p.forfeitBy === 'A' ? m.a : p.forfeitBy === 'B' ? m.b : null;
       const aName = m.a ? player(m.a) : '?';
       const bName = m.b ? player(m.b) : '?';
-      if (p.forfeitBy === 'A' || p.forfeitBy === 'B') {
+      if (Array.isArray(p.qualified)) {
+        const who = (ids: unknown[]) => ids.map(player).join(', ');
+        detail = t('journal.d.qualified', { match: m.label, names: who(p.qualified) });
+        if (Array.isArray(p.forfeits) && p.forfeits.length > 0) {
+          detail += ` · ${t('journal.d.forfeits', { names: who(p.forfeits) })}`;
+        }
+      } else if (p.forfeitBy === 'A' || p.forfeitBy === 'B') {
         detail = t('journal.d.forfeit', {
           match: m.label,
           name: side ? player(side) : p.forfeitBy === 'A' ? aName : bName,
@@ -154,6 +161,9 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       }
       break;
     }
+    case 'PHASES_CHANGED':
+      detail = t('journal.d.phases', { n: count(p.from) ?? 0 });
+      break;
     case 'RESULT_DELETED':
       detail = t('journal.d.deleted', { match: matchOf(p.code).label });
       break;
@@ -167,7 +177,7 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       detail = t('journal.d.relay', { from: account(p.fromUserId), to: e.actor?.username ?? '?' });
       break;
     case 'TOURNAMENT_CREATED': {
-      const format = (['ELIMINATION', 'LEAGUE'] as const).find((f) => f === p.format);
+      const format = (['ELIMINATION', 'LEAGUE', 'CUSTOM'] as const).find((f) => f === p.format);
       const label = format ? t(FORMAT_KEY[format]) : '';
       detail = t('journal.d.created', { format: label, n: count(p.capacity) ?? 0 });
       if (p.allowDraws === true) detail += ` · ${t('journal.d.drawsAllowed')}`;
@@ -183,6 +193,7 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
         'startsAt',
         'capacity',
         'language',
+        'format',
         'forfeitScore',
         'allowDraws',
         'status',
@@ -207,7 +218,9 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
     title:
       e.type === 'RESULT_SET' && p.winner !== undefined
         ? t('journal.winnerPicked')
-        : eventLabel(e.type, t),
+        : e.type === 'RESULT_SET' && p.qualified !== undefined
+          ? t('journal.qualifiersPicked')
+          : eventLabel(e.type, t),
     detail,
     actor: name
       ? { name, removed: false }

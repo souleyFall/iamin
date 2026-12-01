@@ -2,6 +2,7 @@
 
 ## 2026-11-19
 
+- PR n°39 à 41 : élimination directe personnalisée (voir [décision D36](decisions.md)), en trois PR : moteur, base et API, écrans. Un moteur à part (`phases.ts`), l’élimination classique restant telle quelle. Leçons : (1) la première méthode de répartition des qualifiés pouvait réunir deux personnes sorties d’un même match alors qu’on pouvait les séparer : corrigée avant le code, en relisant le plan ; (2) le garde-fou des traductions a refusé les nouveaux messages du moteur, dont un qui glissait un mot français dans les autres langues ; (3) l’essai réel a d’abord montré un écran planté, à cause d’une copie du moteur gardée en cache par le serveur de développement (relance avec `--force` après avoir ajouté une fonction au moteur) ; (4) il a ensuite montré une explication fausse à la création et une modification des phases sans confirmation : deux défauts qu’aucun test ne cherchait.
 - Cadrage : problème (les admins Plato organisent les tournois à la main, avec des sites externes et des captures d'écran), périmètre de la v0.1.0, choix de pile, relais, absents et liste d'attente (voir [décisions](decisions.md) D1 à D12).
 - Maquettes : direction visuelle « pendule », thèmes sombre et clair.
 - PR n°1 (fusionnée) : fondations du dépôt, reprises d'airpost (qualité, CI, hook, documents). Le contrôle gitleaks a d'abord échoué faute de la permission `pull-requests: read` ; corrigé sur ce seul job.

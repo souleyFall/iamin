@@ -3,15 +3,17 @@ import {
   formatBracketRound,
   formatLeagueResults,
   formatLeagueRound,
+  formatPhaseResults,
+  formatPhaseRound,
   formatRegistrations,
   formatStandings,
   type League,
   type Names,
   type ResolvedBracket,
 } from '@iamin/engine';
-import { isBracketView, type DrawView, type Tournament } from '../api/types';
+import { isBracketView, isPhasesView, type DrawView, type Tournament } from '../api/types';
 import type { I18n } from './i18n';
-import { roundName } from './labels';
+import { phaseName, roundName } from './labels';
 
 export interface ChatChoice {
   key: string;
@@ -54,6 +56,24 @@ export function chatChoices(
     },
   ];
   if (!draw) return choices;
+
+  if (isPhasesView(draw)) {
+    const resolved = { phases: draw.phases, champion: draw.champion, walkovers: draw.walkovers };
+    for (let phase = 1; phase <= draw.phases.length; phase += 1) {
+      const name = phaseName(phase, draw.phases.length, t);
+      choices.push({
+        key: `vs-${phase}`,
+        label: t('chat.vs', { name }),
+        text: formatPhaseRound(resolved, phase, names, tournament.name, tournament.language),
+      });
+      choices.push({
+        key: `results-${phase}`,
+        label: t('chat.results', { name }),
+        text: formatPhaseResults(resolved, phase, names, tournament.name, tournament.language),
+      });
+    }
+    return choices;
+  }
 
   if (isBracketView(draw)) {
     const resolved: ResolvedBracket = { rounds: draw.bracket.rounds, champion: draw.champion };

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isBracketView, type DrawView } from '../api/types';
+import { isBracketView, isLeagueView, isPhasesView, type DrawView } from '../api/types';
 import { ErrorNote } from '../components/ErrorNote';
+import { QualifierSheet } from '../components/QualifierSheet';
 import { defaultRound, MatchContent, RoundTabs, roundsOf, type Line } from '../components/Rounds';
 import { ScoreSheet } from '../components/ScoreSheet';
 import { StandingsTable } from '../components/StandingsTable';
@@ -244,8 +245,9 @@ function Board({ draw }: { draw: DrawView }) {
   }
   const version = (code: string) => draw.versions[code] ?? 0;
   const bracket = isBracketView(draw);
+  const champion = isBracketView(draw) || isPhasesView(draw) ? draw.champion : null;
   const finished = tournament.status === 'FINISHED';
-  const leader = !bracket ? draw.standings.rows[0]?.playerId : undefined;
+  const leader = isLeagueView(draw) ? draw.standings.rows[0]?.playerId : undefined;
   const sheetTitle = editing
     ? t('play.sheetTitle', {
         n: round.lines.findIndex((l) => l.code === editing.code) + 1,
@@ -271,9 +273,7 @@ function Board({ draw }: { draw: DrawView }) {
           {finished && (
             <div className="card notice notice-ok finish-card">
               <strong>{t('play.finished')}</strong>
-              {bracket && draw.champion && (
-                <p>{t('play.champion', { name: nameOf(draw.champion) })}</p>
-              )}
+              {champion && <p>{t('play.champion', { name: nameOf(champion) })}</p>}
               {leader && <p>{t('play.leagueFirst', { name: nameOf(leader) })}</p>}
               <p className="muted">{t('play.finishedHint')}</p>
               <Link className="btn btn-primary" to="../copier">
@@ -299,9 +299,14 @@ function Board({ draw }: { draw: DrawView }) {
                       <button
                         type="button"
                         className="match"
-                        aria-label={t(bracket ? 'match.enterWinner' : 'match.enterScore', {
-                          n: i + 1,
-                        })}
+                        aria-label={t(
+                          l.phase
+                            ? 'match.enterResult'
+                            : bracket
+                              ? 'match.enterWinner'
+                              : 'match.enterScore',
+                          { n: i + 1 },
+                        )}
                         onClick={() => {
                           setNotice(null);
                           setEditing(l);
@@ -319,7 +324,7 @@ function Board({ draw }: { draw: DrawView }) {
           </div>
           {round.rest && <p className="muted">{t('play.rest', { name: nameOf(round.rest) })}</p>}
         </div>
-        {!isBracketView(draw) && (
+        {isLeagueView(draw) && (
           <div className="desk-a">
             <StandingsTable standings={draw.standings} nameOf={nameOf} />
           </div>
@@ -329,7 +334,32 @@ function Board({ draw }: { draw: DrawView }) {
         {isHolder && tournament.status === 'STARTED' && <Replacement />}
       </div>
 
-      {editing &&
+      {editing?.phase ? (
+        <QualifierSheet
+          key={editing.code}
+          title={sheetTitle}
+          match={editing.phase}
+          nameOf={nameOf}
+          ghosts={draw.fictitious}
+          pending={act.isPending}
+          error={act.error}
+          onClose={() => {
+            act.reset();
+            setEditing(null);
+          }}
+          onSave={(result) => save(editing, { ...result, version: version(editing.code) })}
+          onDelete={
+            editing.state === 'done'
+              ? () =>
+                  act.mutate(
+                    { method: 'DELETE', path: `/matches/${editing.code}/result` },
+                    { onSuccess: () => setEditing(null) },
+                  )
+              : null
+          }
+        />
+      ) : (
+        editing &&
         (bracket ? (
           <WinnerSheet
             title={sheetTitle}
@@ -380,7 +410,8 @@ function Board({ draw }: { draw: DrawView }) {
                 : null
             }
           />
-        ))}
+        ))
+      )}
     </div>
   );
 }

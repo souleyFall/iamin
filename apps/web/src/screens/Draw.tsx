@@ -1,10 +1,13 @@
+import { assertComposition, type Composition, defaultComposition } from '@iamin/engine';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isBracketView } from '../api/types';
+import { isBracketView, isPhasesView, type PhasesView } from '../api/types';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
+import { PhaseComposer } from '../components/PhaseComposer';
 import { namesOf } from '../lib/chat';
 import { useI18n } from '../lib/i18n';
+import { phaseName } from '../lib/labels';
 import { useTournamentCtx } from './tournament-context';
 
 /** Plus petite puissance de deux au moins égale à n (taille du tableau d'élimination). */
@@ -14,12 +17,107 @@ export const bracketSize = (n: number): number => {
   return size;
 };
 
+/** Le parcours mène-t-il ces joueurs à un seul vainqueur ? */
+function leadsToWinner(composition: Composition, players: number): boolean {
+  try {
+    assertComposition(composition, players);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Modifier les phases à venir : possible tant que personne ne sait qui y jouera. On repart du
+ * parcours actuel à partir de la phase choisie.
+ */
+function ChangePhases({ draw, first }: { draw: PhasesView; first: number }) {
+  const { act } = useTournamentCtx();
+  const { t } = useI18n();
+  const shapeFrom = (from: number): Composition =>
+    draw.phases
+      .slice(from - 1)
+      .map((matches) =>
+        matches.map((m) => ({ size: m.slots.length as 2 | 3, qualifiers: m.qualifiers })),
+      );
+  const [picked, setPicked] = useState(first);
+  const [saved, setSaved] = useState(false);
+  const [edited, setEdited] = useState<{ from: number; value: Composition } | null>(null);
+  // La première phase modifiable avance quand des résultats arrivent.
+  const from = Math.max(picked, first);
+  const value = edited?.from === from ? edited.value : shapeFrom(from);
+  const entrants = (draw.phases[from - 2] ?? []).reduce((n, m) => n + m.qualifiers, 0);
+  const choices = draw.phases.map((_, i) => i + 1).filter((n) => n >= first);
+
+  return (
+    <details className="panel fold">
+      <summary className="section-title">{t('phases.change.title')}</summary>
+      <p className="hint">{t('phases.change.hint')}</p>
+      {choices.length > 1 && (
+        <div className="field">
+          <label htmlFor="phases-from" style={{ fontSize: 16 }}>
+            {t('phases.change.from')}
+          </label>
+          <select
+            id="phases-from"
+            className="input"
+            style={{ height: 44, fontSize: 16 }}
+            value={from}
+            onChange={(e) => setPicked(Number(e.target.value))}
+          >
+            {choices.map((n) => (
+              <option key={n} value={n}>
+                {phaseName(n, draw.phases.length, t)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <PhaseComposer
+        players={entrants}
+        firstPhase={from}
+        value={value}
+        onChange={(next) => {
+          setSaved(false);
+          setEdited({ from, value: next });
+        }}
+      />
+      <button
+        type="button"
+        className="btn btn-accent"
+        disabled={act.isPending || !leadsToWinner(value, entrants)}
+        onClick={() =>
+          act.mutate(
+            { method: 'PUT', path: '/phases', body: { from, composition: value } },
+            {
+              onSuccess: () => {
+                setEdited(null);
+                setSaved(true);
+              },
+            },
+          )
+        }
+      >
+        {t('phases.change.save')}
+      </button>
+      {saved && (
+        <p className="notice notice-ok" role="status">
+          {t('phases.change.saved')}
+        </p>
+      )}
+      <ErrorNote error={act.error} />
+    </details>
+  );
+}
+
 export function Draw() {
   const { tournament, draw, isHolder, act } = useTournamentCtx();
   const { t, tn } = useI18n();
   const navigate = useNavigate();
   const [legs, setLegs] = useState<1 | 2>(1);
   const [wanted, setWanted] = useState(0);
+  // La composition retouchée, avec le nombre de joueurs pour lequel elle a été faite.
+  const [shape, setShape] = useState<{ players: number; value: Composition } | null>(null);
   const present = tournament.registrations.filter(
     (r) => r.status === 'ACCEPTED' && r.presence === 'PRESENT',
   ).length;
@@ -33,6 +131,9 @@ export function Draw() {
         <Link className="key key-wide" to="../jeu">
           {t('draw.seeMatches')}
         </Link>
+        {draw && isPhasesView(draw) && isHolder && draw.recomposableFrom != null && (
+          <ChangePhases draw={draw} first={draw.recomposableFrom} />
+        )}
         {draw && isBracketView(draw) && draw.bracket.byes > 0 && (
           <p>
             {t('draw.bracketLine', {
@@ -74,14 +175,46 @@ export function Draw() {
   const waiting = tournament.registrations.filter((r) => r.status === 'WAITLIST').length;
   const size = bracketSize(Math.max(present + bots, 2));
   const byes = size - present - bots;
-  const ready = tournament.status === 'CHECK_IN' && present >= 2 && isHolder;
+  const isCustom = tournament.format === 'CUSTOM';
+  const players = present + bots;
+  const composing = isCustom && tournament.status === 'CHECK_IN' && present >= 2;
+  const reset = shape !== null && shape.players !== players;
+  const composition = shape && !reset ? shape.value : defaultComposition(Math.max(players, 2));
+  const ready =
+    tournament.status === 'CHECK_IN' &&
+    present >= 2 &&
+    isHolder &&
+    (!isCustom || leadsToWinner(composition, players));
 
   return (
     <div className="page" style={{ paddingTop: 12 }}>
       <h2 className="section-title">{t('draw.title')}</h2>
       <div className="panel">
         <p>{tn('draw.presentCount', present)}</p>
-        {!isLeague && present >= 2 && (
+        {!isLeague && (
+          <div className="field">
+            <span className="section-title" style={{ fontSize: 18 }}>
+              {t('format.kind')}
+            </span>
+            <div className="segmented">
+              {(['ELIMINATION', 'CUSTOM'] as const).map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  aria-pressed={tournament.format === format}
+                  disabled={!isHolder || act.isPending}
+                  onClick={() => {
+                    if (tournament.format === format) return;
+                    act.mutate({ method: 'PATCH', path: '', body: { format } });
+                  }}
+                >
+                  {t(format === 'CUSTOM' ? 'format.kind.custom' : 'format.kind.classic')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!isLeague && !isCustom && present >= 2 && (
           <p className="muted">
             {t('draw.bracketSize', { size })}
             {byes > 0 ? tn('draw.withByes', byes) : t('draw.noBye')}
@@ -137,6 +270,21 @@ export function Draw() {
             )}
           </div>
         )}
+        {composing && (
+          <div className="field">
+            <span className="section-title" style={{ fontSize: 18 }}>
+              {t('phases.title')}
+            </span>
+            <p className="hint">{t('phases.hint')}</p>
+            {reset && <p className="notice">{t('phases.reset')}</p>}
+            <PhaseComposer
+              players={players}
+              value={composition}
+              disabled={!isHolder}
+              onChange={(value) => setShape({ players, value })}
+            />
+          </div>
+        )}
         {tournament.status === 'REGISTRATION' && (
           <p className="notice notice-bad">{t('draw.openCheckInFirst')}</p>
         )}
@@ -154,7 +302,11 @@ export function Draw() {
               {
                 method: 'POST',
                 path: '/draw',
-                body: { ...(isLeague ? { legs } : {}), ...(bots > 0 ? { fictitious: bots } : {}) },
+                body: {
+                  ...(isLeague ? { legs } : {}),
+                  ...(isCustom ? { composition } : {}),
+                  ...(bots > 0 ? { fictitious: bots } : {}),
+                },
               },
               // Étape suivante sans clic : les matchs du premier tour.
               { onSuccess: () => void navigate('../jeu') },

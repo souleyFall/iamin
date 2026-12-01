@@ -1,8 +1,14 @@
-import { isBracketView, type DrawView, type Score } from '../api/types';
+import {
+  isBracketView,
+  isPhasesView,
+  type DrawView,
+  type ResolvedPhaseMatch,
+  type Score,
+} from '../api/types';
 import { Icon } from './Icon';
 import { useI18n, type I18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
-import { roundName } from '../lib/labels';
+import { phaseName, roundName } from '../lib/labels';
 
 export interface Line {
   code: string;
@@ -19,6 +25,8 @@ export interface Line {
   forfeit: boolean;
   /** Gagné d'office contre un joueur fictif : rien à saisir. */
   walkover: boolean;
+  /** Élimination personnalisée : le match à 2 ou 3. Les places a et b restent alors vides. */
+  phase?: ResolvedPhaseMatch;
 }
 
 export interface Round {
@@ -29,6 +37,23 @@ export interface Round {
 
 /** Les matchs d'un tour (élimination) ou d'une journée (ligue), sous une forme commune. */
 export function roundsOf(draw: DrawView, t: I18n['t']): Round[] {
+  if (isPhasesView(draw)) {
+    const total = draw.phases.length;
+    return draw.phases.map((matches, i) => ({
+      label: phaseName(i + 1, total, t),
+      lines: matches.map((m) => ({
+        code: m.id,
+        a: null,
+        b: null,
+        score: null,
+        scored: false,
+        state: m.status === 'walkover' ? 'done' : m.status,
+        forfeit: m.forfeits.length > 0,
+        walkover: m.status === 'walkover',
+        phase: m,
+      })),
+    }));
+  }
   if (isBracketView(draw)) {
     const total = draw.bracket.rounds.length;
     return draw.bracket.rounds.map((matches, i) => ({
@@ -130,7 +155,7 @@ export function MatchContent({
   position: number;
   nameOf: (id: string | null) => string;
 }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const aWins = line.score !== null && line.score.a > line.score.b;
   const bWins = line.score !== null && line.score.b > line.score.a;
   const drawn = line.scored && line.score !== null && line.score.a === line.score.b;
@@ -141,14 +166,57 @@ export function MatchContent({
       : drawn
         ? { text: 'score.drawValid' as MessageKey, className: 'tag tag-ok' }
         : STATE_TAG[line.state];
+  const head = (
+    <span className="row-head">
+      <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>
+        {t('match.n', { n: position })}
+        {line.phase && line.phase.slots.length > 2 && (
+          <>
+            {' · '}
+            <span>{tn('match.qualifiers', line.phase.qualifiers)}</span>
+          </>
+        )}
+      </span>
+      <span className={tag.className}>{t(tag.text)}</span>
+    </span>
+  );
+  if (line.phase) {
+    const { slots, qualified, forfeits } = line.phase;
+    return (
+      <>
+        {head}
+        {slots.map((slot, i) => {
+          const id = slot.playerId;
+          const wins = id !== null && qualified.includes(id);
+          const loses = id !== null && qualified.length > 0 && !wins;
+          return (
+            <span className="match-line" key={id ?? i}>
+              <span className={`match-name ${wins ? 'winner' : loses ? 'loser' : ''}`}>
+                {id === null && slot.from
+                  ? t('match.qualifierOf', {
+                      rank: slot.from.rank,
+                      n: Number(slot.from.matchId.split('M')[1]),
+                    })
+                  : nameOf(id)}
+              </span>
+              {id !== null && forfeits.includes(id) && (
+                <span className="muted match-note">{t('match.state.forfeit')}</span>
+              )}
+              <span
+                className="match-score match-win"
+                aria-label={wins ? t('match.qualifiedMark') : undefined}
+              >
+                {wins ? <Icon name="check" size={20} stroke={2.5} /> : null}
+              </span>
+            </span>
+          );
+        })}
+      </>
+    );
+  }
   return (
     <>
-      <span className="row-head">
-        <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>
-          {t('match.n', { n: position })}
-        </span>
-        <span className={tag.className}>{t(tag.text)}</span>
-      </span>
+      {head}
       {(
         [
           ['a', line.a, aWins, bWins],
