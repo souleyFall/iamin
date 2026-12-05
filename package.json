@@ -17,7 +17,8 @@
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "check": "pnpm build:engine && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "prepare": "node scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs",
+    "security:preprod": "node security/gate.mjs preprod"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

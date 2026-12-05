@@ -1,0 +1,99 @@
+name: security-gate
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  security-gate:
+    name: security-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Installer les scanners (versions et empreintes figées)
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"; mkdir -p "$bin"; cd "$RUNNER_TEMP"
+          fetch() { curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
+          fetch https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz gitleaks.tgz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          fetch https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 osv-scanner fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+          fetch https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz trivy.tgz c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+          tar -xzf gitleaks.tgz -C "$bin" gitleaks
+          tar -xzf trivy.tgz -C "$bin" trivy
+          install -m 755 osv-scanner "$bin/osv-scanner"
+          pip install --disable-pip-version-check semgrep==1.188.0 schemathesis==4.35.0
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Récupérer les validateurs Cloudflare (commit figé)
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/cloudflare/security-audit-skill "$RUNNER_TEMP/cf"
+          git -C "$RUNNER_TEMP/cf" checkout --quiet c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
+          echo "SECURITY_AUDIT_SKILL_DIR=$RUNNER_TEMP/cf/skills/security-audit" >> "$GITHUB_ENV"
+
+      # Sans cible autorisée et à jour, aucun résultat n'est écrit : le gate bloque.
+      - name: DAST sur le staging
+        if: github.event_name != 'pull_request' && vars.DAST_AUTHORIZED == 'true' && vars.STAGING_URL != ''
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          STAGING_VERSION_URL: ${{ vars.STAGING_VERSION_URL }}
+          OPENAPI_URL: ${{ vars.OPENAPI_URL }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 "$STAGING_VERSION_URL" | grep -qF "$GITHUB_SHA" || { echo "Le staging n'exécute pas ce commit"; exit 1; }
+          out="$PWD/security/dast-input"; mkdir -p "$out"; chmod 777 "$out"
+          zap=ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+          rc=0
+          if [ -n "$OPENAPI_URL" ]; then
+            docker run --rm -v "$out:/zap/wrk:rw" "$zap" zap-api-scan.py -t "$OPENAPI_URL" -f openapi -J zap.json || rc=$?
+            schemathesis run "$OPENAPI_URL" --url "$STAGING_URL" --rate-limit 10/s --max-examples 25               --report junit --report-junit-path "$out/schemathesis.xml" || true  # le gate juge le rapport
+            api=true
+          else
+            docker run --rm -v "$out:/zap/wrk:rw" "$zap" zap-baseline.py -t "$STAGING_URL" -J zap.json || rc=$?
+            api=false
+          fi
+          [ "$rc" -le 2 ] || { echo "ZAP n'a pas terminé (code $rc)"; exit 1; }
+          jq -n --arg c "$GITHUB_SHA" --arg t "$STAGING_URL" --argjson api "$api" '{commit:$c,target:$t,authorized:true,openapi:$api}' > "$out/meta.json"
+
+      - name: Contrôle de PR
+        if: github.event_name == 'pull_request'
+        run: node security/gate.mjs pr
+      - name: Gate de pré-production
+        if: github.event_name != 'pull_request'
+        run: node security/gate.mjs preprod
+
+      - name: Rapport du gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-gate-report
+          path: |
+            security/out/gate-report.md
+            security/out/gate-report.json
+          if-no-files-found: warn
+
+# Le déploiement doit DÉPENDRE du gate. Exemple, dans le workflow de déploiement :
+#
+#   jobs:
+#     gate:
+#       uses: ./.github/workflows/security-gate.yml
+#     deploy:
+#       needs: gate
+#       environment: production
+#       runs-on: ubuntu-24.04
+#       steps: [ ... ]

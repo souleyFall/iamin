@@ -27,3 +27,5 @@ apps/api/src/generated/
 # Sauvegardes de la base (données personnelles)
 backups/
 dist-demo
+security/out/
+security/dast-input/
