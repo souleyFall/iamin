@@ -139,11 +139,12 @@ describe('activation obligatoire pour le propriétaire', () => {
     handlers['GET /auth/mfa'] = () => ({
       body: { enabled: false, required: true, recoveryCodesLeft: 0 },
     });
+    // Valeur manifestement factice, pour ne rien confondre avec un vrai secret.
+    const fake = 'A'.repeat(32);
     handlers['POST /auth/mfa/setup'] = () => ({
       body: {
-        secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
-        otpauthUrl:
-          'otpauth://totp/i-am-in:owner?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=i-am-in',
+        secret: fake,
+        otpauthUrl: `otpauth://totp/i-am-in:owner?secret=${fake}&issuer=i-am-in`,
       },
     });
     handlers['POST /auth/mfa/enable'] = () => ({
@@ -157,7 +158,7 @@ describe('activation obligatoire pour le propriétaire', () => {
     await u.click(start);
     // Le QR code est dessiné dans la page (SVG) : aucune image ni service externe.
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeTruthy();
-    expect(screen.getByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')).toBeTruthy();
+    expect(screen.getByText(Array(8).fill('AAAA').join(' '))).toBeTruthy();
     await u.type(screen.getByLabelText('Code à 6 chiffres'), '654321');
     await u.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeTruthy();

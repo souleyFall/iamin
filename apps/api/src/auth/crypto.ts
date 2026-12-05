@@ -37,7 +37,10 @@ export function encryptSecret(key: Buffer, plaintext: string): string {
 export function decryptSecret(key: Buffer, stored: string): string {
   const [version, iv, tag, data] = stored.split('.');
   if (version !== 'v1' || !iv || !tag || !data) throw new Error('Secret chiffré illisible');
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
+  // Étiquette de 128 bits exigée : sinon Node accepte une étiquette tronquée, plus facile à forger.
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'), {
+    authTagLength: 16,
+  });
   decipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([
     decipher.update(Buffer.from(data, 'base64url')),

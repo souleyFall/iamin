@@ -1,11 +1,15 @@
 version: 2
 
+# `cooldown` : une version n'est proposée qu'après 7 jours, le temps qu'un paquet piégé soit repéré.
+# Les mises à jour de sécurité ne sont pas retardées.
 updates:
   # Dépendances npm (pnpm) : un seul verrouillage à la racine couvre tout le workspace.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       minor-et-patch:
@@ -16,12 +20,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 
   # Les images PostgreSQL des deux fichiers Compose (développement et production).
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 
   # Les images de base du Dockerfile (Node, Caddy) : une mise à jour de sécurité de l'image
   # arrive ainsi dans une PR, comme celles des dépendances.
@@ -29,3 +37,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
