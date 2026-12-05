@@ -79,6 +79,7 @@ export function Me() {
               <>
                 <Row to="/super-admins" icon="userPlus" label={t('me.inviteSuperAdmin')} />
                 <Row to="/retours" icon="inbox" label={t('me.feedbackInbox')} />
+                <Row to="/tickets" icon="shield" label={t('tickets.title')} />
               </>
             )}
             <Row

@@ -34,6 +34,7 @@ const ADMIN_ONLY = /^\/($|(groupe|nouveau|tournois)(\/|$))/;
 const OWNER_TABS: Tab[] = [
   { to: '/super-admins', label: 'nav.superAdmins', icon: 'userPlus' },
   { to: '/retours', label: 'nav.feedback', icon: 'inbox' },
+  { to: '/tickets', label: 'tickets.title', icon: 'shield' },
 ];
 const ACCOUNT_TABS: Tab[] = [{ to: '/securite', label: 'nav.security', icon: 'shield' }];
 
