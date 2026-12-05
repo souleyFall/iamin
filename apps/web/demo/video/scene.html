@@ -97,9 +97,11 @@
   <body>
     <!-- data-from / data-to : secondes. data-in : retard d'entrée de l'élément dans sa scène. -->
     <div class="scene" data-from="0" data-to="4.5">
-      <h1 class="at" style="top: 220px" data-in="0.1">Un tournoi</h1>
-      <h1 class="at" style="top: 340px; color: #7fb0ff" data-in="0.4">sur Plato ?</h1>
-      <p class="at sub" style="top: 520px" data-in="1.4">
+      <h1 class="at" style="top: 220px" data-in="0.1" data-t="hook1">Un tournoi</h1>
+      <h1 class="at" style="top: 340px; color: #7fb0ff" data-in="0.4" data-t="hook2">
+        sur Plato ?
+      </h1>
+      <p class="at sub" style="top: 520px" data-in="1.4" data-t="questions">
         Qui est inscrit ? Qui joue contre qui ?<br />Qui a gagné ?
       </p>
       <svg width="600" height="380" viewBox="0 0 600 380">
@@ -111,52 +113,52 @@
 
     <div class="scene" data-from="4.5" data-to="9">
       <h1 class="at" style="top: 300px; font-size: 170px" data-in="0">i-am-in</h1>
-      <p class="at sub" style="top: 500px" data-in="0.4">
+      <p class="at sub" style="top: 500px" data-in="0.4" data-t="pitch">
         Les tournois de votre groupe,<br />au même endroit.
       </p>
       <div class="at" style="top: 700px" data-in="1.2" data-pop>
-        <span class="free">100 % GRATUIT</span>
+        <span class="free" data-t="free">100 % GRATUIT</span>
       </div>
-      <p class="at sub" style="top: 910px" data-in="1.9">0 €. Sans abonnement.</p>
+      <p class="at sub" style="top: 910px" data-in="1.9" data-t="noFee">0 €. Sans abonnement.</p>
     </div>
 
     <div class="scene" data-from="9" data-to="14">
-      <h2 class="at" style="top: 80px" data-in="0">
+      <h2 class="at" style="top: 80px" data-in="0" data-t="step1">
         <span class="num">1.</span> Un lien,<br />ils s’inscrivent
       </h2>
       <div class="phone" data-in="0.3"><img id="inscrits" alt="" /></div>
     </div>
 
     <div class="scene" data-from="14" data-to="19">
-      <h2 class="at" style="top: 80px" data-in="0">
+      <h2 class="at" style="top: 80px" data-in="0" data-t="step2">
         <span class="num">2.</span> Pointage,<br />puis tirage
       </h2>
       <div class="phone" data-in="0.3"><img id="pointage" alt="" /></div>
     </div>
 
     <div class="scene" data-from="19" data-to="24">
-      <h2 class="at" style="top: 80px" data-in="0">
+      <h2 class="at" style="top: 80px" data-in="0" data-t="step3">
         <span class="num">3.</span> Les résultats,<br />tour après tour
       </h2>
       <div class="phone" data-in="0.3"><img id="jeu" alt="" /></div>
     </div>
 
     <div class="scene" data-from="24" data-to="26.5">
-      <h2 class="at" style="top: 110px" data-in="0">Jusqu’au vainqueur</h2>
+      <h2 class="at" style="top: 110px" data-in="0" data-t="winner">Jusqu’au vainqueur</h2>
       <div class="phone" data-in="0.2"><img id="vainqueur" alt="" /></div>
     </div>
 
     <div class="scene" data-from="26.5" data-to="31">
       <div class="at" style="top: 230px" data-in="0" data-pop>
-        <span class="free">100 % GRATUIT</span>
+        <span class="free" data-t="free">100 % GRATUIT</span>
       </div>
-      <h2 class="at" style="top: 480px" data-in="0.4">
+      <h2 class="at" style="top: 480px" data-in="0.4" data-t="invite">
         Envie de l’essayer<br />dans votre groupe ?
       </h2>
-      <p class="at sub" style="top: 720px; color: #eaf2ff" data-in="0.8">
+      <p class="at sub" style="top: 720px; color: #eaf2ff" data-in="0.8" data-t="contact">
         Écrivez-moi sur Plato<br />ou sur Discord : souley___
       </p>
-      <p class="at sub" style="top: 1150px; font-size: 26px" data-in="1">
+      <p class="at sub" style="top: 1150px; font-size: 26px" data-in="1" data-t="legal">
         Projet indépendant, non affilié à Plato.
       </p>
     </div>
