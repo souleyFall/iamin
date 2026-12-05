@@ -19,6 +19,7 @@ import {
   testDatabaseUrl,
   type TestApp,
 } from '../auth/test-harness';
+import { ghostKey, ghostName } from './ghosts';
 import { RetentionService } from '../retention/retention.service';
 
 if (!testDatabaseUrl) {
@@ -29,7 +30,10 @@ const PASSWORD = randomPassword();
 
 const duel = { size: 2, qualifiers: 1 } as const;
 const trio2 = { size: 3, qualifiers: 2 } as const;
-/** L'exemple de la conception, à 7 joueurs. */
+/**
+ * Un parcours mélangé à 7, comme les tirages d'avant D38 : on ne peut plus le tirer, mais ceux qui
+ * l'ont été doivent se jouer comme avant. `ready().draw` l'écrit donc directement en base.
+ */
 const SEVEN: Composition = [[trio2, duel, duel], [duel, duel], [duel]];
 const NAMES = ['Ana', 'Bob', 'Cleo', 'Dan', 'Eve', 'Fay', 'Gus'];
 
@@ -112,11 +116,46 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
     for (const id of ids) {
       await admin.request('PATCH', `${base}/registrations/${id}`, { presence: 'PRESENT' });
     }
-    const draw = (body: unknown = { composition: SEVEN }) =>
-      admin.request('POST', `${base}/draw`, body);
+    const draw = async (body: unknown = { composition: SEVEN }) => {
+      const asked = body as { composition?: Composition; fictitious?: number };
+      if (asked.composition !== SEVEN) return admin.request('POST', `${base}/draw`, body);
+      await oldDraw(tourId, ids, asked.fictitious ?? 0);
+      return { status: 201, body: (await admin.request('GET', `${base}/draw`)).body };
+    };
     const view = async () => (await admin.request('GET', `${base}/draw`)).body as View;
     const detail = async () => (await admin.request('GET', base)).body as Detail;
     return { admin, group, tourId, base, ids, draw, view, detail };
+  }
+
+  async function oldDraw(tourId: string, present: string[], fictitious: number) {
+    const bots: string[] = [];
+    for (let n = 1; n <= fictitious; n++) {
+      const ghost = await t.prisma.registration.create({
+        data: {
+          tournamentId: tourId,
+          platoName: ghostName('fr', n),
+          platoKey: ghostKey(n),
+          status: 'ACCEPTED',
+          presence: 'PRESENT',
+          fictitious: true,
+        },
+      });
+      bots.push(ghost.id);
+    }
+    const players = [...present, ...bots].sort();
+    const structure = drawPhases(players, 'graine', SEVEN, {
+      fictitious: (id) => bots.includes(id),
+    });
+    await t.prisma.tournament.update({
+      where: { id: tourId },
+      data: {
+        status: 'STARTED',
+        drawSeed: 'graine',
+        drawPlayers: players,
+        structure: structure as unknown as Prisma.InputJsonValue,
+        drawnAt: new Date(),
+      },
+    });
   }
 
   /** Impose qui tombe sur qui en phase 1 : le tirage est aléatoire, pas les cas à vérifier. */
@@ -136,27 +175,24 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
 
   describe('au tirage', () => {
     it('suit la composition demandée, et se rejoue avec la graine publiée', async () => {
-      const r = await ready();
-      const reply = await r.draw();
+      const r = await ready({ names: NAMES.slice(0, 6) });
+      const six: Composition = [[duel, duel, duel], [{ size: 3, qualifiers: 1 }]];
+      const reply = await r.draw({ composition: six });
       expect(reply.status).toBe(201);
       const v = reply.body as View;
       expect(v.format).toBe('CUSTOM');
       expect(v.status).toBe('STARTED');
       expect(v.phases.map((p) => p.map((m) => [m.slots.length, m.qualifiers]))).toEqual([
         [
-          [3, 2],
           [2, 1],
-          [2, 1],
-        ],
-        [
           [2, 1],
           [2, 1],
         ],
-        [[2, 1]],
+        [[3, 1]],
       ]);
       expect(v.champion).toBeNull();
       expect(v.recomposableFrom).toBe(2);
-      const again = drawPhases(v.initialPlayers, v.seed, SEVEN);
+      const again = drawPhases(v.initialPlayers, v.seed, six);
       expect(v.phases[0]!.map((m) => m.slots.map((s) => s.playerId))).toEqual(
         again.phases[0]!.map((m) => m.slots.map((s) => (s.kind === 'player' ? s.playerId : null))),
       );
@@ -187,11 +223,12 @@ describe.skipIf(!testDatabaseUrl)('élimination personnalisée (base réelle)', 
     });
 
     it('complète avec des fictifs comptés dans la composition', async () => {
-      const r = await ready({ names: NAMES.slice(0, 5), capacity: 7 });
-      expect((await r.draw({ composition: SEVEN })).status).toBe(400);
+      const r = await ready({ names: NAMES.slice(0, 5), capacity: 8 });
+      const eight: Composition = [[duel, duel, duel, duel], [duel, duel], [duel]];
+      expect((await r.draw({ composition: eight })).status).toBe(400);
       expect(await t.prisma.registration.count()).toBe(5);
-      const v = (await r.draw({ composition: SEVEN, fictitious: 2 })).body as View;
-      expect(v.fictitious).toHaveLength(2);
+      const v = (await r.draw({ composition: eight, fictitious: 3 })).body as View;
+      expect(v.fictitious).toHaveLength(3);
       expect(v.replaceable.sort()).toEqual([...v.fictitious].sort());
     });
 

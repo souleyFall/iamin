@@ -30,23 +30,17 @@ const trio2: MatchSpec = { size: 3, qualifiers: 2 };
 const seven: Composition = [[trio2, duel, duel], [duel, duel], [duel]];
 
 describe('composition préremplie', () => {
-  it('met des matchs à 2, un match à 3 si le nombre est impair, jusqu’à la finale', () => {
+  it('met des matchs à 2 tant que ça tombe juste, sinon un autre réglage', () => {
     expect(defaultComposition(2)).toEqual([[duel]]);
     expect(defaultComposition(3)).toEqual([[trio]]);
-    expect(defaultComposition(5)).toEqual([[duel, trio], [duel]]);
-    expect(defaultComposition(7)).toEqual([[duel, duel, trio], [trio]]);
-  });
-
-  it('est toujours valide, de 2 à 256 joueurs', () => {
-    for (let n = 2; n <= 256; n++) {
-      expect(() => assertComposition(defaultComposition(n), n), `${n}`).not.toThrow();
-    }
+    expect(defaultComposition(4)).toEqual([[duel, duel], [duel]]);
   });
 });
 
 describe('composition refusée', () => {
-  it('accepte l’exemple à 7 : 4 places en phase 2, finale à 2', () => {
-    expect(() => assertComposition(seven, 7)).not.toThrow();
+  it('refuse désormais l’exemple mélangé à 7, qui se rejoue quand même', () => {
+    expect(() => assertComposition(seven, 7)).toThrow(/identiques/);
+    expect(() => drawPhases(players(7), 'graine', seven)).not.toThrow();
   });
 
   it.each<[string, Composition, number, RegExp]>([
@@ -55,7 +49,7 @@ describe('composition refusée', () => {
     ['somme fausse', [[duel, duel], [duel]], 5, /Phase 1 .*5 joueurs, pas 4/],
     ['somme fausse plus loin', [[duel, duel], [trio]], 4, /Phase 2 .*2 joueurs, pas 3/],
     ['à 2, 2 qualifiés', [[{ size: 2, qualifiers: 2 }]], 2, /Phase 1/],
-    ['match à 4', [[{ size: 4, qualifiers: 1 } as unknown as MatchSpec]], 4, /Phase 1/],
+    ['match à 5', [[{ size: 5, qualifiers: 1 } as unknown as MatchSpec]], 5, /Phase 1/],
     ['dernière phase à deux matchs', [[duel, duel]], 4, /dernière phase/],
     ['finale à 2 qualifiés', [[trio2]], 3, /dernière phase/],
     ['phase après le vainqueur', [[duel], [duel]], 2, /Phase 2 .*il ne reste qu’un joueur/],

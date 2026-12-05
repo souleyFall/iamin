@@ -1,8 +1,11 @@
 import {
   assertComposition,
+  canFinish,
   classicAlternatives,
   type Composition,
   defaultComposition,
+  type MatchSize,
+  playableAround,
 } from '@iamin/engine';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -11,6 +14,7 @@ import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
 import { PhaseComposer } from '../components/PhaseComposer';
+import { PhaseSizeAlert } from '../components/PhaseSizeAlert';
 import { namesOf } from '../lib/chat';
 import { useI18n } from '../lib/i18n';
 import { phaseName } from '../lib/labels';
@@ -37,7 +41,7 @@ function ChangePhases({ draw, first }: { draw: PhasesView; first: number }) {
     draw.phases
       .slice(from - 1)
       .map((matches) =>
-        matches.map((m) => ({ size: m.slots.length as 2 | 3, qualifiers: m.qualifiers })),
+        matches.map((m) => ({ size: m.slots.length as MatchSize, qualifiers: m.qualifiers })),
       );
   const [picked, setPicked] = useState(first);
   const [saved, setSaved] = useState(false);
@@ -181,9 +185,14 @@ export function Draw() {
       : null;
   // Fictifs qu'il faudrait pour atteindre le nombre au-dessus, si les places libres le permettent.
   const fill = unfit && unfit.upper - present <= free ? unfit.upper - present : null;
-  const composing = isCustom && tournament.status === 'CHECK_IN' && present >= 2;
+  // Personnalisée : certains nombres (7, 10, 11…) ne se partagent pas en matchs identiques.
+  const stuck = isCustom && tournament.status === 'CHECK_IN' && present >= 2 && !canFinish(players);
+  const around = stuck ? playableAround(players) : null;
+  const botsFor = around && around.upper - present <= free ? around.upper - present : null;
+  const composing = isCustom && tournament.status === 'CHECK_IN' && present >= 2 && !stuck;
   const reset = shape !== null && shape.players !== players;
-  const composition = shape && !reset ? shape.value : defaultComposition(Math.max(players, 2));
+  const composition =
+    shape && !reset ? shape.value : canFinish(players) ? defaultComposition(players) : [];
   const ready =
     tournament.status === 'CHECK_IN' &&
     present >= 2 &&
@@ -300,6 +309,20 @@ export function Draw() {
               </div>
             )}
           </ClassicSizeAlert>
+        )}
+        {around && (
+          <PhaseSizeAlert count={players}>
+            {present > around.lower && (
+              <p>{tn('classic.removeAbsent', present - around.lower, { lower: around.lower })}</p>
+            )}
+            {isHolder && botsFor !== null && (
+              <div className="classic-actions">
+                <button type="button" className="btn" onClick={() => setWanted(botsFor)}>
+                  {tn('classic.addBots', botsFor)}
+                </button>
+              </div>
+            )}
+          </PhaseSizeAlert>
         )}
         {composing && (
           <div className="field">

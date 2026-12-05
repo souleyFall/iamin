@@ -48,6 +48,7 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 40  | `feat(api)` : élimination personnalisée, la base et l’API                          | fusionnée |
 | 41  | `feat(web)` : élimination personnalisée, les écrans                                | fusionnée |
 | 42  | `fix` : élimination classique à 2, 4, 8, 16… joueurs                               | fusionnée |
+| 43  | `feat` : matchs identiques par phase, à 2, 3 ou 4 joueurs                          | fusionnée |
 
 ## Après
 

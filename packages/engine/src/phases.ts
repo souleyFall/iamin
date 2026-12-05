@@ -2,15 +2,18 @@ import { EngineError } from './bracket';
 import { createRandom, shuffle } from './prng';
 
 /**
- * Élimination directe personnalisée (D36) : l'organisation compose les phases au tirage, avec des
- * matchs à 2 ou à 3 qui qualifient 1 ou 2 joueurs. Elle choisit la FORME du parcours, jamais qui
+ * Élimination directe personnalisée (D36, D38) : l'organisation compose les phases au tirage. Les
+ * matchs réunissent 2, 3 ou 4 joueurs, tous identiques dans une phase. Elle choisit la FORME du parcours, jamais qui
  * affronte qui : la phase 1 est tirée au hasard, et les chemins suivants découlent de la forme.
  * Le tableau classique (`bracket.ts`) ne change pas.
  */
 
+export type MatchSize = 2 | 3 | 4;
+export type Qualifiers = 1 | 2 | 3;
+
 export interface MatchSpec {
-  size: 2 | 3;
-  qualifiers: 1 | 2;
+  size: MatchSize;
+  qualifiers: Qualifiers;
 }
 
 /** Une liste de matchs par phase, la dernière étant la finale. */
@@ -18,15 +21,15 @@ export type Composition = MatchSpec[][];
 
 export type PhaseSlot =
   | { kind: 'player'; playerId: string }
-  /** `rank` : 1 pour le qualifié placé le plus haut dans le match, 2 pour l'autre. */
-  | { kind: 'qualifier'; matchId: string; rank: 1 | 2 };
+  /** `rank` : 1 pour le qualifié placé le plus haut dans le match, puis 2 et 3. */
+  | { kind: 'qualifier'; matchId: string; rank: Qualifiers };
 
 export interface PhaseMatch {
   /** Identifiant stable, par exemple `P1M3` (phase 1, match 3). */
   id: string;
   phase: number;
   index: number;
-  qualifiers: 1 | 2;
+  qualifiers: Qualifiers;
   slots: PhaseSlot[];
 }
 
@@ -40,15 +43,13 @@ export interface PhaseDraw {
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
 const validSpec = (m: MatchSpec) =>
-  (m.size === 2 || m.size === 3) &&
-  (m.qualifiers === 1 || m.qualifiers === 2) &&
-  m.qualifiers < m.size;
+  [2, 3, 4].includes(m.size) && [1, 2, 3].includes(m.qualifiers) && m.qualifiers < m.size;
 
 /**
- * Lève une `EngineError` si la composition ne mène pas `players` joueurs à un seul vainqueur.
- * `firstPhase` : numéro de la première phase composée, pour des messages justes quand on recompose.
+ * La forme tient-elle debout : `players` joueurs jusqu'à un seul vainqueur. Les phases mélangées des
+ * tirages d'avant D38 passent ici, pour qu'ils se rejouent et se vérifient toujours.
  */
-export function assertComposition(composition: Composition, players: number, firstPhase = 1): void {
+function assertShape(composition: Composition, players: number, firstPhase: number): void {
   if (composition.length === 0) throw new EngineError('Composez au moins une phase.');
   let entrants = players;
   composition.forEach((matches, i) => {
@@ -60,7 +61,7 @@ export function assertComposition(composition: Composition, players: number, fir
     }
     if (matches.length === 0 || !matches.every(validSpec)) {
       throw new EngineError(
-        `Phase ${phase} : un match se joue à 2 avec 1 qualifié, ou à 3 avec 1 ou 2 qualifiés.`,
+        `Phase ${phase} : un match réunit 2, 3 ou 4 joueurs, avec moins de qualifiés que de joueurs.`,
       );
     }
     const places = sum(matches.map((m) => m.size));
@@ -77,27 +78,83 @@ export function assertComposition(composition: Composition, players: number, fir
   }
 }
 
-/** Des matchs à 2, un match à 3 si le nombre est impair, un qualifié par match. */
+/**
+ * Ce qu'on accepte pour de NOUVELLES phases (D38) : la forme tient, et tous les matchs d'une phase
+ * sont identiques. `firstPhase` : numéro de la première phase composée, quand on recompose.
+ */
+export function assertComposition(composition: Composition, players: number, firstPhase = 1): void {
+  assertShape(composition, players, firstPhase);
+  composition.forEach((matches, i) => {
+    const head = matches[0] as MatchSpec;
+    if (matches.some((m) => m.size !== head.size || m.qualifiers !== head.qualifiers)) {
+      throw new EngineError(`Phase ${firstPhase + i} : tous les matchs doivent être identiques.`);
+    }
+  });
+}
+
+/** Tous les réglages, du plus courant au moins courant : l'ordre de préférence du préremplissage. */
+const SPECS: readonly MatchSpec[] = [
+  { size: 2, qualifiers: 1 },
+  { size: 3, qualifiers: 1 },
+  { size: 4, qualifiers: 1 },
+  { size: 3, qualifiers: 2 },
+  { size: 4, qualifiers: 2 },
+  { size: 4, qualifiers: 3 },
+];
+
+const known = new Map<number, boolean>([[1, true]]);
+
+const leadsOn = (entrants: number, spec: MatchSpec): boolean =>
+  entrants % spec.size === 0 && finishes((entrants / spec.size) * spec.qualifiers);
+
+// Il y a toujours moins de qualifiés que de joueurs : la récursion se termine.
+function finishes(entrants: number): boolean {
+  let answer = known.get(entrants);
+  if (answer === undefined) {
+    answer = SPECS.some((spec) => leadsOn(entrants, spec));
+    known.set(entrants, answer);
+  }
+  return answer;
+}
+
+/** Peut-on mener `players` joueurs à un seul vainqueur avec des phases uniformes ? */
+export const canFinish = (players: number): boolean => players >= 2 && finishes(players);
+
+/** Les réglages possibles pour une phase de `entrants` joueurs : aucun ne mène à une impasse. */
+export const phaseOptions = (entrants: number): MatchSpec[] =>
+  SPECS.filter((spec) => entrants >= 2 && leadsOn(entrants, spec))
+    .map((spec) => ({ ...spec }))
+    .sort((a, b) => a.size - b.size || a.qualifiers - b.qualifiers);
+
+/** Les nombres de joueurs jouables les plus proches, en dessous et au-dessus. */
+export function playableAround(players: number): { lower: number; upper: number } {
+  let lower = Math.max(2, players);
+  while (!canFinish(lower)) lower--;
+  let upper = Math.max(2, players);
+  while (!canFinish(upper)) upper++;
+  return { lower, upper };
+}
+
+/** Le préremplissage : des duels tant que ça tombe juste, sinon le réglage suivant. */
 export function defaultComposition(players: number): Composition {
-  const duel: MatchSpec = { size: 2, qualifiers: 1 };
+  if (!canFinish(players)) {
+    throw new EngineError(`Aucune composition ne tombe juste avec ${players} joueurs.`);
+  }
   const composition: Composition = [];
   let entrants = players;
-  while (entrants > 3) {
-    const odd = entrants % 2 === 1;
-    const matches = Array.from({ length: (entrants - (odd ? 3 : 0)) / 2 }, () => ({ ...duel }));
-    if (odd) matches.push({ size: 3, qualifiers: 1 });
-    composition.push(matches);
-    entrants = matches.length;
+  while (entrants > 1) {
+    const spec = SPECS.find((candidate) => leadsOn(entrants, candidate)) as MatchSpec;
+    composition.push(Array.from({ length: entrants / spec.size }, () => ({ ...spec })));
+    entrants = (entrants / spec.size) * spec.qualifiers;
   }
-  composition.push([{ size: entrants === 3 ? 3 : 2, qualifiers: 1 }]);
   return composition;
 }
 
 const matchId = (phase: number, index: number) => `P${phase}M${index}`;
 
 /**
- * Les places d'une phase, remplies par les qualifiés de la précédente. Les matchs à 2 qualifiés sont
- * placés d'abord, et chaque qualifié va dans le match qui a le plus de places libres, hors celui de
+ * Les places d'une phase, remplies par les qualifiés de la précédente. Les matchs qui qualifient le
+ * plus de joueurs sont placés d'abord, et chaque qualifié va dans le match qui a le plus de places libres, hors celui de
  * l'autre qualifié de son match : deux qualifiés d'un même match sont séparés chaque fois que la forme
  * le permet.
  */
@@ -110,10 +167,8 @@ function wire(previous: PhaseMatch[], specs: MatchSpec[], phase: number): PhaseM
     slots: [],
   }));
   const free = specs.map((spec) => spec.size as number);
-  const sources = [
-    ...previous.filter((m) => m.qualifiers === 2),
-    ...previous.filter((m) => m.qualifiers === 1),
-  ];
+  // Tri stable : à nombre égal, l'ordre des matchs est gardé (les tirages publiés se rejouent).
+  const sources = [...previous].sort((a, b) => b.qualifiers - a.qualifiers);
   for (const source of sources) {
     const taken = new Set<number>();
     for (let rank = 1; rank <= source.qualifiers; rank++) {
@@ -127,7 +182,7 @@ function wire(previous: PhaseMatch[], specs: MatchSpec[], phase: number): PhaseM
       (matches[target] as PhaseMatch).slots.push({
         kind: 'qualifier',
         matchId: source.id,
-        rank: rank as 1 | 2,
+        rank: rank as Qualifiers,
       });
     }
   }
@@ -161,7 +216,8 @@ export function drawPhases(
   if (new Set(playerIds).size !== playerIds.length) {
     throw new EngineError('Un joueur apparaît plusieurs fois dans la liste.');
   }
-  assertComposition(composition, playerIds.length);
+  // La forme seulement : rejouer un tirage publié doit marcher, même mélangé (avant D38).
+  assertShape(composition, playerIds.length, 1);
 
   const random = createRandom(seed);
   const shuffled = shuffle(
@@ -223,14 +279,14 @@ export interface ResolvedPhaseSlot {
   /** `null` tant que le match qui fournit cette place n'est pas terminé. */
   playerId: string | null;
   /** D'où vient la place ; `null` en phase 1. */
-  from: { matchId: string; rank: 1 | 2 } | null;
+  from: { matchId: string; rank: Qualifiers } | null;
 }
 
 export interface ResolvedPhaseMatch {
   id: string;
   phase: number;
   index: number;
-  qualifiers: 1 | 2;
+  qualifiers: Qualifiers;
   slots: ResolvedPhaseSlot[];
   /** `walkover` : gagné d'office contre des fictifs, jamais enregistré. */
   status: 'waiting' | 'ready' | 'done' | 'walkover';

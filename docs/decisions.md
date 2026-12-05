@@ -232,6 +232,15 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D38. Élimination personnalisée : matchs identiques par phase, jusqu’à 4 joueurs
+
+- **Demande** : dans une phase, tous les matchs sont les mêmes ; un match peut réunir 4 personnes.
+- **Remplace dans D36** les matchs à 2 ou 3 mélangés. Un match réunit 2, 3 ou 4 joueurs et qualifie moins de joueurs qu’il n’en réunit ; la finale reste un match unique à 1 vainqueur.
+- **Écran** : par phase, la taille des matchs et le nombre de qualifiés ; le nombre de matchs en découle. Seuls les réglages qui permettent d’arriver à une finale sont actifs.
+- **Nombres qui ne tombent pas juste** (5, 7, 10, 11, 13, 14, 15…) : au tirage, l’écran propose d’ajouter les fictifs qui manquent, s’il reste assez de places libres, ou dit combien marquer absents. Pas de fictifs ajoutés en cours de route.
+- **Anciens tirages mélangés** : le moteur ne contrôle l’uniformité que pour les nouvelles phases (`assertComposition`) ; rejouer, vérifier et jouer un tirage déjà publié ne change pas.
+- **Base** : aucune migration, les qualifiés et forfaits sont déjà des listes.
+
 ## D37. Élimination classique : 2, 4, 8, 16… joueurs seulement
 
 - **Demande** : une élimination classique se joue en 1 contre 1 jusqu’à la finale : le nombre de joueurs doit se diviser par deux à chaque tour. 12 ne convient pas (on arrive à 3). Les autres nombres relèvent de la personnalisée, et l’application doit le dire et proposer d’en sortir. Un tournoi « golf » à 9 places avait été créé et tiré en classique sans que rien n’y invite.
