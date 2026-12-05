@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#08111f" />
+    <meta
+      name="description"
+      content="i-am-in : organiser des tournois Plato dans son groupe, en toute simplicité. 100 % gratuit."
+    />
+    <title>i-am-in : vos tournois Plato, gratuitement</title>
+    <script type="module" src="./landing.ts"></script>
+  </head>
+  <body>
+    <main class="lp">
+      <header class="lp-hero">
+        <p class="lp-brand">i-am-in</p>
+        <h1>Vos tournois Plato, sans prise de tête</h1>
+        <p class="lp-free">
+          <strong>100 % gratuit</strong><span>0 €, sans abonnement ni option payante</span>
+        </p>
+        <p class="lp-lead">
+          Pour les proprios de groupe : inscriptions, tirage au sort et résultats au même endroit.
+          Fait par quelqu’un qui aime Plato.
+        </p>
+        <a class="lp-cta" href="/demo">Essayer la démo</a>
+        <p class="lp-note">Sans compte. Rien n’est enregistré.</p>
+      </header>
+
+      <section aria-labelledby="video">
+        <h2 id="video">En 30 secondes</h2>
+        <video
+          controls
+          playsinline
+          preload="metadata"
+          poster="/presentation.jpg"
+          width="720"
+          height="1280"
+        >
+          <source src="/presentation.mp4" type="video/mp4" />
+        </video>
+      </section>
+
+      <section aria-labelledby="etapes">
+        <h2 id="etapes">Comment ça se passe</h2>
+        <ol class="lp-steps">
+          <li>
+            <h3>Partagez un lien</h3>
+            <p>Les joueurs s’inscrivent avec leur pseudo. La liste d’attente se gère seule.</p>
+          </li>
+          <li>
+            <h3>Pointez, puis tirez au sort</h3>
+            <p>Élimination directe, matchs à 2, 3 ou 4, ou ligue. Le tirage est vérifiable.</p>
+          </li>
+          <li>
+            <h3>Notez les résultats</h3>
+            <p>Le tableau avance jusqu’au vainqueur, et le texte pour le chat est prêt à coller.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="contact" class="lp-contact">
+        <h2 id="contact">Vous voulez l’utiliser dans votre groupe ?</h2>
+        <p>Écrivez-moi, c’est gratuit.</p>
+        <a class="lp-cta" href="https://platoapp.com/link/1sil86v7vwie6" rel="noopener">
+          M’ajouter sur Plato
+        </a>
+        <p class="lp-discord">
+          Sur Discord : <code id="pseudo">souley___</code>
+          <button type="button" id="copier">Copier</button>
+          <span id="copie" role="status"></span>
+        </p>
+      </section>
+
+      <footer>Projet indépendant, non affilié à Plato.</footer>
+    </main>
+  </body>
+</html>

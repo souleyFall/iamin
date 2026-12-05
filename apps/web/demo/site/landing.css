@@ -1,0 +1,155 @@
+/* La page reprend le « boîtier » de l'application ; la gratuité est la touche ambre, la seule. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 17px/1.5 var(--font-body);
+}
+.lp {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 20px 20px 40px;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  font-weight: 800;
+}
+h2 {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+section {
+  margin-top: 56px;
+}
+.lp-brand {
+  margin: 0 0 14px;
+  color: var(--link);
+  font: 800 1.3rem var(--font-display);
+}
+.lp-free {
+  display: grid;
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lp-free strong {
+  font: 800 2.6rem/1 var(--font-display);
+}
+.lp-free span {
+  font-weight: 600;
+}
+.lp-lead {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.lp-cta {
+  display: block;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--action);
+  color: var(--action-ink);
+  box-shadow: 0 4px 0 var(--action-edge);
+  font: 800 1.4rem var(--font-display);
+  text-align: center;
+  text-decoration: none;
+}
+.lp-cta:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--action-edge);
+}
+.lp-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+video {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--screen);
+}
+.lp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+}
+.lp-steps li {
+  position: relative;
+  padding: 16px 0 16px 52px;
+  border-top: 1px solid var(--line);
+  counter-increment: etape;
+}
+.lp-steps li::before {
+  content: counter(etape);
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  color: var(--link);
+  font: 800 2.2rem var(--font-display);
+}
+.lp-steps p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.lp-contact {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.lp-contact h2 {
+  margin: 0;
+}
+.lp-discord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+.lp-discord button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+a:focus-visible,
+button:focus-visible,
+video:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+footer {
+  margin-top: 40px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}

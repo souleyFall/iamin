@@ -8,6 +8,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "dev:demo": "vite -c vite.demo.config.ts",
+    "build:demo": "vite build -c vite.demo.config.ts",
+    "preview:demo": "vite preview -c vite.demo.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
