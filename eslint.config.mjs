@@ -9,6 +9,7 @@ export default defineConfig(
   {
     ignores: [
       '**/dist/**',
+      '**/dist-demo/**',
       '**/node_modules/**',
       '**/src/generated/**', // client Prisma généré : jamais relu ni modifié à la main
       'docs/**',

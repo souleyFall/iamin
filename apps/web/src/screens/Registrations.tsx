@@ -1,3 +1,4 @@
+import { useHref } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import type { Registration, TournamentLanguage } from '../api/types';
 import { ConfirmButton } from '../components/ConfirmButton';
@@ -78,7 +79,8 @@ function ShareLink({
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState<boolean | null>(null);
-  const url = `${window.location.origin}/t/${slug}`;
+  // `useHref` ajoute le chemin sous lequel l'application est servie (la démo vit sous `/demo`).
+  const url = `${window.location.origin}${useHref(`/t/${slug}`)}`;
   return (
     <div className="panel desk-a">
       <h2 className="section-title">{t('reg.shareTitle')}</h2>

@@ -1,0 +1,28 @@
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 14px var(--font-body);
+}
+.demo-bar a {
+  color: inherit;
+  white-space: nowrap;
+}
+.demo-bar span {
+  font-size: 13px;
+  text-align: center;
+}
+.demo-bar button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid currentcolor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

@@ -1,4 +1,4 @@
-﻿# Décisions techniques
+# Décisions techniques
 
 Chaque décision est numérotée. Une décision remplacée n'est pas supprimée : on l'annote.
 
@@ -231,6 +231,12 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Découverte** : la limite de débit renvoyait « ThrottlerException: Too Many Requests » en anglais brut à tout le monde ; elle est ramenée à la phrase du catalogue.
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
+
+## D39. Site de présentation et démo
+
+- L’application est présentée avant d’être hébergée : page d’accueil, vidéo et démo, construites à part (`apps/web/demo`, `pnpm --filter @iamin/web build:demo`).
+- La démo importe les écrans de l’application ; un serveur en mémoire reprend les règles de l’API. **Une règle modifiée dans l’API est à reporter dans `demo/server.ts`.**
+- La vidéo est rendue par `demo/video/render.mjs` (Chromium et ffmpeg), puis versionnée.
 
 ## D38. Élimination personnalisée : matchs identiques par phase, jusqu’à 4 joueurs
 
