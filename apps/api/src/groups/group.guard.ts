@@ -11,7 +11,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { GroupRole, Role } from '@prisma/client';
 import { z } from 'zod';
-import type { AuthedRequest } from '../auth/guards';
+import { assertElevated, type AuthedRequest, SAFE_METHODS } from '../auth/guards';
 import { PrismaService } from '../prisma.service';
 
 export const GROUP_ACCESS = 'groupAccess';
@@ -23,6 +23,7 @@ export interface GroupAccessOptions {
    * Le propriétaire de la plateforme passe-t-il sans être membre ? Oui pour l'assistance
    * (créer un groupe, réinviter un créateur) ; non pour les données du groupe (tournois…) :
    * l'appartenance est alors la seule porte d'entrée.
+   * Par ce passage, modifier exige une ressaisie récente du code ; lire, non.
    */
   allowOwner?: boolean;
 }
@@ -79,6 +80,8 @@ export class GroupGuard implements CanActivate {
     const groupId = parsed.data;
 
     if (req.auth.user.role === Role.PLATFORM_OWNER && options.allowOwner) {
+      // Sans ce contrôle, une session volée suffirait pour prendre la main sur tout groupe.
+      if (!SAFE_METHODS.has(req.method)) assertElevated(req.auth);
       const exists = await this.prisma.group.findUnique({
         where: { id: groupId },
         select: { id: true },

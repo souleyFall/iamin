@@ -208,6 +208,7 @@ export class AuthService {
       where: { id: user.id },
       data: { passwordHash: await hashPassword(newPassword), passwordChangedAt: new Date() },
     });
+    await this.prisma.mfaChallenge.deleteMany({ where: { userId: user.id } });
     await this.sessions.destroyAllForUser(user.id, auth.sessionId);
     await this.security.record(user.id, 'PASSWORD_CHANGED', ctx.device);
   }

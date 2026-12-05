@@ -130,6 +130,8 @@ export class ResetService {
         where: { id: ticket.userId },
         data: { passwordHash, passwordChangedAt: now },
       });
+      // Une connexion commencée avec l'ancien mot de passe (code encore attendu) s'arrête là.
+      await tx.mfaChallenge.deleteMany({ where: { userId: ticket.userId } });
     });
     await this.sessions.destroyAllForUser(ticket.userId);
     await this.security.record(ticket.userId, 'PASSWORD_RESET');
