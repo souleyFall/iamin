@@ -74,3 +74,19 @@ Menaces principales : un admin d'un autre groupe, un joueur anonyme malveillant,
 **Risques résiduels assumés** : R9 (usurpation d'un pseudo Plato, validée par l'admin), R18 (réinitialisation par usurpation auprès du propriétaire), R20 (lien du joueur sur son appareil), R25 (blocage d'un compte pendant 15 minutes), R26 (un seul exemplaire d'API), R27 (secrets lisibles par l'administrateur du serveur), R28 (pas de double authentification).
 
 **À faire avant d'ouvrir largement** : test d'intrusion externe, double authentification des admins (0.4.0), stockage partagé des limites de débit si plusieurs exemplaires d'API, copie chiffrée des sauvegardes hors serveur et alerte sur échec de sauvegarde.
+
+## Audit et tests d'intrusion internes (2026-12-05)
+
+**Méthode** : relecture du code selon l'OWASP Top 10, puis attaques sur une copie isolée de la configuration de production, avec des données de test. Ce n'est pas un audit externe : il reste à prévoir.
+
+**Corrigé** (chaque attaque est rejouée par `auth/audit.integration.test.ts`)
+
+| Gravité | Faille                                                                                                                                    | Correction                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| moyenne | Une session propriétaire sans ressaisie récente du code pouvait inviter un super admin dans n'importe quel groupe, ou en retirer un admin | Par le passage propriétaire, toute modification exige la ressaisie du code (`GroupGuard`) |
+| faible  | Une connexion commencée avant un changement de mot de passe aboutissait encore après                                                      | Les connexions en attente sont supprimées au changement et à la réinitialisation          |
+| faible  | Un corps de requête trop gros donnait une erreur 500                                                                                      | Réponse 413                                                                               |
+
+**Attaques repoussées** : accès sans session, accès aux données d'un autre groupe, élévation de rôle, champs ajoutés au corps, CSRF et mauvaise origine, injection SQL et d'objet, traversée de chemin, contournement de la limite de débit par `X-Forwarded-For`, énumération de comptes, réutilisation d'invitation, de code de secours ou de session fermée. `pnpm audit` : aucune faille connue.
+
+**Non couvert** : test d'intrusion par un tiers, tenue à la charge et déni de service, analyse des images Docker.

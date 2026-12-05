@@ -80,6 +80,7 @@ export const CATALOG: readonly Entry[] = [
     'Los empates solo existen en una liga',
   ],
   ['Erreur interne du serveur', 'Internal server error', 'Error interno del servidor'],
+  ['Requête trop volumineuse', 'Request too large', 'Solicitud demasiado grande'],
   ['Session introuvable', 'Session not found', 'Sesión no encontrada'],
   [
     'Lien de réinitialisation invalide ou expiré',

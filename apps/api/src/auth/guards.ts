@@ -44,7 +44,17 @@ export interface AuthedRequest extends Request {
   auth?: AuthContext;
 }
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+export const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Refuse (403 `ELEVATION_REQUIRED`) si le code n'a pas été donné dans les 10 dernières minutes. */
+export function assertElevated(auth: AuthContext | undefined): void {
+  if (!auth?.elevatedUntil || auth.elevatedUntil.getTime() <= Date.now()) {
+    throw new ForbiddenException({
+      message: 'Confirme avec ton code à 6 chiffres pour continuer',
+      code: 'ELEVATION_REQUIRED',
+    });
+  }
+}
 
 /**
  * Protection CSRF, première couche : si le navigateur envoie un en-tête `Origin` (il le fait
@@ -161,13 +171,7 @@ export class ElevationGuard implements CanActivate {
       context.getClass(),
     ]);
     if (!required) return true;
-    const auth = context.switchToHttp().getRequest<AuthedRequest>().auth;
-    if (!auth?.elevatedUntil || auth.elevatedUntil.getTime() <= Date.now()) {
-      throw new ForbiddenException({
-        message: 'Confirme avec ton code à 6 chiffres pour continuer',
-        code: 'ELEVATION_REQUIRED',
-      });
-    }
+    assertElevated(context.switchToHttp().getRequest<AuthedRequest>().auth);
     return true;
   }
 }

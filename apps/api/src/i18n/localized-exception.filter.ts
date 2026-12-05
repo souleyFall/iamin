@@ -4,6 +4,7 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { describeError, logger } from '../logging/app-logger';
@@ -12,6 +13,11 @@ import { pickLocale, translateMessage, type Locale } from './translate';
 
 /** Message d'un 500 : jamais le détail interne (traduit par le catalogue, comme les autres). */
 const INTERNAL_ERROR = 'Erreur interne du serveur';
+const TOO_LARGE = 'Requête trop volumineuse';
+
+/** Erreur du lecteur de corps d'Express (avant Nest) : la faute est au client, pas au serveur. */
+const isBodyTooLarge = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && 'type' in e && e.type === 'entity.too.large';
 
 /**
  * Renvoie les messages d'erreur dans la langue demandée (`Accept-Language` : l'interface l'envoie à
@@ -30,9 +36,12 @@ export class LocalizedExceptionFilter implements ExceptionFilter {
     const req = http.getRequest<Request>();
     const locale = pickLocale(req.headers['accept-language']);
 
-    const known = exception instanceof HttpException;
-    const status = known ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const raw = known ? exception.getResponse() : INTERNAL_ERROR;
+    const error = isBodyTooLarge(exception)
+      ? new PayloadTooLargeException({ statusCode: 413, message: TOO_LARGE })
+      : exception;
+    const known = error instanceof HttpException;
+    const status = known ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const raw = known ? error.getResponse() : INTERNAL_ERROR;
     const body: Record<string, unknown> =
       typeof raw === 'string' ? { statusCode: status, message: raw } : { ...raw };
 
