@@ -6,3 +6,4 @@ apps/api/prisma/migrations
 .superpowers/
 dist-demo
 .claude/worktrees/
+security/

@@ -1,0 +1,34 @@
+# Règles locales complémentaires, lues par le gate dans security/semgrep.yml.
+rules:
+  - id: prisma-raw-unsafe
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Requête brute Prisma non paramétrée
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$queryRawUnsafe($Q, ...)
+          - pattern: $DB.$executeRawUnsafe($Q, ...)
+      - pattern-not: $DB.$queryRawUnsafe("...", ...)
+      - pattern-not: $DB.$executeRawUnsafe("...", ...)
+  - id: express-mass-assignment
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Corps de requête passé tel quel à la persistance
+    pattern-either:
+      - pattern: "$M.create({ data: $REQ.body, ... })"
+      - pattern: "$M.update({ data: $REQ.body, ... })"
+  - id: node-command-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Donnée de requête transmise à un shell
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.query
+      - pattern: $REQ.body
+      - pattern: $REQ.params
+      - pattern: $URL.searchParams.get(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+        focus-metavariable: $CMD

@@ -1,0 +1,6 @@
+{
+  "checks": { "sast": true, "secrets": true, "dependencies": true, "iac": true, "dast": true, "audit": true },
+  "disabled_reasons": {},
+  "audit_max_age_days": 30,
+  "semgrep_configs": ["p/default"]
+}
