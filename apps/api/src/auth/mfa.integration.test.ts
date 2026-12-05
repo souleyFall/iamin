@@ -75,7 +75,8 @@ describe.skipIf(!testDatabaseUrl)('double authentification (base réelle)', () =
   }
   /** Active la double authentification d'un compte connecté ; renvoie son secret et ses codes de secours. */
   async function enroll(c: Client, username: string) {
-    const setup = (await c.request('POST', '/auth/mfa/setup')).body as Setup;
+    const setup = (await c.request('POST', '/auth/mfa/setup', { password: PASSWORD }))
+      .body as Setup;
     rememberTotpSecret(username, setup.secret);
     const enabled = await c.request('POST', '/auth/mfa/enable', { code: codeFrom(setup.secret) });
     expect(enabled.status).toBe(200);
@@ -100,7 +101,8 @@ describe.skipIf(!testDatabaseUrl)('double authentification (base réelle)', () =
 
     it('active la double authentification : secret, premier code, codes de secours', async () => {
       const c = await bareOwner();
-      const setup = (await c.request('POST', '/auth/mfa/setup')).body as Setup;
+      const setup = (await c.request('POST', '/auth/mfa/setup', { password: PASSWORD }))
+        .body as Setup;
       expect(setup.secret).toMatch(/^[A-Z2-7]{32}$/);
       expect(setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\/i-am-in:owner\?/);
       expect(setup.otpauthUrl).toContain(`secret=${setup.secret}`);
@@ -133,8 +135,10 @@ describe.skipIf(!testDatabaseUrl)('double authentification (base réelle)', () =
 
     it('ne laisse pas activer deux fois, et un secret abandonné est remplacé', async () => {
       const c = await bareOwner();
-      const first = (await c.request('POST', '/auth/mfa/setup')).body as Setup;
-      const second = (await c.request('POST', '/auth/mfa/setup')).body as Setup;
+      const first = (await c.request('POST', '/auth/mfa/setup', { password: PASSWORD }))
+        .body as Setup;
+      const second = (await c.request('POST', '/auth/mfa/setup', { password: PASSWORD }))
+        .body as Setup;
       expect(second.secret).not.toBe(first.secret);
       // L'ancien secret ne valide plus rien.
       expect(
@@ -143,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)('double authentification (base réelle)', () =
       expect(
         (await c.request('POST', '/auth/mfa/enable', { code: codeFrom(second.secret) })).status,
       ).toBe(200);
-      expect((await c.request('POST', '/auth/mfa/setup')).status).toBe(409);
+      expect((await c.request('POST', '/auth/mfa/setup', { password: PASSWORD })).status).toBe(409);
       expect((await c.request('POST', '/auth/mfa/enable', { code: '123456' })).status).toBe(409);
     });
 

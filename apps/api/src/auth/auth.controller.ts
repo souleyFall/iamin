@@ -41,6 +41,7 @@ const changePasswordSchema = z.object({
 });
 const codeSchema = z.object({ code: z.string().min(1).max(32) });
 const loginMfaSchema = z.object({ challenge: tokenSchema, code: z.string().min(1).max(32) });
+const setupMfaSchema = z.object({ password: z.string().max(128) });
 const disableMfaSchema = z.object({
   password: z.string().max(128),
   code: z.string().min(1).max(32),
@@ -130,8 +131,9 @@ export class AuthController {
   @MfaExempt()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('mfa/setup')
-  setupMfa(@Req() req: AuthedRequest) {
-    return this.mfa.beginSetup(requireAuth(req).user.id);
+  setupMfa(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const { password } = parseBody(setupMfaSchema, body);
+    return this.mfa.beginSetup(requireAuth(req).user.id, password);
   }
 
   /** Étape 2 : le premier code prouve que l'application est bien configurée ; les codes de secours s'affichent. */

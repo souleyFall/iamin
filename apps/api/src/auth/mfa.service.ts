@@ -29,6 +29,7 @@ const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 export const MFA_REQUIRED_MESSAGE = 'Active la double authentification pour continuer';
 const CODE_INVALID = 'Code incorrect';
+const TOO_MANY_PASSWORDS = 'Trop de tentatives. Réessaie dans quelques minutes.';
 
 /** Un code de secours se lit `xxxxx-xxxxx` ; la comparaison ignore casse, tiret et espaces. */
 const normalizeRecovery = (code: string): string => code.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -75,11 +76,25 @@ export class MfaService {
     });
   }
 
-  /** Commence l'activation : crée un secret neuf (ou remplace celui d'une activation abandonnée). */
-  async beginSetup(userId: string): Promise<MfaSetup> {
+  /**
+   * Commence l'activation : crée un secret neuf (ou remplace celui d'une activation abandonnée).
+   * Le mot de passe est redemandé : avec une session seule (volée, laissée ouverte), quelqu'un
+   * pourrait sinon poser son propre second facteur et bloquer le compte.
+   */
+  async beginSetup(userId: string, password: string): Promise<MfaSetup> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.totpEnabledAt)
       throw new ConflictException('La double authentification est déjà active');
+    const key = `setup:${userId}`;
+    if (this.throttle.isLocked(key)) {
+      throw new HttpException(TOO_MANY_PASSWORDS, HttpStatus.TOO_MANY_REQUESTS);
+    }
+    // 400 et non 401 : la session reste valable, seule la saisie est fausse.
+    if (!(await verifyPassword(user.passwordHash, password))) {
+      this.throttle.recordFailure(key);
+      throw new BadRequestException('Mot de passe incorrect');
+    }
+    this.throttle.reset(key);
     const secret = new OTPAuth.Secret({ size: 20 });
     await this.prisma.user.update({
       where: { id: userId },
