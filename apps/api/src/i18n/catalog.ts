@@ -439,9 +439,19 @@ export const CATALOG: readonly Entry[] = [
     'Fase {phase}: solo queda un jugador, la fase anterior era la final.',
   ],
   [
-    'Phase {phase} : un match se joue à 2 avec 1 qualifié, ou à 3 avec 1 ou 2 qualifiés.',
-    'Phase {phase}: a match has 2 players with 1 qualifier, or 3 players with 1 or 2 qualifiers.',
-    'Fase {phase}: un partido es de 2 jugadores con 1 clasificado, o de 3 con 1 o 2 clasificados.',
+    'Phase {phase} : un match réunit 2, 3 ou 4 joueurs, avec moins de qualifiés que de joueurs.',
+    'Phase {phase}: a match has 2, 3 or 4 players, with fewer qualifiers than players.',
+    'Fase {phase}: un partido reúne 2, 3 o 4 jugadores, con menos clasificados que jugadores.',
+  ],
+  [
+    'Phase {phase} : tous les matchs doivent être identiques.',
+    'Phase {phase}: all matches must be the same.',
+    'Fase {phase}: todos los partidos deben ser iguales.',
+  ],
+  [
+    'Aucune composition ne tombe juste avec {n} joueurs.',
+    'No set-up works with {n} players.',
+    'Ninguna composición cuadra con {n} jugadores.',
   ],
   [
     'Phase {phase} : les matchs doivent réunir {expected} joueurs, pas {got}.',

@@ -68,50 +68,49 @@ const composer = (players: number, onValue?: (c: Composition) => void) => {
   return userEvent.setup();
 };
 
+const choose = (phaseTitle: string, row: 'Joueurs par match' | 'Qualifiés', n: number) =>
+  within(phase(phaseTitle).getByRole('group', { name: row })).getByRole<HTMLButtonElement>(
+    'button',
+    { name: `${n}` },
+  );
+const pressed = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true';
+
 describe('composer les phases', () => {
-  it('est prérempli, avec le compte de chaque phase', () => {
-    composer(7);
-    expect(phase('Phase 1').getByText('7 / 7 joueurs placés')).toBeTruthy();
-    expect(phase('Phase 1').getByText('→ 3 qualifiés')).toBeTruthy();
-    expect(phase('Finale').getByText('3 / 3 joueurs placés')).toBeTruthy();
-    expect(screen.getAllByRole('group')).toHaveLength(2);
+  it('est prérempli : une taille et un nombre de qualifiés par phase', () => {
+    composer(9);
+    expect(pressed(choose('Phase 1', 'Joueurs par match', 3))).toBe(true);
+    expect(pressed(choose('Phase 1', 'Qualifiés', 1))).toBe(true);
+    expect(phase('Phase 1').getByText('9 joueurs')).toBeTruthy();
+    expect(phase('Phase 1').getByText('→ 3 matchs à 3, 3 qualifiés')).toBeTruthy();
+    expect(phase('Finale').getByText('→ 1 match à 3, 1 qualifié')).toBeTruthy();
   });
 
-  it('retire la suite tant qu’une phase est incomplète, puis la prérègle de nouveau', async () => {
+  it('propose des matchs à 4 et recalcule la suite', async () => {
     let last: Composition = [];
-    const user = composer(7, (c) => (last = c));
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Moins : À 2, 1 qualifié' }));
-    expect(phase('Phase 1').getByText('5 / 7 joueurs placés')).toBeTruthy();
-    expect(screen.getAllByRole('group')).toHaveLength(1);
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Moins : À 3, 1 qualifié' }));
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Plus : À 3, 2 qualifiés' }));
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Plus : À 2, 1 qualifié' }));
+    const user = composer(8, (c) => (last = c));
+    await user.click(choose('Phase 1', 'Joueurs par match', 4));
+    await user.click(choose('Phase 1', 'Qualifiés', 3));
+    expect(phase('Phase 1').getByText('→ 2 matchs à 4, 6 qualifiés')).toBeTruthy();
     expect(last).toEqual([
       [
-        { size: 2, qualifiers: 1 },
-        { size: 2, qualifiers: 1 },
-        { size: 3, qualifiers: 2 },
+        { size: 4, qualifiers: 3 },
+        { size: 4, qualifiers: 3 },
       ],
-      ...defaultComposition(4),
+      ...defaultComposition(6),
     ]);
   });
 
-  it('n’ajoute pas un match qui dépasserait le nombre de joueurs', () => {
-    composer(7);
-    for (const name of ['À 2, 1 qualifié', 'À 3, 1 qualifié', 'À 3, 2 qualifiés']) {
-      expect(
-        phase('Phase 1')
-          .getByRole('button', { name: `Plus : ${name}` })
-          .hasAttribute('disabled'),
-      ).toBe(true);
-    }
+  it('grise ce qui ne tombe pas juste', () => {
+    composer(9);
+    expect(choose('Phase 1', 'Joueurs par match', 2).disabled).toBe(true);
+    expect(choose('Phase 1', 'Joueurs par match', 4).disabled).toBe(true);
+    expect(choose('Phase 1', 'Qualifiés', 2).disabled).toBe(false);
+    expect(choose('Phase 1', 'Qualifiés', 3).disabled).toBe(true);
   });
 
-  it('reste court à 256 joueurs : trois lignes par phase, jamais une par match', () => {
+  it('reste court à 256 joueurs : deux rangées par phase, jamais une ligne par match', () => {
     composer(256);
-    const groups = screen.getAllByRole('group');
-    expect(groups.length).toBe(defaultComposition(256).length);
-    for (const g of groups) expect(within(g).getAllByRole('status')).toHaveLength(3);
+    expect(screen.getAllByRole('button')).toHaveLength(defaultComposition(256).length * 6);
   });
 });
 
@@ -131,7 +130,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   id: 't1',
   name: 'Coupe',
   format: 'CUSTOM',
-  capacity: 7,
+  capacity: 6,
   status: 'CHECK_IN',
   publicSlug: 's'.repeat(22),
   forfeitScore: 1,
@@ -144,7 +143,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   drawSeed: null,
   holder: { id: 'u1', username: 'alice' },
   handoverTo: null,
-  registrations: regs(7),
+  registrations: regs(6),
   ...over,
 });
 
@@ -187,36 +186,54 @@ describe('onglet Tirage', () => {
     handlers[DRAW] = () => ({ status: 201, body: {} });
     const user = renderAt('/tournois/t1/tirage');
     await user.click(await screen.findByRole('button', { name: 'Faire le tirage' }));
-    await waitFor(() => expect(sent(DRAW)).toEqual({ composition: defaultComposition(7) }));
+    await waitFor(() => expect(sent(DRAW)).toEqual({ composition: defaultComposition(6) }));
   });
 
-  it('bloque le tirage tant que le parcours est incomplet', async () => {
-    signedIn(() => tournament());
+  it('à 7 présents, bloque le tirage et propose d’ajouter un fictif', async () => {
+    signedIn(() => tournament({ capacity: 8, registrations: regs(7) }));
+    handlers[DRAW] = () => ({ status: 201, body: {} });
     const user = renderAt('/tournois/t1/tirage');
-    await screen.findByRole('group', { name: 'Phase 1' });
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Moins : À 2, 1 qualifié' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Avec 7 joueurs, aucune composition ne tombe juste.',
+    );
     expect(screen.getByRole('button', { name: 'Faire le tirage' }).hasAttribute('disabled')).toBe(
       true,
     );
+    await user.click(screen.getByRole('button', { name: 'Ajouter 1 joueur fictif' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Faire le tirage' }));
+    await waitFor(() =>
+      expect(sent(DRAW)).toEqual({ composition: defaultComposition(8), fictitious: 1 }),
+    );
+  });
+
+  it('sans place libre, dit combien marquer absents', async () => {
+    signedIn(() => tournament({ capacity: 7, registrations: regs(7) }));
+    renderAt('/tournois/t1/tirage');
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Pour jouer à 6, marque 1 joueur absent au pointage.',
+    );
+    expect(screen.queryByRole('button', { name: /^Ajouter \d+ joueur/ })).toBeNull();
   });
 
   it('prérègle de nouveau quand le nombre de joueurs change, et le dit', async () => {
     signedIn(() => tournament({ capacity: 8 }));
-    handlers[DRAW] = () => ({ status: 201, body: {} });
     const user = renderAt('/tournois/t1/tirage');
     await screen.findByRole('group', { name: 'Phase 1' });
-    await user.click(phase('Phase 1').getByRole('button', { name: 'Moins : À 2, 1 qualifié' }));
+    await user.click(
+      within(phase('Phase 1').getByRole('group', { name: 'Joueurs par match' })).getByRole(
+        'button',
+        { name: '3' },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Ajouter un joueur fictif' }));
     await user.click(screen.getByRole('button', { name: 'Ajouter un joueur fictif' }));
     expect(
       screen.getByText(
         'Le nombre de joueurs a changé : la composition a été préremplie de nouveau.',
       ),
     ).toBeTruthy();
-    expect(phase('Phase 1').getByText('8 / 8 joueurs placés')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Faire le tirage' }));
-    await waitFor(() =>
-      expect(sent(DRAW)).toEqual({ composition: defaultComposition(8), fictitious: 1 }),
-    );
+    expect(phase('Phase 1').getByText('8 joueurs')).toBeTruthy();
   });
 
   it('change entre classique et personnalisée avant le tirage', async () => {
@@ -240,17 +257,21 @@ describe('onglet Tirage', () => {
 
 describe('après le tirage', () => {
   const drawn = (recomposableFrom: number | null): PhasesView => {
-    const d = drawPhases(IDS, 'seed', defaultComposition(7));
+    const d = drawPhases(IDS.slice(0, 6), 'seed', defaultComposition(6));
     const resolved = resolvePhases(d, {});
     return {
       format: 'CUSTOM',
       status: 'STARTED',
       seed: 'seed',
       drawnAt: '2026-12-02T10:05:00Z',
-      initialPlayers: IDS,
+      initialPlayers: IDS.slice(0, 6),
       forfeitScore: 1,
       allowDraws: false,
-      players: IDS.map((id) => ({ id, platoName: `joueur_${id}`, status: 'ACCEPTED' as const })),
+      players: IDS.slice(0, 6).map((id) => ({
+        id,
+        platoName: `joueur_${id}`,
+        status: 'ACCEPTED' as const,
+      })),
       versions: {},
       forfeits: {},
       fictitious: [],
@@ -271,9 +292,12 @@ describe('après le tirage', () => {
     handlers[PUT] = () => ({ body: drawn(2) });
     const user = renderAt('/tournois/t1/tirage');
     await user.click(await screen.findByText('Modifier les phases à venir'));
-    // La phase 2 est une finale à trois : on la remplace par un match à 2 puis la finale.
-    await user.click(phase('Finale').getByRole('button', { name: 'Moins : À 3, 1 qualifié' }));
-    await user.click(phase('Phase 2').getByRole('button', { name: 'Plus : À 3, 2 qualifiés' }));
+    // La phase 2 est une finale à trois : 2 qualifiés sur 3, puis un duel.
+    await user.click(
+      within(phase('Finale').getByRole('group', { name: 'Qualifiés' })).getByRole('button', {
+        name: '2',
+      }),
+    );
     await user.click(screen.getByRole('button', { name: 'Enregistrer les phases' }));
     await waitFor(() =>
       expect(sent(PUT)).toEqual({

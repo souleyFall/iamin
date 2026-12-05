@@ -1,23 +1,20 @@
-import { type Composition, defaultComposition, type MatchSpec } from '@iamin/engine';
+import { type Composition, defaultComposition, type MatchSpec, phaseOptions } from '@iamin/engine';
 import { useId } from 'react';
 import { useI18n } from '../lib/i18n';
-import type { MessageKey } from '../lib/i18n/messages';
 import { phaseName } from '../lib/labels';
-import { Icon } from './Icon';
 
-/** Les trois sortes de matchs : une ligne chacune, quel que soit le nombre de joueurs. */
-const KINDS: readonly (MatchSpec & { label: MessageKey })[] = [
-  { size: 2, qualifiers: 1, label: 'phases.kind.duel' },
-  { size: 3, qualifiers: 1, label: 'phases.kind.trio' },
-  { size: 3, qualifiers: 2, label: 'phases.kind.trioTwo' },
-];
+const SIZES = [2, 3, 4] as const;
+const QUALIFIERS = [1, 2, 3] as const;
 
-const seats = (matches: MatchSpec[]) => matches.reduce((n, m) => n + m.size, 0);
 const through = (matches: MatchSpec[]) => matches.reduce((n, m) => n + m.qualifiers, 0);
 
-/** La suite préremplie d'une phase complète : rien après la finale. */
-const following = (matches: MatchSpec[]): Composition =>
-  through(matches) > 1 ? defaultComposition(through(matches)) : [];
+/** Le réglage commun d'une phase ; `null` pour une phase mélangée (tirage d'avant D38). */
+const specOf = (matches: MatchSpec[]): MatchSpec | null => {
+  const [head] = matches;
+  return head && matches.every((m) => m.size === head.size && m.qualifiers === head.qualifiers)
+    ? head
+    : null;
+};
 
 interface Props {
   /** Joueurs qui entrent dans la première phase composée. */
@@ -30,76 +27,73 @@ interface Props {
 }
 
 /**
- * Composer le parcours : pour chaque phase, combien de matchs de chaque sorte. La phase suivante
- * apparaît, préremplie, dès que tous les joueurs de la précédente sont placés.
+ * Composer le parcours : pour chaque phase, la taille des matchs et le nombre de qualifiés. Le nombre
+ * de matchs en découle, et la suite se préremplit. Seuls les réglages qui mènent à une finale sont
+ * actifs.
  */
 export function PhaseComposer({ players, value, onChange, disabled, firstPhase = 1 }: Props) {
   const { t, tn } = useI18n();
   const id = useId();
 
-  function setCount(index: number, kind: MatchSpec, count: number, entrants: number) {
-    const current = value[index] ?? [];
-    const matches = KINDS.flatMap((k) => {
-      const same = k.size === kind.size && k.qualifiers === kind.qualifiers;
-      const n = same
-        ? count
-        : current.filter((m) => m.size === k.size && m.qualifiers === k.qualifiers).length;
-      return Array.from({ length: n }, () => ({ size: k.size, qualifiers: k.qualifiers }));
-    });
-    const complete = seats(matches) === entrants;
-    onChange([...value.slice(0, index), matches, ...(complete ? following(matches) : [])]);
+  function pick(index: number, spec: MatchSpec, entrants: number) {
+    const matches = Array.from({ length: entrants / spec.size }, () => ({ ...spec }));
+    const left = through(matches);
+    onChange([...value.slice(0, index), matches, ...(left > 1 ? defaultComposition(left) : [])]);
   }
 
   return (
     <div className="phases">
       {value.map((matches, i) => {
         const entrants = i === 0 ? players : through(value[i - 1] ?? []);
-        const placed = seats(matches);
-        const complete = placed === entrants;
-        const isFinal = complete && matches.length === 1 && matches[0]?.qualifiers === 1;
+        const spec = specOf(matches);
+        const options = phaseOptions(entrants);
         const number = firstPhase + i;
+        const isFinal = matches.length === 1 && matches[0]?.qualifiers === 1;
         const title = phaseName(number, isFinal ? number : number + 1, t);
+        const row = (
+          label: string,
+          values: readonly number[],
+          current: number | undefined,
+          optionFor: (n: number) => MatchSpec | undefined,
+        ) => (
+          <div className="phase-row" role="group" aria-label={label}>
+            <span aria-hidden="true">{label}</span>
+            <div className="segmented">
+              {values.map((n) => {
+                const option = optionFor(n);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={current === n}
+                    disabled={disabled || !option}
+                    onClick={() => option && pick(i, option, entrants)}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
         return (
           <div className="phase-card" key={number} role="group" aria-labelledby={`${id}-${number}`}>
             <h3 className="phase-title" id={`${id}-${number}`}>
               {title}
             </h3>
-            {KINDS.map((kind) => {
-              const label = t(kind.label);
-              const count = matches.filter(
-                (m) => m.size === kind.size && m.qualifiers === kind.qualifiers,
-              ).length;
-              return (
-                <div className="phase-line" key={kind.label}>
-                  <span>{label}</span>
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label={t('phases.less', { kind: label })}
-                    disabled={disabled || count === 0}
-                    onClick={() => setCount(i, kind, count - 1, entrants)}
-                  >
-                    <Icon name="minus" stroke={2.5} />
-                  </button>
-                  <output className="bots-count tabular" aria-label={label}>
-                    {count}
-                  </output>
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label={t('phases.more', { kind: label })}
-                    disabled={disabled || placed + kind.size > entrants}
-                    onClick={() => setCount(i, kind, count + 1, entrants)}
-                  >
-                    <Icon name="plus" stroke={2.5} />
-                  </button>
-                </div>
-              );
+            <p className="hint">{tn('phases.entrants', entrants)}</p>
+            {row(t('phases.size'), SIZES, spec?.size, (size) => {
+              const same = options.filter((o) => o.size === size);
+              return same.find((o) => o.qualifiers === spec?.qualifiers) ?? same[0];
             })}
-            <p className={complete ? 'phase-total' : 'phase-total is-short'}>
-              <span>{t('phases.placed', { n: placed, total: entrants })}</span>
-              {complete && <span>→ {tn('phases.through', through(matches))}</span>}
-            </p>
+            {row(t('phases.qualifiers'), QUALIFIERS, spec?.qualifiers, (q) =>
+              options.find((o) => o.size === spec?.size && o.qualifiers === q),
+            )}
+            {spec && (
+              <p className="phase-total">
+                {`→ ${tn('phases.matches', matches.length, { size: spec.size })}, ${tn('phases.through', through(matches))}`}
+              </p>
+            )}
           </div>
         );
       })}

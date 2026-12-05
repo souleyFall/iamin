@@ -23,8 +23,8 @@ const codeSchema = z.string().regex(/^[RP]\d{1,3}M\d{1,3}$/, 'Code de match inva
 // Élimination personnalisée : la forme du parcours. Le moteur vérifie que les nombres tombent juste.
 const matchSpec = z
   .object({
-    size: z.union([z.literal(2), z.literal(3)]),
-    qualifiers: z.union([z.literal(1), z.literal(2)]),
+    size: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+    qualifiers: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   })
   .strict();
 const compositionSchema = z.array(z.array(matchSpec).min(1).max(128)).min(1).max(255);
@@ -45,11 +45,11 @@ const resultSchema = z.union([
   // Élimination directe : on désigne le vainqueur, sans score.
   z.object({ winner: z.enum(['a', 'b']), version: version.optional() }).strict(),
   z.object({ forfeit: z.enum(['a', 'b']), version: version.optional() }).strict(),
-  // Élimination personnalisée : les qualifiés et les forfaits d'un match à 2 ou 3.
+  // Élimination personnalisée : les qualifiés et les forfaits d'un match à 2, 3 ou 4.
   z
     .object({
-      qualified: z.array(idSchema).min(1).max(2),
-      forfeits: z.array(idSchema).max(2).optional(),
+      qualified: z.array(idSchema).min(1).max(3),
+      forfeits: z.array(idSchema).max(3).optional(),
       version: version.optional(),
     })
     .strict(),

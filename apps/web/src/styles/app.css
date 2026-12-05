@@ -1590,22 +1590,6 @@ textarea.input {
   font-family: var(--font-display);
   font-size: 18px;
 }
-.phase-line {
-  display: grid;
-  grid-template-columns: 1fr auto 2.5ch auto;
-  align-items: center;
-  gap: 8px;
-}
-.phase-line .bots-count {
-  font-size: 22px;
-}
-.phase-card .step-btn {
-  width: 44px;
-  height: 44px;
-}
-.phase-card .step-btn:disabled {
-  opacity: 0.4;
-}
 .phase-total {
   display: flex;
   flex-wrap: wrap;
@@ -1614,9 +1598,6 @@ textarea.input {
   margin: 0;
   color: var(--ok);
   font-weight: 600;
-}
-.phase-total.is-short {
-  color: var(--muted);
 }
 
 /* ----- Élimination classique : nombre qui ne tombe pas juste ----- */
@@ -1635,4 +1616,9 @@ textarea.input {
 .classic-actions .btn {
   flex: 1 1 auto;
   min-height: 44px;
+}
+
+.phase-row {
+  display: grid;
+  gap: 4px;
 }
