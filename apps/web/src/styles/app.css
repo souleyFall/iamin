@@ -474,6 +474,8 @@ ul {
 /* ----- Onglets ----- */
 .tabs {
   display: flex;
+  /* Sinon une page longue écrase la barre : son défilement horizontal met sa hauteur minimale à 0. */
+  flex-shrink: 0;
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
