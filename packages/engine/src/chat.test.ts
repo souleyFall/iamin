@@ -19,7 +19,7 @@ describe('cleanName', () => {
   it('supprime retours à la ligne, tabulations et caractères de contrôle', () => {
     expect(cleanName('Ali\nFAUX : 2-0 Bob')).toBe('Ali FAUX : 2-0 Bob');
     expect(cleanName('  a\t\tb  ')).toBe('a b');
-    expect(cleanName('x\u0000y‮z')).toBe('x y z');
+    expect(cleanName('x\u0000y\u202Ez')).toBe('x y z');
   });
 
   it('garde les accents et les pseudos ordinaires', () => {

@@ -11,6 +11,7 @@ export default defineConfig(
       '**/dist/**',
       '**/dist-demo/**',
       '**/node_modules/**',
+      '.claude/worktrees/**', // autres copies de travail du dépôt, vérifiées sur leur propre branche
       '**/src/generated/**', // client Prisma généré : jamais relu ni modifié à la main
       'docs/**',
       'pnpm-lock.yaml',

@@ -5,7 +5,15 @@ import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '../config';
 import { readSessionToken, sessionCookieName } from './cookies';
-import { hashPassword, newToken, safeEqual, sha256, verifyPassword } from './crypto';
+import {
+  decryptSecret,
+  encryptSecret,
+  hashPassword,
+  newToken,
+  safeEqual,
+  sha256,
+  verifyPassword,
+} from './crypto';
 import { OriginGuard, ROLES, RolesGuard } from './guards';
 import { LoginThrottle } from './login-throttle';
 import { parseBody, passwordSchema, platoUsernameSchema, usernameSchema } from './schemas';
@@ -42,6 +50,16 @@ describe('crypto', () => {
     expect(await verifyPassword(h, password)).toBe(true);
     expect(await verifyPassword(h, randomBytes(12).toString('hex'))).toBe(false);
     expect(await verifyPassword('pas une empreinte', 'x')).toBe(false);
+  });
+
+  it('déchiffre un secret, mais refuse une étiquette d’authentification tronquée', () => {
+    const key = randomBytes(32);
+    const stored = encryptSecret(key, 'secret à protéger');
+    expect(decryptSecret(key, stored)).toBe('secret à protéger');
+    const [version, iv, tag, data] = stored.split('.') as [string, string, string, string];
+    // Sans longueur imposée, Node accepte une étiquette réduite à 4 octets, bien plus facile à forger.
+    const short = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
+    expect(() => decryptSecret(key, [version, iv, short, data].join('.'))).toThrow();
   });
 
   it('calcule une empreinte SHA-256 stable et compare en temps constant', () => {
@@ -88,7 +106,7 @@ describe('schemas', () => {
   it('refuse un pseudo Plato avec retour à la ligne ou caractère de contrôle', () => {
     expect(platoUsernameSchema.safeParse('Zoé_92').success).toBe(true);
     expect(platoUsernameSchema.safeParse('a\nb').success).toBe(false);
-    expect(platoUsernameSchema.safeParse('a‮b').success).toBe(false);
+    expect(platoUsernameSchema.safeParse('a\u202Eb').success).toBe(false);
   });
 
   it('ne renvoie jamais la valeur reçue dans l’erreur de validation', () => {
