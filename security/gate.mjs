@@ -172,7 +172,7 @@ export function parseSchemathesis(xml) {
 
 // --- exécution -------------------------------------------------------------
 
-const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8").replace(/^﻿/, ""));
+const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
 
 function run(cmd, args, cwd) {
   const r = spawnSync(cmd, args, {
