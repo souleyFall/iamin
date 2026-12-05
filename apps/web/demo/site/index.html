@@ -14,65 +14,84 @@
   <body>
     <main class="lp">
       <header class="lp-hero">
-        <p class="lp-brand">i-am-in</p>
-        <h1>Vos tournois Plato, sans prise de tête</h1>
+        <div class="lp-top">
+          <p class="lp-brand">i-am-in</p>
+          <div class="lp-langs" role="group" aria-label="Language">
+            <button type="button" data-lang="fr" lang="fr" aria-pressed="true">Français</button>
+            <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+            <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+          </div>
+        </div>
+        <h1 data-t="headline">Vos tournois Plato, sans prise de tête</h1>
         <p class="lp-free">
-          <strong>100 % gratuit</strong><span>0 €, sans abonnement ni option payante</span>
+          <strong data-t="free">100 % gratuit</strong
+          ><span data-t="freeNote">0 €, sans abonnement ni option payante</span>
         </p>
-        <p class="lp-lead">
+        <p class="lp-lead" data-t="lead">
           Pour les proprios de groupe : inscriptions, tirage au sort et résultats au même endroit.
           Fait par quelqu’un qui aime Plato.
         </p>
-        <a class="lp-cta" href="/demo">Essayer la démo</a>
-        <p class="lp-note">Sans compte. Rien n’est enregistré.</p>
+        <a class="lp-cta" href="/demo" data-t="tryDemo">Essayer la démo</a>
+        <p class="lp-note" data-t="noAccount">Sans compte. Rien n’est enregistré.</p>
       </header>
 
       <section aria-labelledby="video">
-        <h2 id="video">En 30 secondes</h2>
+        <h2 id="video" data-t="videoTitle">En 30 secondes</h2>
         <video
           controls
           playsinline
           preload="metadata"
-          poster="/presentation.jpg"
+          poster="/presentation-fr.jpg"
           width="720"
           height="1280"
         >
-          <source src="/presentation.mp4" type="video/mp4" />
+          <source src="/presentation-fr.mp4" type="video/mp4" />
         </video>
       </section>
 
       <section aria-labelledby="etapes">
-        <h2 id="etapes">Comment ça se passe</h2>
+        <h2 id="etapes" data-t="stepsTitle">Comment ça se passe</h2>
         <ol class="lp-steps">
           <li>
-            <h3>Partagez un lien</h3>
-            <p>Les joueurs s’inscrivent avec leur pseudo. La liste d’attente se gère seule.</p>
+            <h3 data-t="step1">Partagez un lien</h3>
+            <p data-t="step1Text">
+              Les joueurs s’inscrivent avec leur pseudo. La liste d’attente se gère seule.
+            </p>
           </li>
           <li>
-            <h3>Pointez, puis tirez au sort</h3>
-            <p>Élimination directe, matchs à 2, 3 ou 4, ou ligue. Le tirage est vérifiable.</p>
+            <h3 data-t="step2">Pointez, puis tirez au sort</h3>
+            <p data-t="step2Text">
+              Élimination directe, matchs à 2, 3 ou 4, ou ligue. Le tirage est vérifiable.
+            </p>
           </li>
           <li>
-            <h3>Notez les résultats</h3>
-            <p>Le tableau avance jusqu’au vainqueur, et le texte pour le chat est prêt à coller.</p>
+            <h3 data-t="step3">Notez les résultats</h3>
+            <p data-t="step3Text">
+              Le tableau avance jusqu’au vainqueur, et le texte pour le chat est prêt à coller.
+            </p>
           </li>
         </ol>
       </section>
 
       <section aria-labelledby="contact" class="lp-contact">
-        <h2 id="contact">Vous voulez l’utiliser dans votre groupe ?</h2>
-        <p>Écrivez-moi, c’est gratuit.</p>
-        <a class="lp-cta" href="https://platoapp.com/link/1sil86v7vwie6" rel="noopener">
+        <h2 id="contact" data-t="contactTitle">Vous voulez l’utiliser dans votre groupe ?</h2>
+        <p data-t="contactText">Écrivez-moi, c’est gratuit.</p>
+        <a
+          class="lp-cta"
+          href="https://platoapp.com/link/1sil86v7vwie6"
+          rel="noopener"
+          data-t="addMe"
+        >
           M’ajouter sur Plato
         </a>
         <p class="lp-discord">
-          Sur Discord : <code id="pseudo">souley___</code>
-          <button type="button" id="copier">Copier</button>
+          <span data-t="discord">Sur Discord :</span> <code id="pseudo">souley___</code>
+          <button type="button" id="copier" data-t="copy">Copier</button>
           <span id="copie" role="status"></span>
         </p>
       </section>
 
-      <footer>Projet indépendant, non affilié à Plato.</footer>
+      <footer data-t="footer">Projet indépendant, non affilié à Plato.</footer>
     </main>
   </body>
 </html>

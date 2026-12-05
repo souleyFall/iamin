@@ -10,9 +10,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preview } from 'vite';
+import { TEXTS } from './texts.mjs';
 
 const FPS = 30;
 const SECONDS = 30;
+const LOCALE_TAGS = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' };
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,7 +38,6 @@ async function openBrowser() {
     '--remote-debugging-port=0',
     '--allow-file-access-from-files',
     '--hide-scrollbars',
-    '--lang=fr-FR',
     `--user-data-dir=${profile}`,
     'about:blank',
   ]);
@@ -111,75 +112,84 @@ const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 const browser = await openBrowser();
 try {
   await browser.send('Page.enable');
-  await browser.size(390, 760, 2);
-  // Le thème sombre de l'application, comme la page de présentation.
-  await browser.send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-color-scheme', value: 'dark' }],
-  });
-  await browser.send('Emulation.setLocaleOverride', { locale: 'fr-FR' });
-  const screens = {};
-  const capture = async (name, ...steps) => {
-    await browser.send('Page.navigate', { url: `${base}/demo` });
-    await wait(900);
-    for (const step of steps) await browser.run(click(step));
-    // Le bandeau « démo » n'a rien à faire dans la vidéo.
-    await browser.run(
-      `document.querySelector('.demo-bar')?.remove(); document.fonts.ready.then(() => 1)`,
-    );
-    // L'adresse de la machine qui rend la vidéo n'a pas à s'y voir.
-    await browser.run(
-      `document.querySelectorAll('code').forEach((c) => (c.textContent = 'i-am-in : le lien de votre tournoi'))`,
-    );
-    await wait(300);
-    screens[name] = await browser.shot();
-  };
-  await capture('inscrits', 'Soirée débutants');
-  await capture('pointage', 'Tournoi du samedi', 'Pointage');
-  await capture('jeu', 'Coupe des clans', 'En jeu');
-  await capture('vainqueur', 'Ligue du mercredi', 'En jeu');
+  for (const [lang, text] of Object.entries(TEXTS)) {
+    await browser.size(390, 760, 2);
+    // Le thème sombre de l'application, comme la page de présentation.
+    await browser.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+    });
+    // La démo suit la préférence de langue ; ses exemples sont réécrits à chaque langue.
+    await browser.send('Emulation.setLocaleOverride', { locale: LOCALE_TAGS[lang] });
+    await browser.send('Page.navigate', { url: `${base}/` });
+    await wait(600);
+    await browser.run(`localStorage.setItem('iamin-lang', '${lang}'); sessionStorage.clear()`);
+    const screens = {};
+    const capture = async (name, ...steps) => {
+      await browser.send('Page.navigate', { url: `${base}/demo` });
+      await wait(900);
+      for (const step of steps) await browser.run(click(step));
+      // Le bandeau « démo » n'a rien à faire dans la vidéo.
+      await browser.run(
+        `document.querySelector('.demo-bar')?.remove(); document.fonts.ready.then(() => 1)`,
+      );
+      // L'adresse de la machine qui rend la vidéo n'a pas à s'y voir.
+      await browser.run(
+        `document.querySelectorAll('code').forEach((c) => (c.textContent = ${JSON.stringify(text.link)}))`,
+      );
+      await wait(300);
+      screens[name] = await browser.shot();
+    };
+    for (const [name, steps] of Object.entries(text.screens)) await capture(name, ...steps);
 
-  await browser.size(720, 1280, 1);
-  await browser.send('Page.navigate', { url: pathToFileURL(here('./scene.html')).href });
-  await wait(600);
-  await browser.run(`Promise.all(Object.entries(${JSON.stringify(screens)}).map(([id, data]) => {
-    const img = document.getElementById(id);
-    img.src = 'data:image/jpeg;base64,' + data;
-    return img.decode();
-  })).then(() => document.fonts.ready).then(() => 1)`);
+    await browser.size(720, 1280, 1);
+    await browser.send('Page.navigate', { url: pathToFileURL(here('./scene.html')).href });
+    await wait(600);
+    await browser.run(`for (const [key, value] of Object.entries(${JSON.stringify(text.html)})) {
+      for (const el of document.querySelectorAll('[data-t="' + key + '"]')) el.innerHTML = value;
+    }`);
+    await browser.run(`Promise.all(Object.entries(${JSON.stringify(screens)}).map(([id, data]) => {
+      const img = document.getElementById(id);
+      img.src = 'data:image/jpeg;base64,' + data;
+      return img.decode();
+    })).then(() => document.fonts.ready).then(() => 1)`);
 
-  const video = here('../public/presentation.mp4');
-  const ffmpeg = spawn(
-    'ffmpeg',
-    ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', `${FPS}`, '-i', '-']
-      // yuv420p et faststart : lisible partout, et la lecture commence sans tout télécharger.
-      .concat([
-        '-c:v',
-        'libx264',
-        '-crf',
-        '23',
-        '-pix_fmt',
-        'yuv420p',
-        '-movflags',
-        '+faststart',
-        video,
-      ]),
-    { stdio: ['pipe', 'inherit', 'inherit'] },
-  );
-  const done = new Promise((resolve, reject) =>
-    ffmpeg.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg : ${code}`)))),
-  );
-  for (let frame = 0; frame < SECONDS * FPS; frame++) {
-    await browser.run(`window.seek(${frame / FPS})`);
-    const image = Buffer.from(await browser.shot(), 'base64');
-    if (!ffmpeg.stdin.write(image)) await new Promise((r) => ffmpeg.stdin.once('drain', r));
+    const video = here(`../public/presentation-${lang}.mp4`);
+    const ffmpeg = spawn(
+      'ffmpeg',
+      ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', `${FPS}`, '-i', '-']
+        // yuv420p et faststart : lisible partout, et la lecture commence sans tout télécharger.
+        .concat([
+          '-c:v',
+          'libx264',
+          '-crf',
+          '23',
+          '-pix_fmt',
+          'yuv420p',
+          '-movflags',
+          '+faststart',
+          video,
+        ]),
+      { stdio: ['pipe', 'inherit', 'inherit'] },
+    );
+    const done = new Promise((resolve, reject) =>
+      ffmpeg.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg : ${code}`)))),
+    );
+    for (let frame = 0; frame < SECONDS * FPS; frame++) {
+      await browser.run(`window.seek(${frame / FPS})`);
+      const image = Buffer.from(await browser.shot(), 'base64');
+      if (!ffmpeg.stdin.write(image)) await new Promise((r) => ffmpeg.stdin.once('drain', r));
+    }
+    ffmpeg.stdin.end();
+    await done;
+
+    // Image d'attente : la scène « 100 % gratuit ».
+    await browser.run('window.seek(8)');
+    writeFileSync(
+      here(`../public/presentation-${lang}.jpg`),
+      Buffer.from(await browser.shot(), 'base64'),
+    );
+    console.log(`Vidéo rendue : ${lang}`);
   }
-  ffmpeg.stdin.end();
-  await done;
-
-  // Image d'attente : la scène « 100 % gratuit ».
-  await browser.run('window.seek(8)');
-  writeFileSync(here('../public/presentation.jpg'), Buffer.from(await browser.shot(), 'base64'));
-  console.log('Vidéo rendue.');
 } finally {
   await browser.close();
   await server.close();

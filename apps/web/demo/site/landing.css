@@ -37,8 +37,34 @@ h3 {
 section {
   margin-top: 56px;
 }
+.lp-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.lp-langs {
+  display: flex;
+  gap: 4px;
+}
+.lp-langs button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.9rem var(--font-body);
+  cursor: pointer;
+}
+.lp-langs button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
 .lp-brand {
-  margin: 0 0 14px;
+  margin: 0;
   color: var(--link);
   font: 800 1.3rem var(--font-display);
 }

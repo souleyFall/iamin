@@ -237,6 +237,7 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - L’application est présentée avant d’être hébergée : page d’accueil, vidéo et démo, construites à part (`apps/web/demo`, `pnpm --filter @iamin/web build:demo`).
 - La démo importe les écrans de l’application ; un serveur en mémoire reprend les règles de l’API. **Une règle modifiée dans l’API est à reporter dans `demo/server.ts`.**
 - La vidéo est rendue par `demo/video/render.mjs` (Chromium et ffmpeg), puis versionnée.
+- **Français, anglais, espagnol** : même préférence que l’application (`iamin-lang`), sinon la langue du navigateur ; `?lang=en` impose la langue d’un lien. Textes : `site/landing-text.ts`, `video/texts.mjs` (une vidéo par langue), refus de la démo dans `messages.ts` (le reste vient du catalogue de l’API). Les noms des tournois d’exemple restent dans la langue du premier affichage jusqu’à « Recommencer ».
 
 ## D38. Élimination personnalisée : matchs identiques par phase, jusqu’à 4 joueurs
 
