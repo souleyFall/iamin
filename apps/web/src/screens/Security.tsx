@@ -60,7 +60,11 @@ function Enable({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
   const { refresh } = useAuth();
   const { t } = useI18n();
   const [code, setCode] = useState('');
-  const setup = useMutation({ mutationFn: () => api<MfaSetup>('POST', '/auth/mfa/setup') });
+  const [password, setPassword] = useState('');
+  const setup = useMutation({
+    mutationFn: () => api<MfaSetup>('POST', '/auth/mfa/setup', { password }),
+    onSuccess: () => setPassword(''),
+  });
   const enable = useMutation({
     mutationFn: () =>
       api<{ recoveryCodes: string[] }>('POST', '/auth/mfa/enable', { code: code.trim() }),
@@ -70,21 +74,37 @@ function Enable({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
     },
   });
 
+  function start(event: FormEvent) {
+    event.preventDefault();
+    setup.mutate();
+  }
+
   if (!setup.data) {
     return (
-      <section className="panel">
+      <form className="panel" onSubmit={start}>
         <h2 className="section-title">{t('sec.enable.title')}</h2>
         <p>{t('sec.enable.intro')}</p>
+        <div className="field">
+          <label htmlFor="enable-password">{t('sec.enable.passwordLabel')}</label>
+          <input
+            id="enable-password"
+            className="input"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </div>
         <ErrorNote error={setup.error} />
         <button
-          type="button"
+          type="submit"
           className="key key-wide"
-          disabled={setup.isPending}
-          onClick={() => setup.mutate()}
+          disabled={setup.isPending || password === ''}
         >
           {t('sec.enable.start')}
         </button>
-      </section>
+      </form>
     );
   }
 

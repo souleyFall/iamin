@@ -87,6 +87,8 @@ Menaces principales : un admin d'un autre groupe, un joueur anonyme malveillant,
 | faible  | Une connexion commencée avant un changement de mot de passe aboutissait encore après                                                      | Les connexions en attente sont supprimées au changement et à la réinitialisation          |
 | faible  | Un corps de requête trop gros donnait une erreur 500                                                                                      | Réponse 413                                                                               |
 
+**Ajouté après l'audit** : activer la double authentification redemande le mot de passe (cinq erreurs bloquent quelques minutes). Une session volée ou laissée ouverte ne suffit plus pour poser un second facteur et bloquer le compte.
+
 **Attaques repoussées** : accès sans session, accès aux données d'un autre groupe, élévation de rôle, champs ajoutés au corps, CSRF et mauvaise origine, injection SQL et d'objet, traversée de chemin, contournement de la limite de débit par `X-Forwarded-For`, énumération de comptes, réutilisation d'invitation, de code de secours ou de session fermée. `pnpm audit` : aucune faille connue.
 
 **Non couvert** : test d'intrusion par un tiers, tenue à la charge et déni de service, analyse des images Docker.

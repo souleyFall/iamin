@@ -42,6 +42,7 @@ export const security = defineMessages({
     'At every sign-in, besides your password, you will enter a 6-digit code that changes every 30 seconds. You need an authenticator app on your phone: Microsoft Authenticator, Google Authenticator, Aegis or 2FAS.',
     'En cada inicio de sesión, además de la contraseña, introducirás un código de 6 dígitos que cambia cada 30 segundos. Necesitas una aplicación de autenticación en tu teléfono: Microsoft Authenticator, Google Authenticator, Aegis o 2FAS.',
   ],
+  'sec.enable.passwordLabel': ['Mot de passe', 'Password', 'Contraseña'],
   'sec.enable.start': ['Commencer', 'Start', 'Empezar'],
   'sec.enable.step1': ['1. Scanne le QR code', '1. Scan the QR code', '1. Escanea el código QR'],
   'sec.enable.step1Hint': [

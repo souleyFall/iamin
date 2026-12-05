@@ -128,6 +128,23 @@ describe.skipIf(!testDatabaseUrl)('audit de sécurité (base réelle)', () => {
     expect((await finish(pending)).status).toBe(401);
   });
 
+  it('une session seule ne suffit pas pour activer la double authentification', async () => {
+    await createUser(t.prisma, { username: 'lea', password: PASSWORD, role: Role.MEMBER });
+    const c = client();
+    await c.login('lea', PASSWORD);
+    const setup = (body?: object) => c.request('POST', '/auth/mfa/setup', body);
+
+    expect((await setup()).status).toBe(400);
+    const wrong = await setup({ password: randomPassword() });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body).toMatchObject({ message: 'Mot de passe incorrect' });
+    const lea = () => t.prisma.user.findUniqueOrThrow({ where: { username: 'lea' } });
+    expect((await lea()).totpSecretEnc).toBeNull();
+
+    expect((await setup({ password: PASSWORD })).status).toBe(201);
+    expect((await lea()).totpSecretEnc).not.toBeNull();
+  });
+
   it('un corps trop gros est refusé (413), pas traité comme une panne (500)', async () => {
     const reply = await client().request('POST', '/auth/login', { username: 'a'.repeat(200_000) });
     expect(reply.status).toBe(413);

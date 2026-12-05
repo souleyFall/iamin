@@ -150,7 +150,11 @@ describe('activation obligatoire pour le propriétaire', () => {
       body: { recoveryCodes: ['aaaaa-bbbbb', 'ccccc-ddddd', 'eeeee-fffff'] },
     });
     const u = renderApp('/securite');
-    await u.click(await screen.findByRole('button', { name: 'Commencer' }));
+    // Le mot de passe est redemandé : une session laissée ouverte ne suffit pas.
+    const start = await screen.findByRole<HTMLButtonElement>('button', { name: 'Commencer' });
+    expect(start.disabled).toBe(true);
+    await u.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-de-test');
+    await u.click(start);
     // Le QR code est dessiné dans la page (SVG) : aucune image ni service externe.
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeTruthy();
     expect(screen.getByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')).toBeTruthy();
@@ -158,6 +162,9 @@ describe('activation obligatoire pour le propriétaire', () => {
     await u.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeTruthy();
     expect(screen.getByText('aaaaa-bbbbb')).toBeTruthy();
+    expect(calls.find((c) => c.key === 'POST /auth/mfa/setup')?.body).toEqual({
+      password: 'un-mot-de-passe-de-test',
+    });
     expect(calls.find((c) => c.key === 'POST /auth/mfa/enable')?.body).toEqual({ code: '654321' });
 
     // On ne peut pas terminer sans avoir confirmé avoir gardé les codes.
