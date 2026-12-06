@@ -116,7 +116,14 @@ describe('propriétaire : le tableau de bord remplace tournois et groupes', () =
   it('n’a ni « Tournois » ni « Groupe » dans la navigation, ni menu de groupe', async () => {
     renderAt('/apercu');
     await screen.findByRole('heading', { name: 'Tableau de bord' });
-    expect(navLinks()).toEqual(['/apercu', '/moi', '/super-admins', '/retours', '/securite']);
+    expect(navLinks()).toEqual([
+      '/apercu',
+      '/moi',
+      '/super-admins',
+      '/retours',
+      '/tickets',
+      '/securite',
+    ]);
     expect(screen.queryByRole('combobox', { name: 'Groupe actif' })).toBeNull();
   });
 

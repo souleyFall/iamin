@@ -7,6 +7,7 @@ import { overview } from './overview';
 import { play } from './play';
 import { privacy } from './privacy';
 import { publicPage } from './public';
+import { reset } from './reset';
 import { security } from './security';
 import { tournaments } from './tournaments';
 
@@ -28,6 +29,7 @@ export const PARTS = [
   publicPage,
   overview,
   privacy,
+  reset,
 ] as const;
 
 export const MESSAGES = Object.assign({}, ...PARTS) as typeof common &
@@ -40,6 +42,7 @@ export const MESSAGES = Object.assign({}, ...PARTS) as typeof common &
   typeof auth &
   typeof publicPage &
   typeof overview &
-  typeof privacy;
+  typeof privacy &
+  typeof reset;
 
 export type MessageKey = keyof typeof MESSAGES;

@@ -19,7 +19,9 @@ export function reportError(kind: ClientErrorKind, error: unknown): void {
   if (sent.has(message)) return;
   sent.add(message);
   const stack = error instanceof Error ? error.stack?.slice(0, 1500) : undefined;
-  const page = window.location.pathname.slice(0, 200);
+  const page = window.location.pathname
+    .replace(/^\/(invitation|reinitialisation)\/.+/, '/$1/:jeton')
+    .slice(0, 200);
   // Pas de `api()` : un échec d'envoi ne doit jamais provoquer une nouvelle erreur.
   void fetch(`${API_URL}/public/client-errors`, {
     method: 'POST',

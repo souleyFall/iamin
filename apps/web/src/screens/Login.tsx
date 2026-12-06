@@ -128,6 +128,7 @@ export function Login() {
         <button className="key key-wide" type="submit" disabled={busy}>
           {challenge === null ? t('login.submit') : t('login.validate')}
         </button>
+        {challenge === null && <Link to="/mot-de-passe-oublie">{t('reset.forgot')}</Link>}
       </form>
       <p className="notice-standalone">
         {t('common.disclaimer')} <Link to="/avis">{t('fb.title')}</Link> · <PrivacyLink />
