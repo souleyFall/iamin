@@ -246,10 +246,21 @@ export class MfaService {
     }
     if (!user.totpEnabledAt)
       throw new ConflictException('La double authentification n’est pas active');
+    // Verrou par compte, comme à l'activation : sans lui, la réponse « mot de passe incorrect »
+    // permettrait de deviner le mot de passe sans connaître aucun code.
+    const key = `disable:${userId}`;
+    if (this.throttle.isLocked(key)) {
+      throw new HttpException(TOO_MANY_PASSWORDS, HttpStatus.TOO_MANY_REQUESTS);
+    }
     if (!(await verifyPassword(user.passwordHash, password))) {
+      this.throttle.recordFailure(key);
       throw new UnauthorizedException('Mot de passe incorrect');
     }
-    if (!(await this.verify(user, code, now))) throw new UnauthorizedException(CODE_INVALID);
+    if (!(await this.verify(user, code, now))) {
+      this.throttle.recordFailure(key);
+      throw new UnauthorizedException(CODE_INVALID);
+    }
+    this.throttle.reset(key);
     await this.prisma.$transaction([
       this.prisma.recoveryCode.deleteMany({ where: { userId } }),
       this.prisma.user.update({

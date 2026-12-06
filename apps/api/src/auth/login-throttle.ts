@@ -37,6 +37,14 @@ export class LoginThrottle {
     if (this.failures.size > this.maxTracked) this.evictExpired(now);
   }
 
+  /** Rend une tentative réservée d'avance, quand elle s'avère réussie. */
+  release(key: string): void {
+    const entry = this.failures.get(key);
+    if (!entry) return;
+    entry.count--;
+    if (entry.count <= 0) this.failures.delete(key);
+  }
+
   reset(key: string): void {
     this.failures.delete(key);
   }

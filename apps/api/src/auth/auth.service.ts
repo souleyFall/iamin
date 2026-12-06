@@ -99,17 +99,20 @@ export class AuthService {
       throw new HttpException(TOO_MANY, HttpStatus.TOO_MANY_REQUESTS);
     }
 
+    // La tentative est comptée tout de suite, avant toute attente : des requêtes lancées en même
+    // temps ne passent pas toutes le contrôle ci-dessus. Un succès la rend plus bas.
+    this.pairThrottle.recordFailure(pairKey);
+    this.accountThrottle.recordFailure(username);
     const user = await this.prisma.user.findUnique({ where: { username } });
     const valid = await verifyPassword(user?.passwordHash ?? (await this.getDummyHash()), password);
     if (!user || !valid) {
-      this.pairThrottle.recordFailure(pairKey);
-      this.accountThrottle.recordFailure(username);
       if (user) await this.security.recordOnce(user.id, 'LOGIN_FAILED', ctx.device);
       throw new UnauthorizedException(LOGIN_FAILED);
     }
 
     // Seul le compteur de cette adresse repart de zéro : un succès n'efface pas les échecs des autres.
     this.pairThrottle.reset(pairKey);
+    this.accountThrottle.release(username);
     if (user.totpEnabledAt) {
       return { mfaRequired: true, challenge: await this.createChallenge(user.id) };
     }
@@ -119,8 +122,28 @@ export class AuthService {
       role: user.role,
       device: ctx.device,
     });
+    await this.revokeIfCredentialsChanged(user.id, user.passwordHash, session.token);
     await this.security.record(user.id, 'LOGIN_OK', ctx.device);
     return { mfaRequired: false, user: toAuthUser(user), session };
+  }
+
+  /**
+   * Une session ouverte avec l'ancien mot de passe pendant qu'il changeait ne survit pas : le
+   * changement écrit la nouvelle empreinte avant de fermer les sessions, donc si l'empreinte a bougé
+   * après l'insertion, la fermeture a pu passer avant elle. On la supprime et on refuse.
+   */
+  private async revokeIfCredentialsChanged(
+    userId: string,
+    passwordHash: string,
+    sessionToken: string,
+  ): Promise<void> {
+    const fresh = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    if (fresh?.passwordHash === passwordHash) return;
+    await this.prisma.session.deleteMany({ where: { tokenHash: sha256(sessionToken) } });
+    throw new UnauthorizedException(LOGIN_FAILED);
   }
 
   private async createChallenge(userId: string, now = new Date()): Promise<string> {
@@ -168,6 +191,11 @@ export class AuthService {
       elevated: true,
       device: ctx.device,
     });
+    await this.revokeIfCredentialsChanged(
+      challenge.userId,
+      challenge.user.passwordHash,
+      session.token,
+    );
     await this.security.record(challenge.userId, 'LOGIN_OK', ctx.device);
     return { user: toAuthUser(challenge.user), session };
   }

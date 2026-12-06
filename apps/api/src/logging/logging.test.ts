@@ -179,7 +179,7 @@ describe('journal des requêtes et des erreurs', () => {
     expect(entry).toMatchObject({
       level: 'warn',
       kind: 'render',
-      page: '/t/mon-tournoi',
+      page: '/t/:jeton',
     });
     expect(JSON.stringify(lines)).not.toContain('jeton-perso');
   });
