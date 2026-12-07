@@ -12,6 +12,12 @@
 	admin off
 }
 
+# www renvoie vers l'adresse principale : une seule origine pour les cookies et la PWA.
+# Son certificat demande que www pointe aussi vers ce serveur (sinon seul www échoue).
+www.{$SITE_ADDRESS:localhost} {
+	redir https://{$SITE_ADDRESS:localhost}{uri} permanent
+}
+
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
 
