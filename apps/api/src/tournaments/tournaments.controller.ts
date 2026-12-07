@@ -5,7 +5,10 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Inject,
+  Ip,
   Param,
   Patch,
   Post,
@@ -24,6 +27,7 @@ import { z } from 'zod';
 import { requireAuth } from '../auth/auth.controller';
 import { Public } from '../auth/guards';
 import { parseBody, platoUsernameSchema, tokenSchema } from '../auth/schemas';
+import { ClientQuota } from './client-quota';
 import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guard';
 import { TournamentsService } from './tournaments.service';
 
@@ -179,6 +183,10 @@ export class TournamentsController {
  */
 @Controller('public')
 export class PublicTournamentsController {
+  // Une seule adresse ne doit pas remplir les 200 places d'attente d'un tournoi. 40 par jour laisse
+  // passer des joueurs partageant la même connexion ; au-delà, l'admin les ajoute à la main.
+  private readonly registrations = new ClientQuota(40, 24 * 60 * 60_000);
+
   constructor(@Inject(TournamentsService) private readonly tournaments: TournamentsService) {}
 
   @Public()
@@ -191,9 +199,22 @@ export class PublicTournamentsController {
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('tournaments/:slug/registrations')
-  async register(@Param('slug') slug: string, @Body() body: unknown) {
+  async register(@Param('slug') slug: string, @Body() body: unknown, @Ip() ip: string) {
     const { name } = parseBody(playerSchema, body);
-    return this.tournaments.register(parseBody(slugSchema, slug), name);
+    const tournament = parseBody(slugSchema, slug);
+    const release = this.registrations.take(`${ip} ${tournament}`);
+    if (!release) {
+      throw new HttpException(
+        'Trop d’inscriptions en attente, réessayez plus tard',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    try {
+      return await this.tournaments.register(tournament, name);
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   @Public()

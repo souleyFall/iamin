@@ -17,6 +17,8 @@ const PING_MS = 25_000;
 const MAX_STREAM_MS = 30 * 60_000;
 export const MAX_STREAMS = 500;
 export const MAX_STREAMS_PER_TOURNAMENT = 200;
+/** Une adresse (parfois un lieu entier derrière la même connexion) ne prend pas toute la capacité. */
+export const MAX_STREAMS_PER_CLIENT = 50;
 
 type Listener = (revision: number) => void;
 
@@ -53,6 +55,7 @@ export interface LiveMessage {
 export class LiveService implements OnModuleDestroy {
   private readonly watches = new Map<string, Watch>();
   private streams = 0;
+  private readonly clients = new Map<string, number>();
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
@@ -80,21 +83,24 @@ export class LiveService implements OnModuleDestroy {
   }
 
   /** Ouvre le flux : le tournoi doit exister et les plafonds ne doivent pas être atteints. */
-  async stream(slug: string): Promise<Observable<LiveMessage>> {
+  async stream(slug: string, client: string): Promise<Observable<LiveMessage>> {
     const tournamentId = await this.resolve(slug);
     const existing = this.watches.get(tournamentId);
-    if (
-      this.streams >= MAX_STREAMS ||
-      (existing?.listeners.size ?? 0) >= MAX_STREAMS_PER_TOURNAMENT
-    ) {
+    if (this.full(tournamentId, client)) {
       throw new HttpException('Trop de connexions en direct', HttpStatus.SERVICE_UNAVAILABLE);
     }
     const initial = existing?.revision ?? (await this.count(tournamentId));
 
     return new Observable<LiveMessage>((subscriber) => {
+      // Revérifié au moment de compter : des ouvertures simultanées passent toutes le test ci-dessus.
+      if (this.full(tournamentId, client)) {
+        subscriber.complete();
+        return undefined;
+      }
       const send: Listener = (revision) =>
         subscriber.next({ type: 'changed', data: { revision }, retry: RETRY_MS });
       this.streams += 1;
+      this.clients.set(client, (this.clients.get(client) ?? 0) + 1);
       const watch = this.watch(tournamentId, initial);
       watch.listeners.add(send);
       // Le premier message donne la révision courante : le client sait s'il a raté un changement.
@@ -108,9 +114,20 @@ export class LiveService implements OnModuleDestroy {
         clearInterval(ping);
         clearTimeout(limit);
         this.streams -= 1;
+        const left = (this.clients.get(client) ?? 1) - 1;
+        if (left > 0) this.clients.set(client, left);
+        else this.clients.delete(client);
         this.unwatch(tournamentId, send);
       };
     });
+  }
+
+  private full(tournamentId: string, client: string): boolean {
+    return (
+      this.streams >= MAX_STREAMS ||
+      (this.watches.get(tournamentId)?.listeners.size ?? 0) >= MAX_STREAMS_PER_TOURNAMENT ||
+      (this.clients.get(client) ?? 0) >= MAX_STREAMS_PER_CLIENT
+    );
   }
 
   private watch(tournamentId: string, initial: number): Watch {

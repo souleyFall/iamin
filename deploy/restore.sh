@@ -23,5 +23,9 @@ fi
 "${compose[@]}" stop web api
 "${compose[@]}" exec -T db sh -c \
   'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' <"$1"
+# Si cette étape échoue, le site reste arrêté (set -e) : c'est voulu.
+"${compose[@]}" exec -T db sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -1 -q' <deploy/after-restore.sql
 "${compose[@]}" start api web
-echo "Restauration terminée."
+echo "Restauration terminée : sessions, invitations et liens de réinitialisation fermés."
+echo "À FAIRE MAINTENANT : voir « Après une restauration » dans le README."

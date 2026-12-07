@@ -168,7 +168,9 @@ async function main() {
   const kept = [];
   const rl = createInterface({ input: process.stdin });
   const color = process.stdout.isTTY === true;
-  for await (const line of rl) {
+  for await (const read of rl) {
+    // Le journal contient du texte envoyé par n'importe qui : rien ne doit piloter le terminal.
+    const line = read.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ');
     let entry;
     try {
       entry = JSON.parse(line);
