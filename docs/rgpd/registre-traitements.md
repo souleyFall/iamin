@@ -6,6 +6,8 @@ Le RGPD s'applique à toute donnée relative à une personne identifiable, même
 
 **Contact** : pour les joueurs et les admins, le formulaire « Donner mon avis » de l'application (D23) ; pour la sécurité, les « Security advisories » privées du dépôt GitHub (voir `SECURITY.md`). La page de confidentialité affiche en plus une **adresse e-mail de contact**, réglée par `CONTACT_EMAIL` au déploiement et volontairement absente de ce dépôt public. Sans elle, le formulaire ne permet pas de répondre à la personne : elle doit être définie avant la mise en ligne.
 
+**Hébergeur (sous-traitant, article 28)** : OVHcloud (OVH SAS, France), serveur virtuel situé à Dublin (Irlande), donc dans l'Union européenne. L'accord de traitement des données d'OVH accompagne le contrat. Il vaut pour tous les traitements ci-dessous.
+
 **Information des personnes** : page publique `/confidentialite` (français, anglais, espagnol, D31). Elle décrit ce que l'application fait réellement : toute évolution de ce registre doit y être reportée.
 
 > Ce document est une analyse de bonne foi, pas un avis juridique. Les durées ci-dessous sont des propositions à confirmer avant la mise en ligne.

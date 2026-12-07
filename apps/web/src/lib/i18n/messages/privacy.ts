@@ -25,6 +25,11 @@ export const privacy = defineMessages({
     'The data controller is Souleymane Fall, as a private individual.',
     'El responsable del tratamiento es Souleymane Fall, a título personal.',
   ],
+  'privacy.who.host': [
+    'L’application et sa base de données sont hébergées par OVHcloud (OVH SAS, France), sur un serveur situé à Dublin (Irlande), dans l’Union européenne.',
+    'The app and its database are hosted by OVHcloud (OVH SAS, France), on a server located in Dublin (Ireland), in the European Union.',
+    'La aplicación y su base de datos están alojadas por OVHcloud (OVH SAS, Francia), en un servidor situado en Dublín (Irlanda), en la Unión Europea.',
+  ],
   'privacy.who.contact': [
     'Pour une question ou une demande : le formulaire « Donner mon avis », en indiquant ton pseudo Plato. Un joueur peut aussi s’adresser à un admin du groupe.',
     'For a question or a request: the “Give feedback” form, with your Plato username. A player can also ask a group admin.',
