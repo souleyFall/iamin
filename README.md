@@ -88,6 +88,12 @@ bash deploy/backup.sh
 bash deploy/restore.sh backups/iamin-AAAAMMJJTHHMMSSZ.dump
 ```
 
+**Après une restauration.** La base revient à l'état de la sauvegarde. Le script ferme les sessions, les invitations non utilisées et les liens de réinitialisation. Reste à faire à la main, tout de suite :
+
+1. refaire les effacements demandés par des personnes depuis la date de la sauvegarde (garde une note de ces demandes pendant 30 jours) ;
+2. retirer de nouveau les admins ou membres retirés depuis ;
+3. si un mot de passe, un code de secours ou la double authentification a changé depuis (surtout après un incident), le faire changer à nouveau : l'ancien est redevenu valable.
+
 Mettre à jour : `git pull` puis la commande `up -d --build` ci-dessus (quelques secondes d'interruption).
 
 ### Lire les logs

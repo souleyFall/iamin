@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { clean } from './app-logger';
 
 /** L'outil `scripts/logs.mjs` : filtrer des milliers de lignes pour retrouver un incident. */
 // Vitest s'exécute depuis apps/api : l'outil est deux dossiers plus haut.
@@ -136,5 +137,22 @@ describe('scripts/logs.mjs', () => {
     const { out, code } = run(['--level', 'bavard']);
     expect(code).toBe(2);
     expect(out).toContain('--level');
+  });
+});
+
+describe('texte envoyé par un inconnu', () => {
+  const hostile = 'a\u009bb\u202ec\u2028d';
+
+  it('est neutralisé à l’écriture', () => {
+    expect(clean(hostile)).toBe('a b c d');
+  });
+
+  it('est neutralisé à l’affichage, y compris en --json et --raw', () => {
+    const input = `${line({ level: 'warn', msg: 'x\u009by\u202ez', stack: 'p\u009bq' })}\nbrut\u009b\n`;
+    for (const args of [[], ['--json'], ['--raw']]) {
+      const out = spawnSync(process.execPath, [CLI, ...args], { input, encoding: 'utf8' }).stdout;
+      expect(out).not.toMatch(/[\u009b\u202e]/);
+      expect(out).toContain('x y z');
+    }
   });
 });

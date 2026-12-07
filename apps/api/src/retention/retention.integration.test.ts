@@ -261,4 +261,25 @@ describe.skipIf(!testDatabaseUrl)('suppressions automatiques (base réelle)', ()
     expect(await retention.run()).toEqual({ anonymized: 4, removed: 2, tickets: 1 });
     expect(await retention.run()).toEqual({ anonymized: 0, removed: 0, tickets: 0 });
   });
+  it('une inscription anonyme ne repousse pas l’effacement', async () => {
+    const { group } = await world();
+    const admin = client();
+    await admin.login('alice', PASSWORD);
+    const created = (
+      await admin.request('POST', `/groups/${group.id}/tournaments`, {
+        name: 'Jamais tiré',
+        format: 'ELIMINATION',
+        capacity: 4,
+      })
+    ).body as { id: string; publicSlug: string };
+    await admin.request('POST', `/groups/${group.id}/tournaments/${created.id}/registrations`, {
+      name: 'Nom_Ancien',
+    });
+    await age(created.id, 400);
+    const anon = new Client(t.url, undefined);
+    await anon.request('POST', `/public/tournaments/${created.publicSlug}/registrations`, {
+      name: 'Passant',
+    });
+    expect((await retention.run()).anonymized).toBe(1);
+  });
 });

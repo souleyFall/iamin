@@ -24,8 +24,8 @@ const stdoutSink: Sink = (line, level) => {
 
 /** Un texte libre ne doit ni casser la ligne JSON ni gonfler le journal. */
 export function clean(text: string, max = MAX_TEXT): string {
-  // eslint-disable-next-line no-control-regex -- on retire justement les caractères de contrôle
-  const flat = text.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  // Contrôles (C0, DEL, C1), caractères de format (sens d'écriture) et séparateurs de ligne Unicode.
+  const flat = text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max)}…` : flat;
 }
 
