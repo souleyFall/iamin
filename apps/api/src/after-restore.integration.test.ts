@@ -1,5 +1,5 @@
 /** `deploy/after-restore.sql` : ce qu'une sauvegarde remet en service doit être refermé. */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { Role } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -38,10 +38,17 @@ describe.skipIf(!testDatabaseUrl)('après une restauration (base réelle)', () =
     });
     await t.prisma.resetTicket.create({ data: { userId: user.id, tokenHash: 'r', expiresAt } });
 
-    const sql = readFileSync(resolve(process.cwd(), '../../deploy/after-restore.sql'), 'utf8');
-    for (const statement of sql.replace(/^--.*$/gm, '').split(';')) {
-      if (statement.trim()) await t.prisma.$executeRawUnsafe(statement);
-    }
+    // Le fichier entier, comme le fait restore.sh avec psql.
+    const run = spawnSync(process.execPath, [
+      resolve(process.cwd(), 'node_modules/prisma/build/index.js'),
+      'db',
+      'execute',
+      '--file',
+      resolve(process.cwd(), '../../deploy/after-restore.sql'),
+      '--url',
+      testDatabaseUrl!,
+    ]);
+    expect(run.status).toBe(0);
 
     expect(await t.prisma.session.count()).toBe(0);
     expect(await t.prisma.mfaChallenge.count()).toBe(0);
