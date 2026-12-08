@@ -30,12 +30,15 @@ function inactiveSince(cutoff: Date): Prisma.TournamentWhereInput {
   return {
     createdAt: { lt: cutoff },
     OR: [{ startsAt: null }, { startsAt: { lt: cutoff } }],
-    // L'action d'un inconnu (inscription ou retrait par le lien public) ne compte pas : sinon
-    // n'importe qui repousserait indéfiniment l'effacement.
+    // L'action d'un inconnu (inscription ou retrait par le lien public, et la montée de la liste
+    // d'attente qui en découle) ne compte pas : sinon n'importe qui repousserait l'effacement.
     events: {
       none: {
         createdAt: { gte: cutoff },
-        NOT: { actorId: null, type: { in: ['PLAYER_REGISTERED', 'PLAYER_WITHDREW'] } },
+        NOT: {
+          actorId: null,
+          type: { in: ['PLAYER_REGISTERED', 'PLAYER_WITHDREW', 'PLAYER_PROMOTED'] },
+        },
       },
     },
   };
