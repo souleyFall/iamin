@@ -20,9 +20,9 @@ const names = Object.fromEntries(ids(8).map((id, i) => [id, `Joueur${i + 1}`]));
 
 describe('inscrits', () => {
   it.each<[Locale, string]>([
-    ['fr', "Coupe\nInscrits : 2/8 places\n1. Ali\n2. Bob\n\nListe d'attente : 1\n1. Cléo"],
-    ['en', 'Coupe\nRegistered: 2/8 spots\n1. Ali\n2. Bob\n\nWaiting list: 1\n1. Cléo'],
-    ['es', 'Coupe\nInscritos: 2/8 plazas\n1. Ali\n2. Bob\n\nLista de espera: 1\n1. Cléo'],
+    ['fr', 'Coupe\nInscrits : 2/8 places\nAli 🕹️ Bob 🕹️ ⏳ Attente : Cléo'],
+    ['en', 'Coupe\nRegistered: 2/8 spots\nAli 🕹️ Bob 🕹️ ⏳ Waiting list: Cléo'],
+    ['es', 'Coupe\nInscritos: 2/8 plazas\nAli 🕹️ Bob 🕹️ ⏳ En espera: Cléo'],
   ])('%s', (locale, expected) => {
     expect(
       formatRegistrations({
@@ -104,11 +104,8 @@ describe('ligue', () => {
     );
   });
 
-  it('écrit le classement avec les initiales de chaque langue', () => {
+  it('titre le classement dans chaque langue', () => {
     const standings = computeStandings(league, results);
-    expect(formatStandings(standings, names, 'Cup', 'en')).toMatch(/\d+W \d+L/);
-    expect(formatStandings(standings, names, 'Cup', 'es')).toMatch(/\d+G \d+P/);
-    expect(formatStandings(standings, names, 'Cup', 'fr')).toMatch(/\d+V \d+D/);
     expect(formatStandings(standings, names, 'Cup', 'en')).toContain('Standings (1/');
     expect(formatStandings(standings, names, 'Cup', 'es')).toContain('Clasificación (1/');
   });

@@ -86,8 +86,8 @@ describe('chatChoices', () => {
     const choices = chatChoices(t, undefined, tr);
     expect(choices.map((c) => c.key)).toEqual(['registrations']);
     expect(choices[0]?.text).toContain('Inscrits : 4/4 places');
-    expect(choices[0]?.text).toContain("Liste d'attente : 1");
-    expect(choices[0]?.text).toContain('1. Zack_42');
+    expect(choices[0]?.text).toContain('⏳ Attente : Zack_42');
+    expect(choices[0]?.text.split('\n')).toHaveLength(3);
   });
 
   it('propose les VS et les résultats de chaque tour d’une élimination', () => {
