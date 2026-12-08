@@ -53,10 +53,15 @@ export const auth = defineMessages({
     '¿Ya tienes cuenta? ',
   ],
   'invite.signInLink': ['Connecte-toi', 'Sign in', 'Inicia sesión'],
-  'invite.reopen': [
-    ', puis rouvre ce lien.',
-    ', then open this link again.',
-    ' y vuelve a abrir este enlace.',
+  'invite.signInHint': [
+    'Tu as reçu une invitation. Connecte-toi pour l’utiliser.',
+    'You received an invitation. Sign in to use it.',
+    'Has recibido una invitación. Inicia sesión para usarla.',
+  ],
+  'invite.noAccount': [
+    'Pas encore de compte ? Crée le tien',
+    'No account yet? Create one',
+    '¿Aún no tienes cuenta? Créala',
   ],
   'invite.failed': [
     'Invitation impossible.',

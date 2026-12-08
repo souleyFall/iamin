@@ -227,6 +227,7 @@ describe('la page du lien d’invitation', () => {
     // Le lien impose un pseudo : le champ est pré-rempli et verrouillé, on ne le tape pas.
     handlers['POST /invitations/preview'] = () => ({ body: { platoUsername: 'chef_plato' } });
     const u = renderApp('/invitation/le-jeton-du-lien');
+    await u.click(await screen.findByRole('link', { name: /Pas encore de compte/ }));
     await u.type(await screen.findByLabelText('Identifiant'), 'chef');
     await waitFor(() =>
       expect(screen.getByLabelText<HTMLInputElement>('Pseudo Plato').value).toBe('chef_plato'),
@@ -250,6 +251,7 @@ describe('la page du lien d’invitation', () => {
       body: { message: 'Invitation invalide ou expirée' },
     });
     const u = renderApp('/invitation/perime');
+    await u.click(await screen.findByRole('link', { name: /Pas encore de compte/ }));
     await u.type(await screen.findByLabelText('Identifiant'), 'chef');
     await u.type(screen.getByLabelText('Pseudo Plato'), 'chef_plato');
     await u.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-de-test');
@@ -257,6 +259,18 @@ describe('la page du lien d’invitation', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Invitation invalide ou expirée',
     );
+  });
+
+  it('non connecté, demande de se connecter puis ramène à l’invitation', async () => {
+    handlers['GET /auth/me'] = () => ({ status: 401 });
+    handlers['POST /auth/login'] = () => ({ body: { user: user('MEMBER'), csrfToken: 'csrf-3' } });
+    handlers['GET /groups'] = () => ({ body: [] });
+    const u = renderApp('/invitation/jeton');
+    expect(await screen.findByText(/Connecte-toi pour l’utiliser/)).toBeTruthy();
+    await u.type(screen.getByLabelText('Identifiant'), 'chef');
+    await u.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-de-test');
+    await u.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByRole('button', { name: 'Utiliser l’invitation' })).toBeTruthy();
   });
 
   it('connecté, utilise l’invitation avec le compte actuel (join)', async () => {

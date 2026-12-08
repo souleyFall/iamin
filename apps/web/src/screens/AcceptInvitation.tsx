@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/session';
@@ -9,8 +9,8 @@ import { PrivacyLink } from '../components/PrivacyLink';
 import { useI18n } from '../lib/i18n';
 
 /**
- * Page du lien d'invitation (`/invitation/<jeton>`). Sans compte : on en crée un. Connecté : on
- * utilise l'invitation avec le compte actuel (rejoindre un autre groupe, ou devenir super admin).
+ * Page du lien d'invitation (`/invitation/<jeton>`). Non connecté : la page de connexion d'abord,
+ * d'où l'on peut choisir de créer un compte. Connecté : on utilise l'invitation avec le compte actuel (rejoindre un autre groupe, ou devenir super admin).
  * Le lien ne dit pas à l'avance ce qu'il donne : le serveur ne révèle rien sur un jeton.
  */
 export function AcceptInvitation() {
@@ -19,6 +19,8 @@ export function AcceptInvitation() {
   const { t } = useI18n();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const creating = (location.state as { create?: boolean } | null)?.create === true;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [platoUsername, setPlatoUsername] = useState('');
@@ -71,6 +73,10 @@ export function AcceptInvitation() {
         {t('common.loading')}
       </p>
     );
+  }
+
+  if (!user && !creating) {
+    return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
   }
 
   return (
@@ -151,8 +157,9 @@ export function AcceptInvitation() {
           </button>
           <p className="hint">
             {t('invite.hasAccount')}
-            <Link to="/connexion">{t('invite.signInLink')}</Link>
-            {t('invite.reopen')}
+            <Link to="/connexion" state={{ from: location.pathname }}>
+              {t('invite.signInLink')}
+            </Link>
           </p>
         </form>
       )}
