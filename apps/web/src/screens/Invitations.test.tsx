@@ -106,7 +106,10 @@ describe('le propriétaire valide les super admins', () => {
     expect(pseudo.required).toBe(true);
     await u.type(pseudo, 'Karim_77');
     await u.click(screen.getByRole('button', { name: 'Créer un lien d’invitation' }));
-    expect(await screen.findByText('https://i-am-in.test/invitation/jeton-secret')).toBeTruthy();
+    // Le lien d'un super admin mène droit à la création du compte.
+    expect(
+      await screen.findByText('https://i-am-in.test/invitation/jeton-secret?nouveau'),
+    ).toBeTruthy();
     expect(calls.find((c) => c.key === 'POST /creator-invitations')?.body).toEqual({
       platoUsername: 'Karim_77',
     });
@@ -271,6 +274,12 @@ describe('la page du lien d’invitation', () => {
     await u.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-de-test');
     await u.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('button', { name: 'Utiliser l’invitation' })).toBeTruthy();
+  });
+
+  it('un lien de super admin ouvre directement la création du compte', async () => {
+    handlers['GET /auth/me'] = () => ({ status: 401 });
+    renderApp('/invitation/jeton?nouveau');
+    expect(await screen.findByRole('button', { name: 'Créer mon compte' })).toBeTruthy();
   });
 
   it('connecté, utilise l’invitation avec le compte actuel (join)', async () => {

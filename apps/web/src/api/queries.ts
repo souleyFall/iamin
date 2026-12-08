@@ -42,8 +42,15 @@ export function useInvitations(groupId?: string) {
   return {
     list: useQuery({ queryKey: key, queryFn: () => api<PendingInvitation[]>('GET', base) }),
     create: useMutation({
-      mutationFn: (platoUsername?: string) =>
-        api<CreatedInvitation>('POST', base, platoUsername ? { platoUsername } : {}),
+      mutationFn: async (platoUsername?: string) => {
+        const created = await api<CreatedInvitation>(
+          'POST',
+          base,
+          platoUsername ? { platoUsername } : {},
+        );
+        // Un futur super admin n'a pas encore de compte : son lien ouvre directement la création.
+        return groupId ? created : { ...created, url: `${created.url}?nouveau` };
+      },
       onSuccess: refresh,
     }),
     revoke: useMutation({
