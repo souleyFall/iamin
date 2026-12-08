@@ -132,6 +132,11 @@ export function Login() {
           {challenge === null ? t('login.submit') : t('login.validate')}
         </button>
         {challenge === null && <Link to="/mot-de-passe-oublie">{t('reset.forgot')}</Link>}
+        {challenge === null && !invited && (
+          <Link className="btn" to="/creer-un-compte">
+            {t('login.createAccount')}
+          </Link>
+        )}
         {/* La plupart des personnes invitées n'ont pas encore de compte : bien visible. */}
         {challenge === null && invited && (
           <Link className="btn" to={from!} state={{ create: true }}>

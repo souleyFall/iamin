@@ -190,6 +190,11 @@ export const screensBasic = defineMessages({
     'The browser refused the copy: select the text above.',
     'El navegador rechaza la copia: selecciona el texto de arriba.',
   ],
+  'chat.announcement': [
+    'Annonce avec le lien d’inscription',
+    'Announcement with the sign-up link',
+    'Anuncio con el enlace de inscripción',
+  ],
   'chat.registrations': ['Liste des inscrits', 'Registered players', 'Lista de inscritos'],
   'chat.round': ['Journée {n}', 'Matchday {n}', 'Jornada {n}'],
   'chat.vs': ['{name} : VS', '{name}: VS', '{name}: VS'],

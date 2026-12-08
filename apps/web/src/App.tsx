@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AcceptInvitation } from './screens/AcceptInvitation';
+import { AskAccount } from './screens/AskAccount';
 import { CheckIn } from './screens/CheckIn';
 import { Copy } from './screens/Copy';
 import { Draw } from './screens/Draw';
@@ -29,6 +30,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<Login />} />
+      <Route path="/creer-un-compte" element={<AskAccount />} />
       <Route path="/t/:slug" element={<PublicTournament />} />
       <Route path="/invitation/:token" element={<AcceptInvitation />} />
       <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />

@@ -152,3 +152,26 @@ describe('namesOf', () => {
     expect(namesOf(undefined, t)).toEqual({ p1: 'Karim_77' });
   });
 });
+
+describe('message d’annonce', () => {
+  const t = {
+    name: 'Coupe',
+    status: 'REGISTRATION',
+    language: 'fr',
+    capacity: 8,
+    registrations: [],
+  } as unknown as Parameters<typeof chatChoices>[0];
+  const url = 'https://iamin.fr/t/abc';
+
+  it('est proposé en premier tant que les inscriptions sont en cours', () => {
+    const [first, second] = chatChoices(t, undefined, tr, url);
+    expect(first?.key).toBe('announcement');
+    expect(first?.text.endsWith(url)).toBe(true);
+    expect(second?.key).toBe('registrations');
+  });
+
+  it('disparaît ensuite', () => {
+    const keys = chatChoices({ ...t, status: 'STARTED' }, undefined, tr, url).map((c) => c.key);
+    expect(keys).toEqual(['registrations']);
+  });
+});

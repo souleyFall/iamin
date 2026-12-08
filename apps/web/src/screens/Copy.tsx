@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useHref } from 'react-router-dom';
 import { chatChoices, copyText } from '../lib/chat';
 import { Icon } from '../components/Icon';
 import { LOCALES, useI18n } from '../lib/i18n';
@@ -9,7 +9,11 @@ import { useTournamentCtx } from './tournament-context';
 export function Copy() {
   const { tournament, draw } = useTournamentCtx();
   const { t } = useI18n();
-  const choices = useMemo(() => chatChoices(tournament, draw, t), [tournament, draw, t]);
+  const signUpUrl = `${window.location.origin}${useHref(`/t/${tournament.publicSlug}`)}`;
+  const choices = useMemo(
+    () => chatChoices(tournament, draw, t, signUpUrl),
+    [tournament, draw, t, signUpUrl],
+  );
   const [key, setKey] = useState(choices[0]?.key ?? '');
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
   const choice = choices.find((c) => c.key === key) ?? choices[0];
