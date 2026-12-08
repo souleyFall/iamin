@@ -53,7 +53,7 @@ describe('noms des phases', () => {
 describe('matchs d’une phase', () => {
   it('annonce les matchs à trois et leur nombre de qualifiés', () => {
     expect(formatPhaseRound(resolvePhases(draw, {}), 1, names, 'Coupe')).toBe(
-      'Coupe\nPhase 1\nKarim vs Sana vs Lina (2 qualifiés)\nYanis vs Zoé FAUX : tu as perdu',
+      'Coupe\nPhase 1\nKarim vs Sana vs Lina (2 qualifiés) 🕹️ Yanis vs Zoé FAUX : tu as perdu',
     );
   });
 
@@ -98,7 +98,7 @@ describe('résultats d’une phase', () => {
       P2M1: { qualified: ['b'], forfeits: [] },
     });
     expect(formatPhaseResults(view, 2, names)).toBe(
-      'Résultats : Finale\nMatch 1, qualifié : Sana\n\nVainqueur du tournoi : Sana',
+      'Résultats : Finale\nMatch 1, qualifié : Sana 🕹️ 🏆 Vainqueur du tournoi : Sana',
     );
     expect(formatPhaseResults(view, 2, names, undefined, 'en')).toContain(
       'Match 1, qualified: Sana',

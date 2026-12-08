@@ -31,7 +31,7 @@ export function namesOf(draw: DrawView | undefined, t: Tournament): Names {
 
 /**
  * Les messages que l'admin peut copier dans le chat Plato. Le texte vient du moteur
- * (`@iamin/engine`) : pseudos nettoyés, une information par ligne, texte brut. Les noms du menu
+ * (`@iamin/engine`) : pseudos nettoyés, trois lignes au plus, texte brut. Les noms du menu
  * suivent la langue de l'écran.
  */
 export function chatChoices(

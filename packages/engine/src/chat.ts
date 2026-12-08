@@ -5,10 +5,11 @@ import type { ResolvedPhaseDraw, ResolvedPhaseSlot } from './phases';
 /**
  * Générateurs de texte à copier-coller dans le chat Plato.
  *
- * Texte brut uniquement (pas de Markdown, pas d'HTML) : une ligne par information, lisible
- * sur mobile. Les pseudos viennent d'inscriptions publiques : ils sont nettoyés (retours à la
- * ligne et caractères de contrôle supprimés) pour qu'un pseudo ne puisse pas fausser le message
- * copié ni y glisser de fausses lignes.
+ * Texte brut uniquement (pas de Markdown, pas d'HTML). Le chat Plato n'accepte que deux retours
+ * à la ligne : chaque message tient en trois lignes au plus (tournoi, titre, puis tout le reste sur
+ * une ligne, séparé par SEPARATOR). Les pseudos viennent d'inscriptions publiques : ils sont
+ * nettoyés (retours à la ligne, caractères de contrôle et symboles du message) pour qu'un pseudo ne
+ * puisse pas fausser le message copié.
  *
  * Langue : français par défaut ; anglais et espagnol avec le paramètre `locale`. Le texte est
  * celui que les JOUEURS lisent dans le chat de leur serveur Plato : il suit la langue du tournoi,
@@ -25,7 +26,7 @@ interface Phrases {
   places: (n: number, capacity: number) => string;
   registrationsHeading: (places: string) => string;
   noRegistered: string;
-  waitlist: (n: number) => string;
+  waitlist: (players: string) => string;
   final: string;
   semiFinals: string;
   quarterFinals: string;
@@ -51,15 +52,7 @@ interface Phrases {
   standings: (state: string) => string;
   standingsFinal: string;
   standingsProgress: (played: number, total: number) => string;
-  standingsRow: (
-    rank: number,
-    player: string,
-    points: number,
-    wins: number,
-    losses: number,
-    diff: string,
-    draws: number,
-  ) => string;
+  standingsRow: (rank: number, player: string, points: number) => string;
 }
 
 const PHRASES: Record<Locale, Phrases> = {
@@ -69,7 +62,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} places`,
     registrationsHeading: (places) => `Inscrits : ${places}`,
     noRegistered: 'Aucun inscrit pour le moment.',
-    waitlist: (n) => `Liste d'attente : ${n}`,
+    waitlist: (players) => `⏳ Attente : ${players}`,
     final: 'Finale',
     semiFinals: 'Demi-finales',
     quarterFinals: 'Quarts de finale',
@@ -92,8 +85,8 @@ const PHRASES: Record<Locale, Phrases> = {
     standings: (state) => `Classement (${state})`,
     standingsFinal: 'classement final',
     standingsProgress: (played, total) => `${played}/${total} matchs joués`,
-    standingsRow: (rank, player, points, wins, losses, diff, draws) =>
-      `${rank}. ${player} : ${points} pts (${wins}V ${draws > 0 ? `${draws}N ` : ''}${losses}D, ${diff})`,
+    standingsRow: (rank, player, points) =>
+      `${rank}. ${player} ${points} ${points > 1 ? 'pts' : 'pt'}`,
   },
   en: {
     toBeDetermined: 'to be determined',
@@ -101,7 +94,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} spots`,
     registrationsHeading: (places) => `Registered: ${places}`,
     noRegistered: 'No one registered yet.',
-    waitlist: (n) => `Waiting list: ${n}`,
+    waitlist: (players) => `⏳ Waiting list: ${players}`,
     final: 'Final',
     semiFinals: 'Semi-finals',
     quarterFinals: 'Quarter-finals',
@@ -123,8 +116,8 @@ const PHRASES: Record<Locale, Phrases> = {
     standings: (state) => `Standings (${state})`,
     standingsFinal: 'final standings',
     standingsProgress: (played, total) => `${played}/${total} matches played`,
-    standingsRow: (rank, player, points, wins, losses, diff, draws) =>
-      `${rank}. ${player}: ${points} pts (${wins}W ${draws > 0 ? `${draws}D ` : ''}${losses}L, ${diff})`,
+    standingsRow: (rank, player, points) =>
+      `${rank}. ${player} ${points} ${points === 1 ? 'pt' : 'pts'}`,
   },
   es: {
     toBeDetermined: 'por determinar',
@@ -132,7 +125,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} plazas`,
     registrationsHeading: (places) => `Inscritos: ${places}`,
     noRegistered: 'Nadie inscrito por ahora.',
-    waitlist: (n) => `Lista de espera: ${n}`,
+    waitlist: (players) => `⏳ En espera: ${players}`,
     final: 'Final',
     semiFinals: 'Semifinales',
     quarterFinals: 'Cuartos de final',
@@ -155,8 +148,8 @@ const PHRASES: Record<Locale, Phrases> = {
     standings: (state) => `Clasificación (${state})`,
     standingsFinal: 'clasificación final',
     standingsProgress: (played, total) => `${played}/${total} partidos jugados`,
-    standingsRow: (rank, player, points, wins, losses, diff, draws) =>
-      `${rank}. ${player}: ${points} pts (${wins}G ${draws > 0 ? `${draws}E ` : ''}${losses}P, ${diff})`,
+    standingsRow: (rank, player, points) =>
+      `${rank}. ${player} ${points} ${points === 1 ? 'pt' : 'pts'}`,
   },
 };
 
@@ -171,16 +164,25 @@ export function cleanName(raw: string): string {
     .trim();
 }
 
+/** Sépare les éléments de la dernière ligne, comme le font les admins dans Plato. */
+const SEPARATOR = ' 🕹️ ';
+
+/** Les symboles qui structurent le message sont retirés des pseudos. */
+function playerName(raw: string): string {
+  return cleanName(raw.replace(/[\u{1F579}\u{1F3C6}\u{23F3}]\u{FE0F}?/gu, ' '));
+}
+
 function nameOf(names: Names, id: string | null, p: Phrases): string {
   if (id === null) return p.toBeDetermined;
   const raw = names[id];
-  const cleaned = raw === undefined ? '' : cleanName(raw);
+  const cleaned = raw === undefined ? '' : playerName(raw);
   return cleaned === '' ? id : cleaned;
 }
 
-function heading(title: string | undefined, subtitle: string): string[] {
+/** Le message complet : le tournoi, le titre, puis tous les éléments sur une seule ligne. */
+function message(title: string | undefined, subtitle: string, items: readonly string[]): string {
   const t = title === undefined ? '' : cleanName(title);
-  return t === '' ? [subtitle] : [t, subtitle];
+  return [t, subtitle, items.join(SEPARATOR)].filter((line) => line !== '').join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,21 +204,16 @@ export interface RegistrationsInput {
 /** Liste des inscrits (et de la liste d'attente) à publier dans le chat. */
 export function formatRegistrations(input: RegistrationsInput): string {
   const p = PHRASES[input.locale ?? 'fr'];
-  const accepted = input.accepted.map(cleanName);
-  const waitlist = (input.waitlist ?? []).map(cleanName);
+  const accepted = input.accepted.map((n) => playerName(n) || '?');
+  const waitlist = (input.waitlist ?? []).map((n) => playerName(n) || '?');
   const places =
     input.capacity === undefined
       ? p.registered(accepted.length)
       : p.places(accepted.length, input.capacity);
 
-  const lines = heading(input.title, p.registrationsHeading(places));
-  if (accepted.length === 0) lines.push(p.noRegistered);
-  accepted.forEach((n, i) => lines.push(`${i + 1}. ${n}`));
-  if (waitlist.length > 0) {
-    lines.push('', p.waitlist(waitlist.length));
-    waitlist.forEach((n, i) => lines.push(`${i + 1}. ${n}`));
-  }
-  return lines.join('\n');
+  const items = accepted.length === 0 ? [p.noRegistered] : accepted;
+  if (waitlist.length > 0) items.push(p.waitlist(waitlist.join(', ')));
+  return message(input.title, p.registrationsHeading(places), items);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -256,9 +253,11 @@ export function formatBracketRound(
   const p = PHRASES[locale];
   const matches = bracket.rounds[round - 1];
   if (!matches) throw new RangeError(`Tour inconnu : ${round}.`);
-  const lines = heading(title, bracketRoundName(round, bracket.rounds.length, locale));
-  matches.forEach((m) => lines.push(bracketLine(m, names, p)));
-  return lines.join('\n');
+  return message(
+    title,
+    bracketRoundName(round, bracket.rounds.length, locale),
+    matches.map((m) => bracketLine(m, names, p)),
+  );
 }
 
 /** Les matchs d'une journée de ligue, avec le joueur qui se repose. */
@@ -272,11 +271,10 @@ export function formatLeagueRound(
   const p = PHRASES[locale];
   const matches = league.rounds[round - 1];
   if (!matches) throw new RangeError(`Journée inconnue : ${round}.`);
-  const lines = heading(title, p.matchday(round, league.rounds.length));
-  matches.forEach((m) => lines.push(`${nameOf(names, m.a, p)} vs ${nameOf(names, m.b, p)}`));
+  const items = matches.map((m) => `${nameOf(names, m.a, p)} vs ${nameOf(names, m.b, p)}`);
   const rest = league.rests[round - 1];
-  if (rest) lines.push(p.rest(nameOf(names, rest, p)));
-  return lines.join('\n');
+  if (rest) items.push(p.rest(nameOf(names, rest, p)));
+  return message(title, p.matchday(round, league.rounds.length), items);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -305,19 +303,16 @@ export function formatBracketResults(
   const p = PHRASES[locale];
   const matches = bracket.rounds[round - 1];
   if (!matches) throw new RangeError(`Tour inconnu : ${round}.`);
-  const lines = heading(
-    title,
-    p.resultsRound(bracketRoundName(round, bracket.rounds.length, locale)),
-  );
   const done = matches.filter((m) => m.status === 'done' && m.score !== null);
-  if (done.length === 0) lines.push(p.noResults);
-  for (const m of done) {
-    lines.push(winnerLine(nameOf(names, m.a, p), nameOf(names, m.b, p), m.score as Score, p));
-  }
+  const items = done.map((m) =>
+    winnerLine(nameOf(names, m.a, p), nameOf(names, m.b, p), m.score as Score, p),
+  );
+  if (items.length === 0) items.push(p.noResults);
   if (round === bracket.rounds.length && bracket.champion !== null) {
-    lines.push('', p.champion(nameOf(names, bracket.champion, p)));
+    items.push(`🏆 ${p.champion(nameOf(names, bracket.champion, p))}`);
   }
-  return lines.join('\n');
+  const subtitle = p.resultsRound(bracketRoundName(round, bracket.rounds.length, locale));
+  return message(title, subtitle, items);
 }
 
 /** Résultats saisis pour une journée de ligue. */
@@ -332,13 +327,12 @@ export function formatLeagueResults(
   const p = PHRASES[locale];
   const matches = league.rounds[round - 1];
   if (!matches) throw new RangeError(`Journée inconnue : ${round}.`);
-  const lines = heading(title, p.resultsMatchday(round, league.rounds.length));
   const played = matches.filter((m) => results[m.id] !== undefined);
-  if (played.length === 0) lines.push(p.noResults);
-  for (const m of played) {
-    lines.push(scoreLine(nameOf(names, m.a, p), nameOf(names, m.b, p), results[m.id] as Score, p));
-  }
-  return lines.join('\n');
+  const items = played.map((m) =>
+    scoreLine(nameOf(names, m.a, p), nameOf(names, m.b, p), results[m.id] as Score, p),
+  );
+  if (items.length === 0) items.push(p.noResults);
+  return message(title, p.resultsMatchday(round, league.rounds.length), items);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -372,12 +366,11 @@ export function formatPhaseRound(
   const p = PHRASES[locale];
   const matches = draw.phases[phase - 1];
   if (!matches) throw new RangeError(`Phase inconnue : ${phase}.`);
-  const lines = heading(title, phaseName(phase, draw.phases.length, locale));
-  for (const m of matches) {
+  const items = matches.map((m) => {
     const versus = m.slots.map((s) => slotName(s, names, p)).join(' vs ');
-    lines.push(m.slots.length > 2 ? `${versus} (${p.qualifying(m.qualifiers)})` : versus);
-  }
-  return lines.join('\n');
+    return m.slots.length > 2 ? `${versus} (${p.qualifying(m.qualifiers)})` : versus;
+  });
+  return message(title, phaseName(phase, draw.phases.length, locale), items);
 }
 
 /** Les qualifiés des matchs décidés d'une phase, et le vainqueur après la finale. */
@@ -391,24 +384,23 @@ export function formatPhaseResults(
   const p = PHRASES[locale];
   const matches = draw.phases[phase - 1];
   if (!matches) throw new RangeError(`Phase inconnue : ${phase}.`);
-  const lines = heading(title, p.resultsRound(phaseName(phase, draw.phases.length, locale)));
   const decided = matches.filter((m) => m.qualified.length > 0);
-  if (decided.length === 0) lines.push(p.noResults);
-  for (const m of decided) {
+  const items = decided.map((m) => {
     const who = m.qualified.map((id) => nameOf(names, id, p)).join(', ');
-    lines.push(p.qualifiedFrom(m.index, m.qualified.length, who));
-  }
+    return p.qualifiedFrom(m.index, m.qualified.length, who);
+  });
+  if (items.length === 0) items.push(p.noResults);
   if (phase === draw.phases.length && draw.champion !== null) {
-    lines.push('', p.champion(nameOf(names, draw.champion, p)));
+    items.push(`🏆 ${p.champion(nameOf(names, draw.champion, p))}`);
   }
-  return lines.join('\n');
+  return message(title, p.resultsRound(phaseName(phase, draw.phases.length, locale)), items);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Classement
 // ---------------------------------------------------------------------------------------------
 
-/** Classement de la ligue : rang, pseudo, points, bilan victoires-défaites. */
+/** Classement de la ligue : rang, pseudo et points. */
 export function formatStandings(
   standings: Standings,
   names: Names,
@@ -419,20 +411,8 @@ export function formatStandings(
   const state = standings.complete
     ? p.standingsFinal
     : p.standingsProgress(standings.played, standings.total);
-  const lines = heading(title, p.standings(state));
-  for (const r of standings.rows) {
-    const diff = r.scoreDiff > 0 ? `+${r.scoreDiff}` : `${r.scoreDiff}`;
-    lines.push(
-      p.standingsRow(
-        r.rank,
-        nameOf(names, r.playerId, p),
-        r.points,
-        r.wins,
-        r.losses,
-        diff,
-        r.draws,
-      ),
-    );
-  }
-  return lines.join('\n');
+  const rows = standings.rows.map((r) =>
+    p.standingsRow(r.rank, nameOf(names, r.playerId, p), r.points),
+  );
+  return message(title, p.standings(state), rows);
 }

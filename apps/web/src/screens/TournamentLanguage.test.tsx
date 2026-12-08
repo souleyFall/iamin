@@ -201,12 +201,12 @@ describe('texte du chat', () => {
     const [registrations] = chatChoices(t, undefined, tr);
     // Le menu reste dans la langue de l'écran (français) ; le message, lui, est en espagnol.
     expect(registrations?.label).toBe('Liste des inscrits');
-    expect(registrations?.text).toBe('Échecs #12\nInscritos: 1/4 plazas\n1. Sana.fx');
+    expect(registrations?.text).toBe('Échecs #12\nInscritos: 1/4 plazas\nSana.fx');
     expect(chatChoices(tournament({ language: 'en', capacity: 4 }), undefined, tr)[0]?.text).toBe(
-      'Échecs #12\nRegistered: 1/4 spots\n1. Sana.fx',
+      'Échecs #12\nRegistered: 1/4 spots\nSana.fx',
     );
     expect(chatChoices(tournament({ capacity: 4 }), undefined, tr)[0]?.text).toBe(
-      'Échecs #12\nInscrits : 1/4 places\n1. Sana.fx',
+      'Échecs #12\nInscrits : 1/4 places\nSana.fx',
     );
   });
 });

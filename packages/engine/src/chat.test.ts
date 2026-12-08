@@ -35,17 +35,7 @@ describe('formatRegistrations', () => {
       waitlist: ['Cléo'],
       capacity: 8,
     });
-    expect(text).toBe(
-      [
-        'Coupe du vendredi',
-        'Inscrits : 2/8 places',
-        '1. Ali',
-        '2. Bob',
-        '',
-        "Liste d'attente : 1",
-        '1. Cléo',
-      ].join('\n'),
-    );
+    expect(text).toBe('Coupe du vendredi\nInscrits : 2/8 places\nAli 🕹️ Bob 🕹️ ⏳ Attente : Cléo');
   });
 
   it('gère un tournoi vide et le pluriel', () => {
@@ -58,6 +48,11 @@ describe('formatRegistrations', () => {
   it('un pseudo ne peut pas ajouter de fausses lignes', () => {
     const text = formatRegistrations({ accepted: ['Ali\n2. Faux'] });
     expect(text.split('\n')).toHaveLength(2);
+  });
+
+  it('un pseudo ne peut pas se faire passer pour deux joueurs ni pour le vainqueur', () => {
+    const text = formatRegistrations({ accepted: ['Ali 🕹️ Faux', '🏆 Eve'] });
+    expect(text.split('\n')[1]).toBe('Ali Faux 🕹️ Eve');
   });
 });
 
@@ -79,8 +74,10 @@ describe('élimination directe', () => {
     const lines = text.split('\n');
     expect(lines[0]).toBe('Coupe');
     expect(lines[1]).toBe('Quarts de finale');
-    expect(lines.filter((l) => l.includes('vs'))).toHaveLength(1);
-    expect(lines.filter((l) => l.endsWith('exempt (bye)'))).toHaveLength(3);
+    expect(lines).toHaveLength(3);
+    const items = (lines[2] ?? '').split(' 🕹️ ');
+    expect(items.filter((l) => l.includes(' vs '))).toHaveLength(1);
+    expect(items.filter((l) => l.endsWith('exempt (bye)'))).toHaveLength(3);
   });
 
   it('affiche « à déterminer » pour les joueurs pas encore connus', () => {
@@ -119,7 +116,9 @@ describe('ligue', () => {
     const text = formatLeagueRound(league, 1, names);
     expect(text).toMatch(/^Journée 1\/5/);
     expect(text).toMatch(/Repos : Joueur\d/);
-    expect(text.split('\n').filter((l) => l.includes(' vs '))).toHaveLength(2);
+    const lines = text.split('\n');
+    expect(lines).toHaveLength(2);
+    expect((lines[1] ?? '').split(' 🕹️ ').filter((l) => l.includes(' vs '))).toHaveLength(2);
   });
 
   it('affiche les résultats de la journée', () => {
@@ -139,8 +138,10 @@ describe('ligue', () => {
     const lines = text.split('\n');
     expect(lines[0]).toBe('Ligue');
     expect(lines[1]).toBe('Classement (1/10 matchs joués)');
-    expect(lines[2]).toMatch(/^1\. Joueur\d : 3 pts \(1V 0D, \+1\)$/);
-    expect(lines).toHaveLength(2 + 5);
+    expect(lines).toHaveLength(3);
+    const rows = (lines[2] ?? '').split(' 🕹️ ');
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toMatch(/^1\. Joueur\d 3 pts$/);
   });
 
   it('indique le classement final quand tout est joué', () => {
@@ -149,7 +150,7 @@ describe('ligue', () => {
     if (!m) throw new Error('match attendu');
     const text = formatStandings(computeStandings(two, { [m.id]: { a: 0, b: 2 } }), names);
     expect(text).toContain('classement final');
-    expect(text).toContain('-2');
+    expect(text).toContain('0 pt');
   });
 
   it('refuse une journée inconnue', () => {
@@ -181,14 +182,12 @@ describe('chat : élimination et nuls', () => {
     expect(formatLeagueResults(league, results, 1, names, undefined, 'es')).toContain('(empate)');
   });
 
-  it('le classement ajoute le nombre de nuls seulement s’il y en a', () => {
+  it('le classement reste court, nuls compris : rang, pseudo et points', () => {
     const league = buildLeague(ids(3), 's');
     const first = league.rounds[0]?.[0];
-    const none = computeStandings(league, { [first!.id]: { a: 2, b: 0 } });
-    expect(formatStandings(none, names)).not.toMatch(/\dN/);
-    const withTie = computeStandings(league, { [first!.id]: { a: 1, b: 1 } }, { allowDraws: true });
-    expect(formatStandings(withTie, names)).toMatch(/0V 1N 0D/);
-    expect(formatStandings(withTie, names, undefined, 'en')).toMatch(/0W 1D 0L/);
-    expect(formatStandings(withTie, names, undefined, 'es')).toMatch(/0G 1E 0P/);
+    const tie = computeStandings(league, { [first!.id]: { a: 1, b: 1 } }, { allowDraws: true });
+    for (const row of formatStandings(tie, names).split('\n')[1]!.split(' 🕹️ ')) {
+      expect(row).toMatch(/^\d\. Joueur\d \d pts?$/);
+    }
   });
 });
