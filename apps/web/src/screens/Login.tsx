@@ -19,10 +19,12 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  const from = (location.state as { from?: string } | null)?.from;
+  const invited = from?.startsWith('/invitation/') ?? false;
+
+  if (user) return <Navigate to={from ?? '/'} replace />;
 
   const done = () => {
-    const from = (location.state as { from?: string } | null)?.from;
     void navigate(from ?? '/', { replace: true });
   };
 
@@ -69,6 +71,7 @@ export function Login() {
       <div className="logo">i-am-in</div>
       <form className="panel" onSubmit={(e) => void submit(e)}>
         <h1 className="section-title">{t('login.title')}</h1>
+        {invited && <p className="hint">{t('invite.signInHint')}</p>}
         {challenge === null ? (
           <>
             <div className="field">
@@ -129,6 +132,12 @@ export function Login() {
           {challenge === null ? t('login.submit') : t('login.validate')}
         </button>
         {challenge === null && <Link to="/mot-de-passe-oublie">{t('reset.forgot')}</Link>}
+        {/* La plupart des personnes invitées n'ont pas encore de compte : bien visible. */}
+        {challenge === null && invited && (
+          <Link className="btn" to={from!} state={{ create: true }}>
+            {t('invite.noAccount')}
+          </Link>
+        )}
       </form>
       <p className="notice-standalone">
         {t('common.disclaimer')} <Link to="/avis">{t('fb.title')}</Link> · <PrivacyLink />
