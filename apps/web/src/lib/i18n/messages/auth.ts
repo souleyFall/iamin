@@ -58,6 +58,16 @@ export const auth = defineMessages({
     'You received an invitation. Sign in to use it.',
     'Has recibido una invitación. Inicia sesión para usarla.',
   ],
+  'login.createAccount': ['Créer un compte', 'Create an account', 'Crear una cuenta'],
+  'ask.title': ['Créer un compte', 'Create an account', 'Crear una cuenta'],
+  'ask.text': [
+    'Les comptes se créent sur invitation. Ajoute-moi sur Plato ou Discord et je t’envoie ton lien. C’est gratuit.',
+    'Accounts are created by invitation. Add me on Plato or Discord and I will send you your link. It’s free.',
+    'Las cuentas se crean con invitación. Agrégame en Plato o Discord y te envío tu enlace. Es gratis.',
+  ],
+  'ask.plato': ['M’ajouter sur Plato', 'Add me on Plato', 'Agrégame en Plato'],
+  'ask.discord': ['Sur Discord :', 'On Discord:', 'En Discord:'],
+  'ask.copy': ['Copier le pseudo', 'Copy the username', 'Copiar el nombre'],
   'invite.noAccount': [
     'Pas encore de compte ? Crée le tien',
     'No account yet? Create one',

@@ -1,4 +1,5 @@
 import {
+  formatAnnouncement,
   formatBracketResults,
   formatBracketRound,
   formatLeagueResults,
@@ -38,6 +39,8 @@ export function chatChoices(
   tournament: Tournament,
   draw: DrawView | undefined,
   t: I18n['t'],
+  /** Lien d'inscription des joueurs : sans lui, pas d'annonce. */
+  signUpUrl?: string,
 ): ChatChoice[] {
   const names = namesOf(draw, tournament);
   const byStatus = (s: string) =>
@@ -55,6 +58,17 @@ export function chatChoices(
       }),
     },
   ];
+  if (signUpUrl && !draw && tournament.status === 'REGISTRATION') {
+    choices.unshift({
+      key: 'announcement',
+      label: t('chat.announcement'),
+      text: formatAnnouncement({
+        title: tournament.name,
+        url: signUpUrl,
+        locale: tournament.language,
+      }),
+    });
+  }
   if (!draw) return choices;
 
   if (isPhasesView(draw)) {

@@ -26,6 +26,7 @@ interface Phrases {
   places: (n: number, capacity: number) => string;
   registrationsHeading: (places: string) => string;
   noRegistered: string;
+  announcement: string;
   waitlist: (players: string) => string;
   final: string;
   semiFinals: string;
@@ -61,6 +62,7 @@ const PHRASES: Record<Locale, Phrases> = {
     registered: (n) => `${n} inscrit${n > 1 ? 's' : ''}`,
     places: (n, capacity) => `${n}/${capacity} places`,
     registrationsHeading: (places) => `Inscrits : ${places}`,
+    announcement: 'Inscriptions ouvertes ! Inscris-toi ici 👇',
     noRegistered: 'Aucun inscrit pour le moment.',
     waitlist: (players) => `⏳ Attente : ${players}`,
     final: 'Finale',
@@ -93,6 +95,7 @@ const PHRASES: Record<Locale, Phrases> = {
     registered: (n) => `${n} registered`,
     places: (n, capacity) => `${n}/${capacity} spots`,
     registrationsHeading: (places) => `Registered: ${places}`,
+    announcement: 'Sign-ups are open! Register here 👇',
     noRegistered: 'No one registered yet.',
     waitlist: (players) => `⏳ Waiting list: ${players}`,
     final: 'Final',
@@ -124,6 +127,7 @@ const PHRASES: Record<Locale, Phrases> = {
     registered: (n) => `${n} inscrito${n > 1 ? 's' : ''}`,
     places: (n, capacity) => `${n}/${capacity} plazas`,
     registrationsHeading: (places) => `Inscritos: ${places}`,
+    announcement: '¡Inscripciones abiertas! Apúntate aquí 👇',
     noRegistered: 'Nadie inscrito por ahora.',
     waitlist: (players) => `⏳ En espera: ${players}`,
     final: 'Final',
@@ -183,6 +187,19 @@ function nameOf(names: Names, id: string | null, p: Phrases): string {
 function message(title: string | undefined, subtitle: string, items: readonly string[]): string {
   const t = title === undefined ? '' : cleanName(title);
   return [t, subtitle, items.join(SEPARATOR)].filter((line) => line !== '').join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Annonce
+// ---------------------------------------------------------------------------------------------
+
+/** Annonce d'un tournoi, avec son lien d'inscription seul sur sa ligne pour rester cliquable. */
+export function formatAnnouncement(input: {
+  title?: string;
+  url: string;
+  locale?: Locale;
+}): string {
+  return message(input.title, PHRASES[input.locale ?? 'fr'].announcement, [input.url]);
 }
 
 // ---------------------------------------------------------------------------------------------
