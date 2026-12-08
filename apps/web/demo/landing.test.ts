@@ -35,6 +35,12 @@ describe('la page de présentation', () => {
     expect(text('.lp-free strong')).toBe('100 % gratis');
   });
 
+  it('propose de créer un compte, caché hors d’iamin.fr', () => {
+    const link = document.querySelector<HTMLAnchorElement>('a[href="/creer-un-compte"]');
+    expect(link?.hidden).toBe(true);
+    expect(link?.classList.contains('lp-app')).toBe(true);
+  });
+
   it('choisit : le lien, puis le choix gardé, puis le navigateur, puis le français', () => {
     expect(pickLanguage('?lang=es', 'en', ['fr'])).toBe('es');
     expect(pickLanguage('?lang=de', 'en', ['fr'])).toBe('en');
