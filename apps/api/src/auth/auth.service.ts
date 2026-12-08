@@ -214,9 +214,10 @@ export class AuthService {
     if (this.changeThrottle.isLocked(key)) {
       throw new HttpException(TOO_MANY, HttpStatus.TOO_MANY_REQUESTS);
     }
+    // Compté avant toute attente, comme à la connexion : un mot de passe juste rend l'essai.
+    this.changeThrottle.recordFailure(key);
     const user = await this.prisma.user.findUnique({ where: { id: auth.user.id } });
     if (!user || !(await verifyPassword(user.passwordHash, currentPassword))) {
-      this.changeThrottle.recordFailure(key);
       throw new BadRequestException({
         message: 'Données invalides',
         errors: [{ field: 'currentPassword', message: 'Mot de passe actuel incorrect' }],
@@ -226,16 +227,26 @@ export class AuthService {
     const weak =
       user.role === Role.PLATFORM_OWNER ? ownerPasswordProblem(user.username, newPassword) : null;
     if (weak) {
+      this.changeThrottle.release(key);
       throw new BadRequestException({
         message: 'Données invalides',
         errors: [{ field: 'newPassword', message: weak }],
       });
     }
     this.changeThrottle.reset(key);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: await hashPassword(newPassword), passwordChangedAt: new Date() },
-    });
+    const passwordHash = await hashPassword(newPassword);
+    const now = new Date();
+    // Un lien de réinitialisation déjà émis cesse de marcher en même temps que l'ancien mot de passe.
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash, passwordChangedAt: now },
+      }),
+      this.prisma.resetTicket.updateMany({
+        where: { userId: user.id, status: { in: ['OPEN', 'ISSUED'] } },
+        data: { status: 'CLOSED', tokenHash: null, closedAt: now },
+      }),
+    ]);
     await this.prisma.mfaChallenge.deleteMany({ where: { userId: user.id } });
     await this.sessions.destroyAllForUser(user.id, auth.sessionId);
     await this.security.record(user.id, 'PASSWORD_CHANGED', ctx.device);

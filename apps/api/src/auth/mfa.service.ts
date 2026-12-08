@@ -89,9 +89,10 @@ export class MfaService {
     if (this.throttle.isLocked(key)) {
       throw new HttpException(TOO_MANY_PASSWORDS, HttpStatus.TOO_MANY_REQUESTS);
     }
+    // Compté avant la vérification, pour que des essais simultanés ne passent pas tous le contrôle.
+    this.throttle.recordFailure(key);
     // 400 et non 401 : la session reste valable, seule la saisie est fausse.
     if (!(await verifyPassword(user.passwordHash, password))) {
-      this.throttle.recordFailure(key);
       throw new BadRequestException('Mot de passe incorrect');
     }
     this.throttle.reset(key);
@@ -113,9 +114,8 @@ export class MfaService {
     if (user.totpEnabledAt)
       throw new ConflictException('La double authentification est déjà active');
     if (!user.totpSecretEnc) throw new BadRequestException('Commence par générer un secret');
-    this.assertNotLocked(userId);
+    this.reserveAttempt(userId);
     if (!(await this.checkTotp(user, code, now))) {
-      this.throttle.recordFailure(`mfa:${userId}`);
       throw new BadRequestException(CODE_INVALID);
     }
     this.throttle.reset(`mfa:${userId}`);
@@ -125,6 +125,15 @@ export class MfaService {
     await this.sessions.elevate(sessionId, now);
     await this.security.record(userId, 'MFA_ENABLED');
     return { recoveryCodes };
+  }
+
+  /**
+   * Refuse un compte verrouillé, sinon compte l'essai tout de suite, avant toute attente : des
+   * requêtes lancées en même temps ne passent pas toutes. Un succès efface le compteur.
+   */
+  private reserveAttempt(userId: string): void {
+    this.assertNotLocked(userId);
+    this.throttle.recordFailure(`mfa:${userId}`);
   }
 
   private assertNotLocked(userId: string): void {
@@ -184,7 +193,7 @@ export class MfaService {
    * par compte : trop d'essais et le compte attend quelques minutes (R25, R28).
    */
   async verify(user: User, code: string, now = new Date(), device?: string): Promise<boolean> {
-    this.assertNotLocked(user.id);
+    this.reserveAttempt(user.id);
     const totp = isTotpFormat(code);
     const ok = totp
       ? await this.checkTotp(user, code, now)
@@ -194,7 +203,6 @@ export class MfaService {
       // Un code de secours est exceptionnel : le titulaire doit le voir passer.
       if (!totp) await this.security.record(user.id, 'RECOVERY_USED', device);
     } else {
-      this.throttle.recordFailure(`mfa:${user.id}`);
       await this.security.recordOnce(user.id, 'MFA_FAILED', device, now);
     }
     return ok;
@@ -252,12 +260,11 @@ export class MfaService {
     if (this.throttle.isLocked(key)) {
       throw new HttpException(TOO_MANY_PASSWORDS, HttpStatus.TOO_MANY_REQUESTS);
     }
+    this.throttle.recordFailure(key);
     if (!(await verifyPassword(user.passwordHash, password))) {
-      this.throttle.recordFailure(key);
       throw new UnauthorizedException('Mot de passe incorrect');
     }
     if (!(await this.verify(user, code, now))) {
-      this.throttle.recordFailure(key);
       throw new UnauthorizedException(CODE_INVALID);
     }
     this.throttle.reset(key);

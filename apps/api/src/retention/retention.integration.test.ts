@@ -261,6 +261,44 @@ describe.skipIf(!testDatabaseUrl)('suppressions automatiques (base réelle)', ()
     expect(await retention.run()).toEqual({ anonymized: 4, removed: 2, tickets: 1 });
     expect(await retention.run()).toEqual({ anonymized: 0, removed: 0, tickets: 0 });
   });
+  it('un retrait anonyme qui fait monter la liste d’attente ne repousse pas l’effacement', async () => {
+    const { group } = await world();
+    const admin = client();
+    await admin.login('alice', PASSWORD);
+    const created = (
+      await admin.request('POST', `/groups/${group.id}/tournaments`, {
+        name: 'Jamais tiré',
+        format: 'ELIMINATION',
+        capacity: 4,
+      })
+    ).body as { id: string; publicSlug: string };
+    const base = `/groups/${group.id}/tournaments/${created.id}`;
+    const anon = new Client(t.url, undefined);
+    const self = await anon.request(
+      'POST',
+      `/public/tournaments/${created.publicSlug}/registrations`,
+      { name: 'Parti' },
+    );
+    const { token } = self.body as { token: string };
+    const pending = await t.prisma.registration.findFirstOrThrow();
+    expect((await admin.request('POST', `${base}/registrations/${pending.id}/accept`)).status).toBe(
+      200,
+    );
+    for (const name of ['Nom_Deux', 'Nom_Trois', 'Nom_Quatre', 'Nom_Attente']) {
+      await admin.request('POST', `${base}/registrations`, { name });
+    }
+    await age(created.id, 400);
+
+    const left = await anon.request('DELETE', '/public/registration', undefined, {
+      headers: { 'x-player-token': token },
+    });
+    expect(left.status).toBe(204);
+    expect(
+      await t.prisma.tournamentEvent.count({ where: { type: 'PLAYER_PROMOTED', actorId: null } }),
+    ).toBe(1);
+    expect((await retention.run()).anonymized).toBe(4);
+  });
+
   it('une inscription anonyme ne repousse pas l’effacement', async () => {
     const { group } = await world();
     const admin = client();
