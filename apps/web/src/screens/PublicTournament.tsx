@@ -258,7 +258,7 @@ function PublicContent({
   onToken: (token: string) => void;
   onGone: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const players = v.drawn ? [] : v.players;
   const accepted = players.filter((p) => p.status === 'ACCEPTED');
   const waitlist = players.filter((p) => p.status === 'WAITLIST');
@@ -335,6 +335,17 @@ function PublicContent({
         )}
 
         <div className="page" style={{ marginTop: 'auto' }}>
+          {/* Tout en bas : le joueur vient d'abord s'inscrire. Un vrai lien, pas le routeur :
+              la présentation est une page à part, servie à la racine. */}
+          <aside className="card promo" aria-labelledby="promo-title">
+            <h2 id="promo-title" className="promo-title">
+              {t('pub.promoTitle')}
+            </h2>
+            <p>{t('pub.promoText')}</p>
+            <a className="btn btn-primary" href={`/?lang=${locale}`}>
+              {t('pub.promoCta')}
+            </a>
+          </aside>
           <p className="notice-standalone">
             {t('common.disclaimer')} <Link to="/avis">{t('fb.title')}</Link> · <PrivacyLink />
           </p>

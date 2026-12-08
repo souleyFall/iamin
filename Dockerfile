@@ -77,8 +77,11 @@ ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_CONTACT_EMAIL=
 ENV VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL
 RUN pnpm --filter @iamin/web build
+# La présentation et sa démo : iamin.fr les sert aux visiteurs non connectés (voir Caddyfile).
+RUN pnpm --filter @iamin/web build:iamin
 
 # ---- web : Caddy + fichiers statiques ----
 FROM caddy:2-alpine AS web
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=web-build /app/apps/web/dist /srv
+COPY --from=web-build /app/apps/web/dist-demo /vitrine

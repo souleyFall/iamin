@@ -20,6 +20,9 @@ function show(next: Locale) {
   if (done) done.textContent = '';
 }
 
+if (import.meta.env.MODE === 'iamin') {
+  for (const link of document.querySelectorAll<HTMLElement>('.lp-app')) link.hidden = false;
+}
 show(lang);
 // Un lien `?lang=` vaut un choix : il doit suivre jusque dans la démo.
 if (new URLSearchParams(location.search).has('lang')) writePref(STORAGE_KEY, lang);

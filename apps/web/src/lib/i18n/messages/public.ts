@@ -7,6 +7,17 @@ export const publicPage = defineMessages({
     'This link does not match any tournament. Check it with the admin who sent it to you.',
     'Este enlace no corresponde a ningún torneo. Compruébalo con el admin que te lo envió.',
   ],
+  'pub.promoTitle': [
+    'Vous êtes proprio d’un groupe ?',
+    'Do you own a group?',
+    '¿Eres propietario de un grupo?',
+  ],
+  'pub.promoText': [
+    'Organisez vos tournois avec i-am-in, c’est gratuit.',
+    'Run your tournaments with i-am-in, it’s free.',
+    'Organiza tus torneos con i-am-in, es gratis.',
+  ],
+  'pub.promoCta': ['Découvrir i-am-in', 'Discover i-am-in', 'Descubrir i-am-in'],
   'pub.live': ['EN DIRECT', 'LIVE', 'EN DIRECTO'],
   'pub.closed': [
     'Les inscriptions sont closes.',
