@@ -10,7 +10,8 @@ import { useI18n } from '../lib/i18n';
 
 /**
  * Page du lien d'invitation (`/invitation/<jeton>`). Non connecté : la page de connexion d'abord,
- * d'où l'on peut choisir de créer un compte. Connecté : on utilise l'invitation avec le compte actuel (rejoindre un autre groupe, ou devenir super admin).
+ * d'où l'on peut choisir de créer un compte (le lien d'un super admin, marqué `?nouveau`, ouvre
+ * directement la création). Connecté : on utilise l'invitation avec le compte actuel (rejoindre un autre groupe, ou devenir super admin).
  * Le lien ne dit pas à l'avance ce qu'il donne : le serveur ne révèle rien sur un jeton.
  */
 export function AcceptInvitation() {
@@ -20,7 +21,9 @@ export function AcceptInvitation() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const creating = (location.state as { create?: boolean } | null)?.create === true;
+  const creating =
+    (location.state as { create?: boolean } | null)?.create === true ||
+    new URLSearchParams(location.search).has('nouveau');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [platoUsername, setPlatoUsername] = useState('');
