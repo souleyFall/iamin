@@ -1,6 +1,8 @@
 {
-  "checks": { "sast": true, "secrets": true, "dependencies": true, "iac": true, "dast": true, "audit": true },
-  "disabled_reasons": {},
+  "checks": { "sast": true, "secrets": true, "dependencies": true, "iac": true, "dast": true, "audit": false },
+  "disabled_reasons": {
+    "audit": "Décision de souleyFall du 2026-12-08 : application réservée à mon groupe ; audit complet à faire avant d'ouvrir à d'autres groupes (remettre alors audit à true)."
+  },
   "audit_max_age_days": 30,
   "semgrep_configs": ["p/default"]
 }
