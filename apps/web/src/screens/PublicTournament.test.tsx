@@ -117,6 +117,14 @@ function renderPublic() {
 const viewPath = `GET /public/tournaments/${SLUG}/view`;
 
 describe('page publique', () => {
+  it('propose i-am-in aux proprios de groupe, dans la langue de la page', async () => {
+    handlers[viewPath] = () => ({ body: open });
+    renderPublic();
+    const link = await screen.findByRole('link', { name: 'Découvrir i-am-in' });
+    expect(link.getAttribute('href')).toBe('/?lang=fr');
+    expect(screen.getByText('Vous êtes proprio d’un groupe ?')).toBeTruthy();
+  });
+
   it('explique qu’un lien inconnu ne mène à aucun tournoi', async () => {
     handlers[viewPath] = () => ({ status: 404, body: { message: 'Tournoi introuvable' } });
     renderPublic();

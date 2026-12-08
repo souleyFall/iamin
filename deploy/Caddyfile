@@ -32,7 +32,7 @@ www.{$SITE_ADDRESS:localhost} {
 		Cross-Origin-Opener-Policy "same-origin"
 		# CSP : tout vient de notre origine (polices et scripts compris, voir D19). Ni script ni
 		# style en ligne, aucun domaine tiers. `connect-src 'self'` couvre l'API et le flux SSE.
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
 		-Server
 	}
 
@@ -53,12 +53,40 @@ www.{$SITE_ADDRESS:localhost} {
 		file_server
 	}
 
+	# À la racine, un visiteur sans cookie de session reçoit la présentation ; un admin connecté,
+	# l'application. Le cookie ne sert qu'à choisir la page : seule l'API vérifie la session.
+	@visiteur {
+		path /
+		not header_regexp Cookie (^|;\s*)(__Host-)?iamin_session=
+	}
+	handle @visiteur {
+		root * /vitrine
+		header Cache-Control "no-store"
+		# Dit au service worker de ne pas la garder à la place de l'application.
+		header X-Iamin-Vitrine "1"
+		rewrite * /index.html
+		file_server
+	}
+
+	# La démo et les fichiers de la présentation.
+	@vitrine path /demo /demo/* /vitrine-assets/* /presentation-*
+	handle @vitrine {
+		root * /vitrine
+
+		@demo {
+			path /demo /demo/*
+			not file
+		}
+		rewrite @demo /demo/index.html
+		file_server
+	}
+
 	handle {
 		root * /srv
 
 		# Le service worker et la page d'entrée se revalident toujours : une mise à jour
 		# de l'application doit arriver sans attendre (D20).
-		@revalidate path /sw.js /index.html /manifest.webmanifest
+		@revalidate path / /sw.js /index.html /manifest.webmanifest
 		header @revalidate Cache-Control "no-cache"
 
 		@manifest path /manifest.webmanifest

@@ -7,8 +7,14 @@
  * on l'exclut donc par son chemin. Seuls sont gardés les pages (navigations), /assets/ et /icons/.
  * Pas de données de tournoi, de session ni de jeton dans le cache.
  */
-const CACHE = 'iamin-shell-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'iamin-shell-v2';
+// « /index.html » et non « / » : à la racine, un visiteur non connecté reçoit la présentation.
+const SHELL = [
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -31,19 +37,21 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // L'API (production : même origine, sous /api) et son flux en direct passent toujours au réseau.
   if (url.pathname.startsWith('/api/')) return;
+  // La démo est un site à part : la garder ici remplacerait la coquille de l'application.
+  if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) return;
 
   // Pages : le réseau d'abord (toujours la dernière version), la coquille en secours hors ligne.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && !response.headers.has('x-iamin-vitrine')) {
             const copy = response.clone();
-            void caches.open(CACHE).then((cache) => cache.put('/', copy));
+            void caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
           }
           return response;
         })
-        .catch(() => caches.match('/').then((cached) => cached ?? Response.error())),
+        .catch(() => caches.match('/index.html').then((cached) => cached ?? Response.error())),
     );
     return;
   }

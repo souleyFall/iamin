@@ -802,6 +802,20 @@ textarea.input {
   max-width: 520px;
   margin: 0 auto;
 }
+/* Encart « proprio d'un groupe » de la page publique. */
+.promo {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.promo-title {
+  font-size: 1.1rem;
+}
+.promo a.btn {
+  text-decoration: none;
+}
+
 .notice-standalone {
   font-size: 13px;
   color: var(--muted);

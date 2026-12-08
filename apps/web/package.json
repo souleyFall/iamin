@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "dev:demo": "vite -c vite.demo.config.ts",
     "build:demo": "vite build -c vite.demo.config.ts",
+    "build:iamin": "vite build -c vite.demo.config.ts --mode iamin --assetsDir=vitrine-assets",
     "preview:demo": "vite preview -c vite.demo.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

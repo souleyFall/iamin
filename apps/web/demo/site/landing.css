@@ -45,6 +45,14 @@ section {
   gap: 8px;
   margin-bottom: 18px;
 }
+.lp-app {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.lp-legal {
+  margin-top: 8px;
+  text-align: center;
+}
 .lp-langs {
   display: flex;
   gap: 4px;
