@@ -121,4 +121,5 @@ $LOGS | node scripts/logs.mjs --status 5xx --route /groups --since 1d
 
 ## Licence
 
-MIT : voir [LICENSE](LICENSE).
+Tous droits réservés. Le code est consultable, mais ne peut être ni copié, ni modifié, ni
+redistribué sans autorisation écrite.
