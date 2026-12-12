@@ -579,3 +579,83 @@ describe('création : le créateur choisit si les matchs nuls existent', () => {
     );
   });
 });
+
+describe('places : changer le nombre après la création, avant le tirage', () => {
+  /** 8 acceptés puis 9 en attente : le cas rapporté par un groupe. */
+  const players = () =>
+    Array.from({ length: 17 }, (_, i) => ({
+      id: `p${i + 1}`,
+      platoName: `Joueur ${i + 1}`,
+      status: i < 8 ? ('ACCEPTED' as const) : ('WAITLIST' as const),
+      presence: 'UNKNOWN' as const,
+      createdAt: '',
+    }));
+  const before = () =>
+    tournament({
+      status: 'REGISTRATION',
+      capacity: 8,
+      drawnAt: null,
+      drawSeed: null,
+      registrations: players(),
+    });
+
+  it('annonce combien de joueurs remontent, puis envoie le nouveau nombre', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: before() });
+    handlers['PATCH /groups/g1/tournaments/t1'] = () => ({ body: before() });
+    const user = renderAt('/tournois/t1/inscrits');
+    const input = await screen.findByLabelText('Nombre de places');
+    expect(screen.getByText('Inscrits · 8 / 8')).toBeTruthy();
+    await user.clear(input);
+    await user.type(input, '16');
+    expect(
+      screen.getByText('En validant, 8 joueurs de la liste d’attente remontent directement.'),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Modifier les places' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === 'PATCH /groups/g1/tournaments/t1')?.body).toEqual({
+        capacity: 16,
+      }),
+    );
+  });
+
+  it('reste discret tant que le nombre ne change pas, et après le tirage', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: before() });
+    const user = renderAt('/tournois/t1/inscrits');
+    const save = await screen.findByRole<HTMLButtonElement>('button', {
+      name: 'Modifier les places',
+    });
+    expect(save.disabled).toBe(true);
+    await user.clear(screen.getByLabelText('Nombre de places'));
+    await user.type(screen.getByLabelText('Nombre de places'), '16');
+    expect(save.disabled).toBe(false);
+  });
+
+  it('en classique, un nombre qui ne tombe pas juste est annoncé, avec les issues', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: before() });
+    const user = renderAt('/tournois/t1/inscrits');
+    const input = await screen.findByLabelText('Nombre de places');
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Modifier les places' });
+    await user.clear(input);
+    await user.type(input, '10');
+    expect(
+      screen.getByText(
+        'En classique, le nombre de joueurs doit être 2, 4, 8, 16… : 10 ne se divise pas par deux jusqu’à la finale.',
+      ),
+    ).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    // La proposition remplit le champ : 8 est valable, le bouton s'active.
+    await user.click(screen.getByRole('button', { name: 'Mettre 8 places' }));
+    expect((input as HTMLInputElement).value).toBe('8');
+  });
+
+  it('après le tirage, il n’y a plus de réglage des places', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({ body: tournament() });
+    renderAt('/tournois/t1/inscrits');
+    await screen.findByText('Le tirage est fait : la liste des joueurs est figée.');
+    expect(screen.queryByLabelText('Nombre de places')).toBeNull();
+  });
+});

@@ -50,6 +50,12 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 42  | `fix` : élimination classique à 2, 4, 8, 16… joueurs                               | fusionnée |
 | 43  | `feat` : matchs identiques par phase, à 2, 3 ou 4 joueurs                          | fusionnée |
 
+## En cours
+
+| #   | PR                                                                      | État     |
+| --- | ----------------------------------------------------------------------- | -------- |
+| 44  | `feat` : places modifiables avant le tirage, la liste d'attente remonte | en cours |
+
 ## Fusionné après la 0.1.0
 
 La suite est sur `main` (pull requests GitHub jusqu'à la n° 82), hors de ce tableau. Le

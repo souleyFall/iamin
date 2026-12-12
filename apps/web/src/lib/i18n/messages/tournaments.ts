@@ -201,6 +201,18 @@ export const tournaments = defineMessages({
     'The first one is registered as soon as a place frees up.',
     'El primero pasa a inscrito en cuanto se libera una plaza.',
   ],
+  'reg.places.label': ['Nombre de places', 'Number of places', 'Número de plazas'],
+  'reg.places.save': ['Modifier les places', 'Change the places', 'Cambiar las plazas'],
+  'reg.places.promote_one': [
+    'En validant, {count} joueur de la liste d’attente remonte directement.',
+    'When saved, {count} waiting player moves up straight away.',
+    'Al guardar, {count} jugador de la lista de espera sube directamente.',
+  ],
+  'reg.places.promote_other': [
+    'En validant, {count} joueurs de la liste d’attente remontent directement.',
+    'When saved, {count} waiting players move up straight away.',
+    'Al guardar, {count} jugadores de la lista de espera suben directamente.',
+  ],
   'reg.addTitle': ['Ajouter un joueur', 'Add a player', 'Añadir un jugador'],
   'reg.addPlaceholder': ['Pseudo Plato', 'Plato username', 'Usuario de Plato'],
   'reg.add': ['Ajouter', 'Add', 'Añadir'],
