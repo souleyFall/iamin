@@ -50,6 +50,25 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 42  | `fix` : élimination classique à 2, 4, 8, 16… joueurs                               | fusionnée |
 | 43  | `feat` : matchs identiques par phase, à 2, 3 ou 4 joueurs                          | fusionnée |
 
+## Fusionné après la 0.1.0
+
+La suite est sur `main` (pull requests GitHub jusqu'à la n° 82), hors de ce tableau. Le
+[journal](journal.md) s'arrête à la PR 43 : ces changements n'y sont pas encore notés.
+
+- **Présentation** : site `iamin.fr` avec vidéo et démo jouable, en trois langues ; bouton
+  « Créer un compte » ; page pour demander un accès ; aperçu des liens partagés ; messages à
+  copier en trois lignes, compatibles avec le chat Plato.
+- **Sécurité** : audit interne puis pistes 1 à 9 corrigées ; matrice des droits sur toutes les
+  routes privées ; gate de pré-production (SAST, secrets, dépendances, IaC, DAST) et son
+  workflow ; activer la double authentification redemande le mot de passe ; licence MIT retirée
+  (tous droits réservés).
+- **Écrans** : réinitialisation de mot de passe par ticket ; le lien d'invitation mène d'abord à
+  la connexion.
+- **Hébergement** : hébergeur déclaré (OVHcloud, Dublin) ; `www` redirigé vers l'adresse
+  principale.
+- **Reste à écrire** : les [décisions](decisions.md) s'arrêtent à D39, et le gate exige encore un
+  audit complet (désactivé par décision du 2026-12-08, voir `security/policy.json`).
+
 ## Après
 
 - 0.2.0 : tournoi classique (poules puis élimination), notifications.
