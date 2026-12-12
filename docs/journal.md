@@ -1,5 +1,50 @@
 # Journal
 
+## 2026-12-12
+
+- PR n°44 de la feuille de route (branche `feat/places-modifiables`, à fusionner) : le nombre de places se change après la création, avant le tirage ; les plus anciens de la liste d'attente remontent directement, sans se réinscrire (voir [décision D40](decisions.md)). Le cas rapporté : un tournoi à 8 places dont la liste d'attente a atteint 9 personnes, passé à 16 donne 16 inscrits et 1 personne encore en attente. La règle serveur existait depuis la PR 8 ; il manquait l'écran, donc la possibilité. Vérifié : cas rapporté en test d'intégration (8 places, 17 inscrits, passage à 16) et test de l'écran (phrase d'annonce, requête envoyée, réglage absent après le tirage). Puis essayé dans la démo : 8 inscrits et 2 en attente, passage à 16 donne 10 inscrits et une liste d'attente vide. Le premier essai dans la démo a montré un manque : l'écran laissait régler 5 places en classique, refusées par l'API seulement après le clic ; le nombre est maintenant annoncé avant, avec 4 et 8 proposés (D37). Leçon : une règle présente dans l'API mais absente de l'écran ne compte pas pour la personne qui organise ; c'est son scénario, avec ses chiffres, qui le révèle — et l'essai à l'écran révèle le second manque que les tests ne cherchaient pas.
+
+## 2026-12-09
+
+> Numérotation : les entrées plus bas comptent les PR de la feuille de route (1 à 43). Les entrées ci-dessous, écrites le 2026-12-12 à partir des commits, suivent les numéros GitHub (59 à 82) : la ligne 43 de la feuille de route correspond à la PR GitHub n° 58. Une leçon n'est notée que si le commit, la décision ou le test la montre.
+
+- PR n°82 (fusionnée) : le lien d'un super admin ouvre directement la création du compte, sans passer par la connexion (`queries.ts`, `AcceptInvitation.tsx`). Vérifié : test des invitations mis à jour. Leçon : deux sortes d'invitation ne se traitent pas pareil ; un super admin sans compte n'a rien à saisir dans un écran de connexion.
+
+## 2026-12-08
+
+- PR n°81 (fusionnée) : bouton « Créer un compte » sur la présentation, masqué hors d'iamin.fr. Vérifié : `landing.test.ts`. Leçon : la présentation est aussi servie hors du domaine public ; un bouton ne s'affiche que là où la demande aboutit.
+- PR n°80 (fusionnée) : message d'annonce avec le lien du tournoi, en trois lignes, produit par le moteur ; page `/demander-un-compte` pour les personnes sans accès. Vérifié : tests `chat-announcement` et `AskAccount`. Leçon : quelqu'un sans compte n'avait aucun chemin pour demander un accès ; la demande devient possible, et bornée.
+- PR n°79 (fusionnée) : aperçu des liens partagés (titre, description, image `apercu.png`). Vérifié : `link-preview.test.ts`. Leçon : un lien collé dans le chat s'affichait sans titre ni image ; le texte vient maintenant de la page elle-même.
+- PR n°78 (fusionnée) : le lien d'invitation mène d'abord à la connexion, et la destination survit à la connexion. Vérifié : test des invitations. Leçon : un compte déjà ouvert qui suivait un lien atterrissait sur la connexion et perdait le lien ; l'adresse est gardée.
+- PR n°77 (fusionnée) : licence MIT retirée, tous droits réservés ; section du README alignée. Vérifié : aucun code touché. Leçon : une licence permissive contredisait l'intention de garder la main sur le code, et le README citait encore un fichier supprimé.
+- PR n°76 (fusionnée) : présentation servie sur iamin.fr par Caddy, encart pour les propriétaires de groupe sur la page des joueurs, service worker ajusté. Vérifié : `sw.test.ts` (47 lignes) et `PublicTournament.test.tsx`. Leçon : une page ajoutée doit être prévue par le service worker, sinon elle s'ouvre sur l'ancienne coquille.
+- PR n°75 (fusionnée) : messages à copier en trois lignes, compatibles avec le chat Plato ; `chat.ts` du moteur réécrit. Vérifié : tests du chat, des langues et des phases mis à jour. Leçon : un message trop long est coupé par le chat ; une information par ligne passe.
+- PR n°74 (fusionnée) : justification du contrôle d'audit désactivé mise à jour dans `security/policy.json`. Vérifié : le fichier dit qui a décidé et quand. Leçon : une exception sans auteur ni date ne se relit pas ; elle se déclare par écrit.
+- PR n°73 (fusionnée) : l'audit complet ne bloque plus la mise en production. Vérifié : `security/policy.json`. Leçon : un gate qui bloque tout finit contourné en silence ; l'exception est déclarée, et l'audit reste à faire.
+- PR n°72 (fusionnée) : lien de réinitialisation, essais simultanés, effacement des données. Fichiers : `auth.service.ts`, `mfa.service.ts`, `retention.service.ts`, plus `account-safety.integration.test.ts` (104 lignes) et le test de purge. Leçon : les cas limites d'un jeton (deux essais en même temps, lien déjà utilisé) se prouvent par des requêtes simultanées, pas par une relecture.
+- PR n°71 (fusionnée) : matrice des droits sur toutes les routes privées (`access-matrix.integration.test.ts`, 189 lignes). Vérifié : test d'intégration contre la vraie base. Leçon : route par route, une garde oubliée ne se voit pas à la lecture ; la matrice la fait échouer.
+
+## 2026-12-07
+
+- PR n°70 (fusionnée) : pistes 5 à 9 de l'audit : 40 inscriptions par adresse, par tournoi et par jour ; 50 flux en direct par adresse ; `deploy/after-restore.sql` referme ce qu'une sauvegarde rouvre ; journaux bornés. Vérifié : risques R8 et R17 mis à jour. Leçon : une limite par adresse seule se partage entre plusieurs joueurs du même réseau ; le quota par tournoi la complète.
+- PR n°69 (fusionnée) : hébergeur déclaré (OVHcloud, Dublin) dans le registre RGPD et la page de confidentialité ; `www` redirigé vers l'adresse principale dans le Caddyfile. Vérifié : page de confidentialité en trois langues. Leçon : le nom de l'hébergeur et son pays font partie de ce qu'on doit aux personnes.
+
+## 2026-12-06
+
+- PR n°68 (fusionnée) : pistes 1 à 4 de l'audit : une session ne survit plus à sa révocation, le verrou de connexion résiste aux essais simultanés, la double authentification ne se désactive plus sans preuve, et les jetons ne partent plus dans les journaux. Vérifié : `credential-race.unit.test.ts` (131 lignes). Leçon : un jeton masqué dans le message d'erreur ressortait dans une autre ligne du journal ; le masquage se vérifie sur tout le flux.
+- PR n°67 (fusionnée) : écrans de réinitialisation par ticket : demande (`ForgotPassword`), nouveau mot de passe (`ResetPassword`), file du propriétaire (`ResetTickets`). Vérifié : `PasswordReset.test.tsx` (164 lignes). Leçon : un mécanisme décidé à la conception (D13) reste inutilisable tant qu'aucun écran ne l'ouvre.
+- PR n°66 (fusionnée) : gate de pré-production (`security/gate.mjs`, 436 lignes, sans dépendance), workflow, `security/policy.json`, règles Semgrep locales, `CLAUDE.md`. Vérifié : le gate bloque par défaut, tout ce qui n'est pas prouvé conforme bloque. Leçon : un contrôle qui vit dans la tête de quelqu'un ne survit pas à la session suivante ; il devient un script.
+- PR n°65 (fusionnée) : alertes Semgrep traitées (comparaison de crypto, test d'authentification, configuration ESLint, espace de travail pnpm). Vérifié : tests d'API et d'interface verts. Leçon : un scanner générique signale aussi du bruit ; chaque alerte est traitée ou justifiée, jamais ignorée en silence.
+
+## 2026-12-05
+
+- PR n°64 (fusionnée) : activer la double authentification redemande le mot de passe ; cinq erreurs bloquent quelques minutes. Vérifié : test d'intégration MFA et écran Sécurité. Leçon : une session volée suffisait pour poser un second facteur, puis fermer le compte à son titulaire.
+- PR n°63 (fusionnée) : trois failles de l'audit interne : par le passage propriétaire, toute modification exige la ressaisie du code (`GroupGuard`) ; les connexions en attente sont supprimées au changement de mot de passe ; un corps trop gros répond 413. Vérifié : `auth/audit.integration.test.ts` rejoue chaque attaque. Leçon : une faille corrigée sans test revient ; chaque attaque devient un test.
+- PR n°62 (fusionnée) : la barre d'onglets du tournoi n'est plus écrasée sur téléphone. Vérifié : défaut d'affichage, aucun test ne le couvrait. Leçon : un écran étroit casse une rangée que l'ordinateur ne montre pas ; la vérifier en largeur téléphone.
+- PR n°61 (fusionnée) : alertes `cross-spawn` et `minimatch` corrigées. Vérifié : `pnpm audit` vide. Leçon : le contrôle de la CI ne regarde que la production ; Dependabot regarde tout, y compris les tests.
+- PR n°60 (fusionnée) : présentation et démo en français, anglais et espagnol ; `?lang=` impose la langue d'un lien. Vérifié : tests du site et de la démo. Leçon : trois langues dès le premier écran coûtent moins que de les ajouter après coup.
+- PR n°59 (fusionnée) : site de présentation et démo jouable, avec une vidéo rendue par Chromium et ffmpeg. Vérifié : `demo/server.test.ts` rejoue les règles de l'API en mémoire. Leçon : une démo qui imite l'API diverge ; D39 impose de reporter chaque règle changée dans `demo/server.ts`.
+
 ## 2026-11-19
 
 - PR n°43 : dans une phase tous les matchs sont identiques, à 2, 3 ou 4 joueurs (voir [décision D38](decisions.md)). Leçon : le mélange autorisé en D36 venait d’une supposition ; faire confirmer par un exemple concret ce qu’une phase peut contenir.

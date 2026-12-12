@@ -232,6 +232,16 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D40. Places modifiables après la création, et la liste d'attente qui remonte
+
+- **Demande** : un tournoi créé à 8 places dont la liste d'attente atteint 9 personnes doit pouvoir passer à 16, pour intégrer une partie de la liste. Les joueurs ne se réinscrivent pas : le détenteur change un nombre.
+- **Ce qui existait déjà** : `PATCH /groups/:groupId/tournaments/:id` acceptait `capacity` avant le tirage, refusait de descendre sous le nombre d'acceptés (409) et appelait la promotion de la liste d'attente (D15). Il manquait l'écran : aucune page ne proposait ce réglage. La règle serveur n'a pas changé.
+- **Écran** : sur l'onglet Inscrits, sous la liste des inscrits, le détenteur règle le nombre de places. Pendant la saisie, une phrase annonce ce qui va se passer (« En validant, 8 joueurs de la liste d'attente remontent directement »). Le bouton ne s'active que si le nombre change et reste entre 2 et 256. Un nombre qui ne convient pas à une élimination classique se dit **avant** le clic, avec les deux nombres voisins à choisir (D37).
+- **Ordre** : `validatedAt` croissant, puis `createdAt` (D15, inchangé). Les plus anciens remontent, un par place libre ; le reste de la liste garde son ordre et sa position.
+- **Limites** : après le tirage, le réglage disparaît et l'API refuse (409, D16). En élimination classique, le nombre reste 2, 4, 8, 16… (D37) : 8 → 16 passe ; 8 → 10 est annoncé avant le clic, l'écran propose 8 ou 16, et l'API refuse de toute façon (400). Diminuer sous le nombre d'acceptés reste refusé (409).
+- **Vérifié** : test d'intégration sur le cas rapporté (8 places, 17 inscrits, passage à 16 : les 8 plus anciens remontent, le 17e reste seul en attente) et test de l'écran (phrase d'annonce, requête envoyée, réglage absent après le tirage).
+- **Leçon** : une règle qui existe dans l'API mais pas à l'écran n'existe pas pour la personne qui organise. Le scénario raconté avec ses chiffres (8, 9, 16) a suffi à voir l'écart ; il devient un test.
+
 ## D39. Site de présentation et démo
 
 - L’application est présentée avant d’être hébergée : page d’accueil, vidéo et démo, construites à part (`apps/web/demo`, `pnpm --filter @iamin/web build:demo`).

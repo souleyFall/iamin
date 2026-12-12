@@ -410,6 +410,36 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
       expect((await detail(alice, a.id, tour.id)).capacity).toBe(3);
     });
 
+    it('passer un tournoi de 8 à 16 places fait remonter les plus anciens de la liste d’attente', async () => {
+      const { a } = await world();
+      const alice = await loggedIn('alice');
+      const tour = await create(alice, a.id, { capacity: 8 });
+      // Inscriptions posées directement, une seconde d'écart : l'ordre de la liste d'attente se lit
+      // sur `validatedAt`, et deux validations par l'API peuvent tomber sur la même milliseconde.
+      const start = Date.now();
+      await t.prisma.registration.createMany({
+        data: Array.from({ length: 17 }, (_, i) => ({
+          tournamentId: tour.id,
+          platoName: `Joueur ${i + 1}`,
+          platoKey: `joueur ${i + 1}`,
+          status: i < 8 ? RegistrationStatus.ACCEPTED : RegistrationStatus.WAITLIST,
+          validatedAt: new Date(start + i * 1000),
+        })),
+      });
+
+      const reply = await alice.request('PATCH', `/groups/${a.id}/tournaments/${tour.id}`, {
+        capacity: 16,
+      });
+      expect(reply.status).toBe(200);
+
+      const after = await statuses(alice, a.id, tour.id);
+      expect(after.filter((s) => s.endsWith(':ACCEPTED'))).toHaveLength(16);
+      // Les huit plus anciens remontent ; le dernier arrivé reste seul en attente.
+      expect(after[8]).toBe('Joueur 9:ACCEPTED');
+      expect(after.filter((s) => s.endsWith(':WAITLIST'))).toEqual(['Joueur 17:WAITLIST']);
+      expect((await detail(alice, a.id, tour.id)).capacity).toBe(16);
+    });
+
     it('un même pseudo ne s’inscrit qu’une fois, sans tenir compte de la casse', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');

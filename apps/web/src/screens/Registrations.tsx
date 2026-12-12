@@ -1,6 +1,8 @@
+import { classicAlternatives } from '@iamin/engine';
 import { useHref } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
-import type { Registration, TournamentLanguage } from '../api/types';
+import type { Registration, TournamentFormat, TournamentLanguage } from '../api/types';
+import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorNote } from '../components/ErrorNote';
 import { When } from '../components/When';
@@ -158,6 +160,76 @@ function ShareLink({
   );
 }
 
+/**
+ * Le détenteur change le nombre de places après la création : les plus anciens de la liste
+ * d'attente remontent tout de suite, sans se réinscrire (D40). Tant que le tirage n'est pas fait,
+ * comme le reste de la liste des joueurs.
+ */
+function Places({
+  capacity,
+  format,
+  accepted,
+  waiting,
+  pending,
+  onSave,
+}: {
+  capacity: number;
+  format: TournamentFormat;
+  accepted: number;
+  waiting: number;
+  pending: boolean;
+  onSave: (capacity: number) => void;
+}) {
+  const { t, tn } = useI18n();
+  const [value, setValue] = useState(String(capacity));
+  const next = Number(value);
+  const valid = Number.isInteger(next) && next >= 2 && next <= 256;
+  // En élimination classique, le nombre doit être 2, 4, 8, 16… : on le dit avant le clic (D37).
+  const unfit = format === 'ELIMINATION' && valid ? classicAlternatives(next) : null;
+  const changed = valid && !unfit && next !== capacity;
+  // Ce qui se passera en validant : autant de joueurs remontent qu'il y a de places libres.
+  const promoted = valid && !unfit ? Math.min(waiting, Math.max(0, next - accepted)) : 0;
+  return (
+    <div className="field">
+      <label htmlFor="places">{t('reg.places.label')}</label>
+      <input
+        id="places"
+        className="input"
+        type="number"
+        inputMode="numeric"
+        min={2}
+        max={256}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        disabled={pending}
+      />
+      {unfit ? (
+        <ClassicSizeAlert count={next}>
+          <div className="classic-actions">
+            {[unfit.lower, unfit.upper].map((n) => (
+              <button key={n} type="button" className="btn" onClick={() => setValue(String(n))}>
+                {t('classic.setPlaces', { n })}
+              </button>
+            ))}
+          </div>
+        </ClassicSizeAlert>
+      ) : (
+        <p className="hint">
+          {promoted > 0 ? tn('reg.places.promote', promoted) : t('new.capacityHint')}
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn"
+        disabled={!changed || pending}
+        onClick={() => onSave(next)}
+      >
+        {t('reg.places.save')}
+      </button>
+    </div>
+  );
+}
+
 export function Registrations() {
   const { tournament, isHolder, act } = useTournamentCtx();
   const { t } = useI18n();
@@ -256,6 +328,17 @@ export function Registrations() {
               </li>
             ))}
           </ul>
+          {canWrite && (
+            <Places
+              key={tournament.capacity}
+              capacity={tournament.capacity}
+              format={tournament.format}
+              accepted={accepted.length}
+              waiting={waitlist.length}
+              pending={act.isPending}
+              onSave={(capacity) => act.mutate({ method: 'PATCH', path: '', body: { capacity } })}
+            />
+          )}
         </section>
 
         {waitlist.length > 0 && (
