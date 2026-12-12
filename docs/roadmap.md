@@ -50,17 +50,13 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 | 42  | `fix` : élimination classique à 2, 4, 8, 16… joueurs                               | fusionnée |
 | 43  | `feat` : matchs identiques par phase, à 2, 3 ou 4 joueurs                          | fusionnée |
 
-## En cours
-
-| #   | PR                                                                      | État     |
-| --- | ----------------------------------------------------------------------- | -------- |
-| 44  | `feat` : places modifiables avant le tirage, la liste d'attente remonte | en cours |
-
 ## Fusionné après la 0.1.0
 
-La suite est sur `main` (pull requests GitHub jusqu'à la n° 82), hors de ce tableau. Le
-[journal](journal.md) s'arrête à la PR 43 : ces changements n'y sont pas encore notés.
+La suite est sur `main` (pull requests GitHub jusqu'à la n° 84), hors du tableau ci-dessus. Les
+entrées correspondantes sont dans le [journal](journal.md), à partir du 2026-12-05.
 
+- **Places** (ligne 44, D40) : le nombre de places se change après la création, avant le tirage ;
+  les plus anciens de la liste d'attente remontent sans se réinscrire.
 - **Présentation** : site `iamin.fr` avec vidéo et démo jouable, en trois langues ; bouton
   « Créer un compte » ; page pour demander un accès ; aperçu des liens partagés ; messages à
   copier en trois lignes, compatibles avec le chat Plato.
@@ -72,7 +68,7 @@ La suite est sur `main` (pull requests GitHub jusqu'à la n° 82), hors de ce ta
   la connexion.
 - **Hébergement** : hébergeur déclaré (OVHcloud, Dublin) ; `www` redirigé vers l'adresse
   principale.
-- **Reste à écrire** : les [décisions](decisions.md) s'arrêtent à D39, et le gate exige encore un
+- **Reste à écrire** : les [décisions](decisions.md) s'arrêtent à D40, et le gate exige encore un
   audit complet (désactivé par décision du 2026-12-08, voir `security/policy.json`).
 
 ## Après
