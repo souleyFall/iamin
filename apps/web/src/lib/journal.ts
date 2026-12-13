@@ -30,7 +30,7 @@ export const CATEGORY: Record<string, EventCategory> = {
 };
 
 /** Les événements qu'un joueur déclenche lui-même, sans compte : pas d'admin derrière. */
-const BY_PLAYER = new Set(['PLAYER_REGISTERED', 'PLAYER_WITHDREW']);
+const BY_PLAYER = new Set(['PLAYER_REGISTERED', 'PLAYER_WITHDREW', 'PRESENCE_SET']);
 
 /** Ce dont le journal a besoin pour parler en noms et non en identifiants. */
 export interface JournalEnv {

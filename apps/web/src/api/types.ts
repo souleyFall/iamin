@@ -271,6 +271,8 @@ export interface MyRegistration {
   status: RegistrationStatus;
   presence: Presence;
   waitlistPosition: number | null;
+  /** Le joueur peut se pointer lui-même depuis son lien (15 minutes avant le début, D41). */
+  checkInOpen: boolean;
   tournament: { name: string; status: TournamentStatus };
 }
 

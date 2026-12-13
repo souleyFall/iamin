@@ -78,6 +78,12 @@ export const publicPage = defineMessages({
     'Lista de espera: eres el n.º {n}. Si se libera una plaza, pasas automáticamente.',
   ],
   'pub.mine.present': ['Pointé présent.', 'Checked in as present.', 'Registrado como presente.'],
+  'pub.mine.checkIn': ['Je suis présent', 'I am present', 'Estoy presente'],
+  'pub.mine.checkInHint': [
+    'Le pointage ouvre 15 minutes avant le début du tournoi.',
+    'Check-in opens 15 minutes before the tournament starts.',
+    'La asistencia abre 15 minutos antes del inicio del torneo.',
+  ],
   'pub.mine.withdrawConfirm': ['Oui, annuler', 'Yes, cancel', 'Sí, cancelar'],
   'pub.mine.withdraw': [
     'Annuler mon inscription',

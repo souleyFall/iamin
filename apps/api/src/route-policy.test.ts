@@ -136,6 +136,7 @@ describe('politique des routes (audit)', () => {
         'POST /invitations/preview',
         'POST /public/client-errors',
         'POST /public/feedback',
+        'POST /public/registration/check-in',
         'POST /public/tournaments/:slug/registrations',
         // Flux en direct : lu par `@Sse('live')`, qui se déclare comme une route GET.
         'GET /public/tournaments/:slug/live',

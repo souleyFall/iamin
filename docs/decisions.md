@@ -232,6 +232,16 @@ Boîtier bleu nuit, écran LCD à points rétroéclairé pour les scores (police
 - **Langue des codes** : `code` et les clés de réponse restent en anglais technique, lus par le programme et jamais affichés.
 - **Qualité des traductions** : écrites par moi, à faire relire par une personne qui parle la langue avant d'ouvrir au public (surtout l'espagnol, visible dans les messages du chat).
 
+## D41. Pointage par les joueurs eux-mêmes, 15 minutes avant le début
+
+- **Demande** : l'admin pointe seul, en appelant les joueurs dans le chat Plato. Chaque joueur doit se mettre présent lui-même, depuis le lien où il s'est inscrit ; l'admin reçoit tout dans l'onglet Pointage.
+- **Quand** : le pointage s'ouvre **15 minutes avant** l'heure prévue (`startsAt`) et reste ouvert jusqu'au tirage (`checkInOpen`, `CHECK_IN_LEAD_MS`). Sans heure de début, aucun pointage automatique : l'admin ouvre le sien, comme avant.
+- **Qui** : seulement un joueur **accepté**, reconnu par son lien personnel (`x-player-token`, D15). Une place en liste d'attente ne se pointe pas (409) : elle attend la promotion. Le joueur ne voit et ne modifie que sa propre ligne.
+- **Serveur** : nouvelle route publique `POST /public/registration/check-in` (20 essais par minute et par adresse). `GET /public/registration` renvoie `checkInOpen`, donc la page du joueur n'a pas à calculer l'heure. La marque écrite est `PRESENT`, la même qu'une marque d'admin : le pointage du tournoi la lit, le tirage ne prend que les présents, et l'admin peut la corriger. Une marque par l'admin est aussi acceptée pendant cette fenêtre, avant même l'ouverture manuelle. Le journal inscrit `PRESENCE_SET` sans auteur, et l'écran écrit « le joueur ».
+- **Page du joueur** : bouton « Je suis présent » sur sa carte, tant qu'il est accepté et que le pointage est ouvert ; ensuite « Pointé présent. ». Avant la fenêtre, une phrase dit quand le pointage ouvre.
+- **Limite** : le lien personnel vit dans le navigateur de l'inscription. Un joueur qui s'inscrit sur un téléphone et revient sur un autre n'est pas reconnu ; l'admin le pointe à la main. Rien à installer, rien à retrouver.
+- **Liens déjà émis** : aucun changement à faire. Le lien est la page `/t/:slug`, la même pour tous ; un lien partagé avant la mise en production sert le nouveau comportement dès le déploiement, sans réinscription.
+
 ## D40. Places modifiables après la création, et la liste d'attente qui remonte
 
 - **Demande** : un tournoi créé à 8 places dont la liste d'attente atteint 9 personnes doit pouvoir passer à 16, pour intégrer une partie de la liste. Les joueurs ne se réinscrivent pas : le détenteur change un nombre.

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import {
   drawOf,
+  useCheckIn,
   useInvalidateView,
   useLive,
   useMyRegistration,
@@ -42,6 +43,7 @@ function MyRegistrationCard({
   const { t } = useI18n();
   const mine = useMyRegistration(slug, token);
   const withdraw = useWithdraw(slug, token, onGone);
+  const checkIn = useCheckIn(slug, token);
 
   if (mine.error instanceof ApiError && mine.error.status === 404) {
     // Lien périmé (inscription refusée ou supprimée par un admin) : on repart d'un formulaire neuf.
@@ -82,7 +84,25 @@ function MyRegistrationCard({
         <span className="player-name">{m.platoName}</span>
       </p>
       <p className={m.status === 'ACCEPTED' ? 'notice notice-ok' : 'notice'}>{text}</p>
-      {m.presence === 'PRESENT' && <p className="muted">{t('pub.mine.present')}</p>}
+      {m.status === 'ACCEPTED' &&
+        (m.presence === 'PRESENT' ? (
+          <p className="muted">{t('pub.mine.present')}</p>
+        ) : m.checkInOpen ? (
+          // Le joueur se pointe lui-même : l'admin le voit dans le pointage du tournoi (D41).
+          <button
+            className="btn btn-primary"
+            type="button"
+            disabled={checkIn.isPending}
+            onClick={() => checkIn.mutate()}
+          >
+            {t('pub.mine.checkIn')}
+          </button>
+        ) : (
+          (m.tournament.status === 'REGISTRATION' || m.tournament.status === 'CHECK_IN') && (
+            <p className="hint">{t('pub.mine.checkInHint')}</p>
+          )
+        ))}
+      <ErrorNote error={checkIn.error} />
       {(m.tournament.status === 'REGISTRATION' || m.tournament.status === 'CHECK_IN') && (
         <ConfirmButton
           confirmLabel={t('pub.mine.withdrawConfirm')}

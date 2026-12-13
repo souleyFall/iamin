@@ -55,6 +55,8 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 La suite est sur `main` (pull requests GitHub jusqu'à la n° 84), hors du tableau ci-dessus. Les
 entrées correspondantes sont dans le [journal](journal.md), à partir du 2026-12-05.
 
+- **Pointage** (ligne 45, D41) : 15 minutes avant le début, chaque joueur se met présent lui-même
+  depuis son lien ; l'admin le retrouve dans l'onglet Pointage.
 - **Places** (ligne 44, D40) : le nombre de places se change après la création, avant le tirage ;
   les plus anciens de la liste d'attente remontent sans se réinscrire.
 - **Présentation** : site `iamin.fr` avec vidéo et démo jouable, en trois langues ; bouton
@@ -68,7 +70,7 @@ entrées correspondantes sont dans le [journal](journal.md), à partir du 2026-1
   la connexion.
 - **Hébergement** : hébergeur déclaré (OVHcloud, Dublin) ; `www` redirigé vers l'adresse
   principale.
-- **Reste à écrire** : les [décisions](decisions.md) s'arrêtent à D40, et le gate exige encore un
+- **Reste à écrire** : les [décisions](decisions.md) s'arrêtent à D41, et le gate exige encore un
   audit complet (désactivé par décision du 2026-12-08, voir `security/policy.json`).
 
 ## Après

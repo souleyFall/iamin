@@ -270,7 +270,7 @@ export class TournamentsService {
     });
   }
 
-  /** Pointage : seulement pour un joueur accepté, et seulement pendant la phase de pointage. */
+  /** Pointage : seulement pour un joueur accepté, et seulement quand le pointage est ouvert. */
   async setPresence(
     groupId: string,
     actorId: string,
@@ -281,7 +281,7 @@ export class TournamentsService {
     return this.prisma.$transaction(async (tx) => {
       const tournament = await this.lockTournament(tx, groupId, tournamentId);
       assertHolder(tournament, actorId);
-      if (tournament.status !== TournamentStatus.CHECK_IN) {
+      if (!checkInOpen(tournament)) {
         throw new ConflictException('Le pointage n’est pas ouvert');
       }
       const registration = await tx.registration.findFirst({
@@ -386,7 +386,7 @@ export class TournamentsService {
         ...registrationSelect,
         validatedAt: true,
         tournamentId: true,
-        tournament: { select: { name: true, status: true } },
+        tournament: { select: { name: true, status: true, startsAt: true } },
       },
     });
     if (!row) throw new NotFoundException(REGISTRATION_NOT_FOUND);
@@ -410,8 +410,42 @@ export class TournamentsService {
       status: row.status,
       presence: row.presence,
       waitlistPosition,
-      tournament: row.tournament,
+      /** Le joueur peut se pointer lui-même : le bouton de sa page dépend de ceci (D41). */
+      checkInOpen: checkInOpen(row.tournament),
+      tournament: { name: row.tournament.name, status: row.tournament.status },
     };
+  }
+
+  /**
+   * Le joueur se pointe lui-même depuis son lien, sans compte. Sa marque est la même qu'une marque
+   * faite par un admin (D41) ; l'admin peut la corriger ensuite.
+   */
+  async selfCheckIn(token: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.registration.findUnique({
+        where: { tokenHash: sha256(token) },
+        select: { id: true, tournamentId: true, status: true },
+      });
+      if (!row) throw new NotFoundException(REGISTRATION_NOT_FOUND);
+      const tournament = await this.lockTournamentById(tx, row.tournamentId);
+      if (!checkInOpen(tournament)) {
+        throw new ConflictException('Le pointage n’est pas ouvert');
+      }
+      if (row.status !== RegistrationStatus.ACCEPTED) {
+        throw new ConflictException('Seuls les joueurs acceptés se pointent');
+      }
+      const updated = await tx.registration.update({
+        where: { id: row.id },
+        data: { presence: Presence.PRESENT },
+        select: registrationSelect,
+      });
+      // Même trace qu'une marque par un admin : l'auteur absent signifie « le joueur lui-même ».
+      await this.events.record(tx, row.tournamentId, null, 'PRESENCE_SET', {
+        registrationId: row.id,
+        presence: Presence.PRESENT,
+      });
+      return updated;
+    });
   }
 
   /** Le joueur annule : sa ligne est supprimée et sa place profite à la liste d'attente. */
@@ -452,7 +486,14 @@ export class TournamentsService {
   private async lockedTournament(tx: Tx, tournamentId: string) {
     return tx.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
-      select: { id: true, capacity: true, status: true, holderId: true, handoverToId: true },
+      select: {
+        id: true,
+        capacity: true,
+        status: true,
+        holderId: true,
+        handoverToId: true,
+        startsAt: true,
+      },
     });
   }
 
@@ -544,6 +585,18 @@ function assertLeagueSize(format: TournamentFormat, capacity: number): void {
 /** Avant le tirage : inscriptions (publiques aussi) et pointage sont ouverts. Après : tout est figé. */
 export const isOpen = (status: TournamentStatus): boolean =>
   status === TournamentStatus.REGISTRATION || status === TournamentStatus.CHECK_IN;
+
+/** Le pointage s'ouvre 15 minutes avant l'heure prévue, et reste ouvert jusqu'au tirage (D41). */
+export const CHECK_IN_LEAD_MS = 15 * 60_000;
+
+export const checkInOpen = (
+  t: { status: TournamentStatus; startsAt: Date | null },
+  now: Date = new Date(),
+): boolean =>
+  t.status === TournamentStatus.CHECK_IN ||
+  (t.status === TournamentStatus.REGISTRATION &&
+    t.startsAt !== null &&
+    now.getTime() >= t.startsAt.getTime() - CHECK_IN_LEAD_MS);
 
 function assertOpen(
   status: TournamentStatus,

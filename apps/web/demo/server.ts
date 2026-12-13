@@ -89,6 +89,12 @@ const uuid = () => crypto.randomUUID();
 const secret = () => uuid().replaceAll('-', '');
 const platoKey = (name: string) => name.normalize('NFKC').toLowerCase();
 const isOpen = (t: Stored) => t.status === 'REGISTRATION' || t.status === 'CHECK_IN';
+/** Comme le serveur : le pointage s'ouvre 15 minutes avant l'heure prévue (D41). */
+const checkInOpen = (t: Stored) =>
+  t.status === 'CHECK_IN' ||
+  (t.status === 'REGISTRATION' &&
+    t.startsAt !== null &&
+    Date.now() >= new Date(t.startsAt).getTime() - 15 * 60_000);
 
 // --- Lecture des résultats ---------------------------------------------------------------------
 
@@ -766,6 +772,13 @@ function publicRoute(
     for (const t of all) {
       const player = t.registrations.find((r) => token && r.token === token);
       if (!player) continue;
+      if (method === 'POST' && parts[1] === 'check-in') {
+        if (!checkInOpen(t)) refuse(409, 'Le pointage n’est pas ouvert');
+        if (player.status !== 'ACCEPTED') refuse(409, 'Seuls les joueurs acceptés se pointent');
+        player.presence = 'PRESENT';
+        record(t, null, 'PRESENCE_SET', { registrationId: player.id, presence: 'PRESENT' });
+        return { status: 200, body: registrationView(player) };
+      }
       if (method === 'DELETE') {
         assertOpen(t, 'Le tirage est fait : prévenez un admin pour vous retirer');
         t.registrations = t.registrations.filter((r) => r !== player);
@@ -779,6 +792,7 @@ function publicRoute(
         body: {
           ...registrationView(player),
           waitlistPosition: position < 0 ? null : position + 1,
+          checkInOpen: checkInOpen(t),
           tournament: { name: t.name, status: t.status },
         },
       };

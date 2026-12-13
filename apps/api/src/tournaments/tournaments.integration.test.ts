@@ -528,6 +528,69 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
         TournamentStatus.CHECK_IN,
       );
     });
+
+    it('le joueur se pointe lui-même 15 minutes avant le début, et l’admin le voit (D41)', async () => {
+      const { a } = await world();
+      const alice = await loggedIn('alice');
+      // Début dans 10 minutes : le pointage est ouvert sans que l'admin ait cliqué.
+      const tour = await create(alice, a.id, {
+        capacity: 2,
+        startsAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      });
+      const base = `/groups/${a.id}/tournaments/${tour.id}`;
+      const players: Registered[] = [];
+      for (const name of ['Un', 'Deux', 'Trois']) {
+        const reply = await publicRegister(tour.publicSlug, name);
+        expect(reply.status).toBe(201);
+        players.push((reply as { body: Registered }).body);
+        const accept = await alice.request(
+          'POST',
+          `${base}/registrations/${players[players.length - 1]!.registration.id}/accept`,
+        );
+        expect(accept.status).toBe(200);
+      }
+      const checkIn = (token: string) =>
+        client().request('POST', '/public/registration/check-in', undefined, {
+          headers: { 'x-player-token': token },
+        });
+
+      const third = (await detail(alice, a.id, tour.id)).registrations.find(
+        (r) => r.id === players[2]!.registration.id,
+      );
+      expect(third?.status).toBe('WAITLIST');
+      expect((await checkIn(players[0]!.token)).body).toMatchObject({ presence: 'PRESENT' });
+      // Même marque qu'un admin : la page du joueur la montre, le pointage du tournoi aussi.
+      const own = (await mine(players[0]!.token)).body as { presence: string };
+      expect(own.presence).toBe('PRESENT');
+      expect(
+        (await detail(alice, a.id, tour.id)).registrations.find(
+          (r) => r.id === players[0]!.registration.id,
+        )?.presence,
+      ).toBe('PRESENT');
+      // Un joueur en liste d'attente ne se pointe pas.
+      expect((await checkIn(players[2]!.token)).status).toBe(409);
+
+      // Un tournoi qui commence dans une heure : le pointage n'est pas encore ouvert.
+      const later = await create(alice, a.id, {
+        startsAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+      });
+      const early = (await (await publicRegister(later.publicSlug, 'Pressé')).body) as Registered;
+      await alice.request(
+        'POST',
+        `/groups/${a.id}/tournaments/${later.id}/registrations/${early.registration.id}/accept`,
+      );
+      expect((await checkIn(early.token)).status).toBe(409);
+      // Sans heure de début, aucun pointage automatique : l'admin ouvre le sien.
+      const noDate = await create(alice, a.id);
+      const withoutDate = (await (
+        await publicRegister(noDate.publicSlug, 'Sans heure')
+      ).body) as Registered;
+      await alice.request(
+        'POST',
+        `/groups/${a.id}/tournaments/${noDate.id}/registrations/${withoutDate.registration.id}/accept`,
+      );
+      expect((await checkIn(withoutDate.token)).status).toBe(409);
+    });
   });
 
   // -----------------------------------------------------------------------------------------

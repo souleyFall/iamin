@@ -128,6 +128,16 @@ export function useRegister(slug: string, onToken: (token: string) => void) {
   });
 }
 
+/** Le joueur se pointe lui-même depuis son lien ; l'admin voit la marque dans son pointage (D41). */
+export function useCheckIn(slug: string, token: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<{ id: string }>('POST', '/public/registration/check-in', undefined, playerHeader(token)),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['public', slug] }),
+  });
+}
+
 export function useWithdraw(slug: string, token: string, onDone: () => void) {
   const client = useQueryClient();
   return useMutation({
