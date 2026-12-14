@@ -194,9 +194,9 @@ export const CATALOG: readonly Entry[] = [
   ],
   ['Le pointage n’est pas ouvert', 'Check-in is not open', 'La asistencia no está abierta'],
   [
-    'Seuls les joueurs acceptés se pointent',
-    'Only accepted players check in',
-    'Solo los jugadores aceptados registran asistencia',
+    'Seuls les joueurs acceptés ou en liste d’attente se pointent',
+    'Only approved players and those on the waiting list check in',
+    'Solo los jugadores aceptados o en lista de espera registran asistencia',
   ],
   ['Les inscriptions sont closes', 'Registration is closed', 'Las inscripciones están cerradas'],
   [

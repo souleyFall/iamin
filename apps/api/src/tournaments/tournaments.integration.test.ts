@@ -504,7 +504,7 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
 
   // -----------------------------------------------------------------------------------------
   describe('pointage', () => {
-    it('ne s’ouvre qu’en phase de pointage et ne vaut que pour les joueurs acceptés', async () => {
+    it('ne s’ouvre qu’en phase de pointage et ne vaut pas pour une inscription à valider', async () => {
       const { a } = await world();
       const alice = await loggedIn('alice');
       const tour = await create(alice, a.id, { capacity: 2 });
@@ -519,11 +519,17 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
       await alice.request('PATCH', base, { status: 'CHECK_IN' });
       expect((await mark(accepted.id, 'PRESENT')).body).toMatchObject({ presence: 'PRESENT' });
       expect((await mark(accepted.id, 'ABSENT')).body).toMatchObject({ presence: 'ABSENT' });
-      expect((await mark(waiting.id, 'PRESENT')).status).toBe(409); // en liste d'attente
+      // La liste d'attente se pointe aussi (D41) : sa marque sert s'il monte avant le tirage.
+      expect((await mark(waiting.id, 'PRESENT')).body).toMatchObject({ presence: 'PRESENT' });
       expect((await mark(accepted.id, 'ABSENT ')).status).toBe(400); // valeur inconnue
+      // Une inscription encore à valider ne se pointe pas.
+      const undone = (await (
+        await publicRegister(tour.publicSlug, 'Pas encore')
+      ).body) as Registered;
+      expect((await mark(undone.registration.id, 'PRESENT')).status).toBe(409);
 
       const row = await t.prisma.registration.findUniqueOrThrow({ where: { id: waiting.id } });
-      expect(row.presence).toBe(Presence.UNKNOWN);
+      expect(row.presence).toBe(Presence.PRESENT);
       expect((await t.prisma.tournament.findUniqueOrThrow({ where: { id: tour.id } })).status).toBe(
         TournamentStatus.CHECK_IN,
       );
@@ -567,8 +573,13 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
           (r) => r.id === players[0]!.registration.id,
         )?.presence,
       ).toBe('PRESENT');
-      // Un joueur en liste d'attente ne se pointe pas.
-      expect((await checkIn(players[2]!.token)).status).toBe(409);
+      // Un joueur en liste d'attente se pointe aussi (D41) : la marque reste s'il monte.
+      expect((await checkIn(players[2]!.token)).body).toMatchObject({ presence: 'PRESENT' });
+      expect(
+        (await detail(alice, a.id, tour.id)).registrations.find(
+          (r) => r.id === players[2]!.registration.id,
+        )?.presence,
+      ).toBe('PRESENT');
 
       // Un tournoi qui commence dans une heure : le pointage n'est pas encore ouvert.
       const later = await create(alice, a.id, {

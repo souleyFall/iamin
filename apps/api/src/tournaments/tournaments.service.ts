@@ -289,8 +289,9 @@ export class TournamentsService {
         select: { status: true },
       });
       if (!registration) throw new NotFoundException(REGISTRATION_NOT_FOUND);
-      if (registration.status !== RegistrationStatus.ACCEPTED) {
-        throw new ConflictException('Seuls les joueurs acceptés se pointent');
+      // Un joueur en liste d'attente se pointe aussi : s'il monte avant le tirage, la marque suit.
+      if (!canCheckIn(registration.status)) {
+        throw new ConflictException('Seuls les joueurs acceptés ou en liste d’attente se pointent');
       }
       const updated = await tx.registration.update({
         where: { id: registrationId },
@@ -431,8 +432,9 @@ export class TournamentsService {
       if (!checkInOpen(tournament)) {
         throw new ConflictException('Le pointage n’est pas ouvert');
       }
-      if (row.status !== RegistrationStatus.ACCEPTED) {
-        throw new ConflictException('Seuls les joueurs acceptés se pointent');
+      // Un joueur en liste d'attente se pointe aussi (D41) : sa place peut se libérer avant le tirage.
+      if (!canCheckIn(row.status)) {
+        throw new ConflictException('Seuls les joueurs acceptés ou en liste d’attente se pointent');
       }
       const updated = await tx.registration.update({
         where: { id: row.id },
@@ -585,6 +587,10 @@ function assertLeagueSize(format: TournamentFormat, capacity: number): void {
 /** Avant le tirage : inscriptions (publiques aussi) et pointage sont ouverts. Après : tout est figé. */
 export const isOpen = (status: TournamentStatus): boolean =>
   status === TournamentStatus.REGISTRATION || status === TournamentStatus.CHECK_IN;
+
+/** Un joueur en liste d'attente se pointe aussi : sa marque sert s'il monte avant le tirage (D41). */
+const canCheckIn = (status: RegistrationStatus): boolean =>
+  status === RegistrationStatus.ACCEPTED || status === RegistrationStatus.WAITLIST;
 
 /** Le pointage s'ouvre 15 minutes avant l'heure prévue, et reste ouvert jusqu'au tirage (D41). */
 export const CHECK_IN_LEAD_MS = 15 * 60_000;

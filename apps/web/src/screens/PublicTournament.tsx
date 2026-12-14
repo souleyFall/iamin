@@ -84,7 +84,7 @@ function MyRegistrationCard({
         <span className="player-name">{m.platoName}</span>
       </p>
       <p className={m.status === 'ACCEPTED' ? 'notice notice-ok' : 'notice'}>{text}</p>
-      {m.status === 'ACCEPTED' &&
+      {(m.status === 'ACCEPTED' || m.status === 'WAITLIST') &&
         (m.presence === 'PRESENT' ? (
           <p className="muted">{t('pub.mine.present')}</p>
         ) : m.checkInOpen ? (

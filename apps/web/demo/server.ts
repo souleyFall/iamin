@@ -95,6 +95,8 @@ const checkInOpen = (t: Stored) =>
   (t.status === 'REGISTRATION' &&
     t.startsAt !== null &&
     Date.now() >= new Date(t.startsAt).getTime() - 15 * 60_000);
+/** Un joueur en liste d'attente se pointe aussi (D41). */
+const canCheckIn = (r: Player) => r.status === 'ACCEPTED' || r.status === 'WAITLIST';
 
 // --- Lecture des résultats ---------------------------------------------------------------------
 
@@ -774,7 +776,8 @@ function publicRoute(
       if (!player) continue;
       if (method === 'POST' && parts[1] === 'check-in') {
         if (!checkInOpen(t)) refuse(409, 'Le pointage n’est pas ouvert');
-        if (player.status !== 'ACCEPTED') refuse(409, 'Seuls les joueurs acceptés se pointent');
+        if (!canCheckIn(player))
+          refuse(409, 'Seuls les joueurs acceptés ou en liste d’attente se pointent');
         player.presence = 'PRESENT';
         record(t, null, 'PRESENCE_SET', { registrationId: player.id, presence: 'PRESENT' });
         return { status: 200, body: registrationView(player) };
@@ -849,7 +852,8 @@ function tournamentRoute(
       return ok(undefined, 204);
     } else {
       if (t.status !== 'CHECK_IN') refuse(409, 'Le pointage n’est pas ouvert');
-      if (player.status !== 'ACCEPTED') refuse(409, 'Seuls les joueurs acceptés se pointent');
+      if (!canCheckIn(player))
+        refuse(409, 'Seuls les joueurs acceptés ou en liste d’attente se pointent');
       player.presence = body.presence ?? 'UNKNOWN';
       record(t, ME, 'PRESENCE_SET', { registrationId: player.id, presence: player.presence });
     }

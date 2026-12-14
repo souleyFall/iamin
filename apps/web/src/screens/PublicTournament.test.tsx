@@ -208,6 +208,21 @@ describe('page publique', () => {
     expect(screen.queryByRole('button', { name: 'Je suis présent' })).toBeNull();
   });
 
+  it('laisse un joueur en liste d’attente se pointer présent (D41)', async () => {
+    localStorage.setItem(TOKEN_KEY, 'tok');
+    handlers[viewPath] = () => ({ body: { ...open, status: 'CHECK_IN', registrationOpen: false } });
+    handlers['GET /public/registration'] = () => ({
+      body: mine({ status: 'WAITLIST', waitlistPosition: 2, checkInOpen: true }),
+    });
+    handlers['POST /public/registration/check-in'] = () => ({ body: { id: 'r9' } });
+    const user = renderPublic();
+    await user.click(await screen.findByRole('button', { name: 'Je suis présent' }));
+
+    expect(
+      calls.find((c) => c.key === 'POST /public/registration/check-in')?.headers['x-player-token'],
+    ).toBe('tok');
+  });
+
   it('annonce la position sur la liste d’attente', async () => {
     localStorage.setItem(TOKEN_KEY, 'tok');
     handlers[viewPath] = () => ({ body: open });
