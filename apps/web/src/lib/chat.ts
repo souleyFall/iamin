@@ -1,7 +1,9 @@
 import {
+  DESCRIPTION_MAX,
   formatAnnouncement,
   formatBracketResults,
   formatBracketRound,
+  formatDescription,
   formatLeagueResults,
   formatLeagueRound,
   formatPhaseResults,
@@ -13,6 +15,7 @@ import {
   type ResolvedBracket,
 } from '@iamin/engine';
 import { isBracketView, isPhasesView, type DrawView, type Tournament } from '../api/types';
+import { formatShortWhen } from './datetime';
 import type { I18n } from './i18n';
 import { phaseName, roundName } from './labels';
 
@@ -59,15 +62,30 @@ export function chatChoices(
     },
   ];
   if (signUpUrl && !draw && tournament.status === 'REGISTRATION') {
-    choices.unshift({
-      key: 'announcement',
-      label: t('chat.announcement'),
-      text: formatAnnouncement({
-        title: tournament.name,
-        url: signUpUrl,
-        locale: tournament.language,
-      }),
-    });
+    choices.unshift(
+      {
+        key: 'announcement',
+        label: t('chat.announcement'),
+        text: formatAnnouncement({
+          title: tournament.name,
+          url: signUpUrl,
+          locale: tournament.language,
+        }),
+      },
+      {
+        key: 'description',
+        label: t('chat.description', { max: DESCRIPTION_MAX }),
+        text: formatDescription({
+          title: tournament.name,
+          when:
+            tournament.startsAt === null
+              ? undefined
+              : formatShortWhen(tournament.startsAt, tournament.language),
+          url: signUpUrl,
+          locale: tournament.language,
+        }),
+      },
+    );
   }
   if (!draw) return choices;
 

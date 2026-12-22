@@ -1,13 +1,11 @@
 import { Controller, Get, Header, Inject, Ip, Param, Sse, type MessageEvent } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Observable } from 'rxjs';
-import { z } from 'zod';
 import { Public } from '../auth/guards';
 import { parseBody } from '../auth/schemas';
 import { LiveService } from './live.service';
 import { MatchesService } from './matches.service';
-
-const slugSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+import { publicSlugSchema as slugSchema } from './public-slug';
 
 /**
  * Page publique d'un tournoi, sans compte : lecture seule, trouvée par le lien du tournoi.

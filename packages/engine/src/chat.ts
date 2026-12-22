@@ -27,6 +27,8 @@ interface Phrases {
   registrationsHeading: (places: string) => string;
   noRegistered: string;
   announcement: string;
+  /** Le mot qui ouvre la description du salon : « Tournoi », pour qu'on sache de quoi il s'agit. */
+  tournamentWord: string;
   waitlist: (players: string) => string;
   final: string;
   semiFinals: string;
@@ -63,6 +65,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} places`,
     registrationsHeading: (places) => `Inscrits : ${places}`,
     announcement: 'Inscriptions ouvertes ! Inscris-toi ici 👇',
+    tournamentWord: 'Tournoi',
     noRegistered: 'Aucun inscrit pour le moment.',
     waitlist: (players) => `⏳ Attente : ${players}`,
     final: 'Finale',
@@ -96,6 +99,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} spots`,
     registrationsHeading: (places) => `Registered: ${places}`,
     announcement: 'Sign-ups are open! Register here 👇',
+    tournamentWord: 'Tournament',
     noRegistered: 'No one registered yet.',
     waitlist: (players) => `⏳ Waiting list: ${players}`,
     final: 'Final',
@@ -128,6 +132,7 @@ const PHRASES: Record<Locale, Phrases> = {
     places: (n, capacity) => `${n}/${capacity} plazas`,
     registrationsHeading: (places) => `Inscritos: ${places}`,
     announcement: '¡Inscripciones abiertas! Apúntate aquí 👇',
+    tournamentWord: 'Torneo',
     noRegistered: 'Nadie inscrito por ahora.',
     waitlist: (players) => `⏳ En espera: ${players}`,
     final: 'Final',
@@ -200,6 +205,46 @@ export function formatAnnouncement(input: {
   locale?: Locale;
 }): string {
   return message(input.title, PHRASES[input.locale ?? 'fr'].announcement, [input.url]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Description du salon
+// ---------------------------------------------------------------------------------------------
+
+/** Longueur maximale de la description d'un salon Plato (retours à la ligne compris). */
+export const DESCRIPTION_MAX = 80;
+
+/**
+ * Description du salon, courte pour rester sous la limite de Plato : « Tournoi » et le nom du jeu,
+ * la date et l'heure, puis le lien seul sur sa ligne. Si la place manque, seul le nom est raccourci
+ * (avec « … ») : le lien et la date restent entiers. `when` est la date déjà écrite dans le fuseau
+ * de l'admin, avec son nom, comme sur les autres écrans ; sans elle (anciens tournois), la ligne
+ * disparaît.
+ */
+export function formatDescription(input: {
+  title: string;
+  when?: string;
+  url: string;
+  locale?: Locale;
+}): string {
+  const word = PHRASES[input.locale ?? 'fr'].tournamentWord;
+  const rest = [input.when === undefined ? '' : cleanName(input.when), input.url]
+    .filter((line) => line !== '')
+    .join('\n');
+  const budget = DESCRIPTION_MAX - rest.length - 1; // 1 : le retour à la ligne après le nom
+  const title = cleanName(input.title);
+  // Un nom qui commence déjà par le mot (« Tournoi Mille Bornes ») n'est pas précédé d'un second.
+  const hasWord =
+    title.toLowerCase().startsWith(word.toLowerCase()) && !/^\p{L}/u.test(title.slice(word.length));
+  const lead = hasWord ? '' : `${word} `;
+  const letters = Array.from(title);
+  const first = (): string => (letters.length > 0 ? `${lead}${letters.join('')}` : word);
+  if (first().length > budget) {
+    // Le « … » prend sa place : on retire des lettres entières (jamais la moitié d'un emoji).
+    while (letters.length > 0 && `${first()}…`.length > budget) letters.pop();
+    return `${letters.length > 0 ? `${first()}…` : word}\n${rest}`;
+  }
+  return `${first()}\n${rest}`;
 }
 
 // ---------------------------------------------------------------------------------------------

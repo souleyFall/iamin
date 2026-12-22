@@ -117,7 +117,7 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
         capacity: 8,
         status: 'REGISTRATION',
       });
-      expect(created.publicSlug).toMatch(/^[A-Za-z0-9_-]{22}$/);
+      expect(created.publicSlug).toMatch(/^[A-Za-z0-9_-]{8}$/);
       const other = await create(adam, a.id);
       expect(other.publicSlug).not.toBe(created.publicSlug);
     });
@@ -624,7 +624,11 @@ describe.skipIf(!testDatabaseUrl)('tournois et inscriptions (base réelle)', () 
       expect((await client().request('GET', '/public/tournaments/' + 'x'.repeat(22))).status).toBe(
         404,
       );
-      expect((await client().request('GET', '/public/tournaments/pas-un-lien')).status).toBe(400);
+      expect((await client().request('GET', '/public/tournaments/court')).status).toBe(400);
+      // Un ancien lien de 22 caractères reste une forme valable : 404 s'il n'existe pas, pas 400.
+      expect((await client().request('GET', '/public/tournaments/' + 'z'.repeat(8))).status).toBe(
+        404,
+      );
     });
 
     it('inscrit un joueur en attente de validation et lui donne un lien personnel', async () => {
