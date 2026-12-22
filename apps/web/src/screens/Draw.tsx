@@ -193,11 +193,14 @@ export function Draw() {
   const reset = shape !== null && shape.players !== players;
   const composition =
     shape && !reset ? shape.value : canFinish(players) ? defaultComposition(players) : [];
+  // Le match pour la 3e place demande des demi-finales : 4 joueurs au tirage, fictifs compris.
+  const thirdTooSmall = tournament.thirdPlace && tournament.status === 'CHECK_IN' && players < 4;
   const ready =
     tournament.status === 'CHECK_IN' &&
     present >= 2 &&
     isHolder &&
     !unfit &&
+    !thirdTooSmall &&
     (!isCustom || leadsToWinner(composition, players));
 
   return (
@@ -219,7 +222,12 @@ export function Draw() {
                   disabled={!isHolder || act.isPending}
                   onClick={() => {
                     if (tournament.format === format) return;
-                    act.mutate({ method: 'PATCH', path: '', body: { format } });
+                    // La 3e place n'existe qu'en classique : on l'éteint en passant en personnalisée.
+                    const body =
+                      format === 'CUSTOM' && tournament.thirdPlace
+                        ? { format, thirdPlace: false }
+                        : { format };
+                    act.mutate({ method: 'PATCH', path: '', body });
                   }}
                 >
                   {t(format === 'CUSTOM' ? 'format.kind.custom' : 'format.kind.classic')}
@@ -301,7 +309,13 @@ export function Draw() {
                   className="btn"
                   disabled={act.isPending}
                   onClick={() =>
-                    act.mutate({ method: 'PATCH', path: '', body: { format: 'CUSTOM' } })
+                    act.mutate({
+                      method: 'PATCH',
+                      path: '',
+                      body: tournament.thirdPlace
+                        ? { format: 'CUSTOM', thirdPlace: false }
+                        : { format: 'CUSTOM' },
+                    })
                   }
                 >
                   {t('classic.toCustom')}
@@ -309,6 +323,25 @@ export function Draw() {
               </div>
             )}
           </ClassicSizeAlert>
+        )}
+        {thirdTooSmall && present >= 2 && (
+          <div className="notice" role="alert">
+            <p>{t('third.needsFour')}</p>
+            {isHolder && (
+              <div className="classic-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={act.isPending}
+                  onClick={() =>
+                    act.mutate({ method: 'PATCH', path: '', body: { thirdPlace: false } })
+                  }
+                >
+                  {t('third.remove')}
+                </button>
+              </div>
+            )}
+          </div>
         )}
         {around && (
           <PhaseSizeAlert count={players}>

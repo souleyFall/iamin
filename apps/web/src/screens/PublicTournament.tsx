@@ -11,10 +11,11 @@ import {
   useRegister,
   useWithdraw,
 } from '../api/public';
-import { isLeagueView, type PublicView } from '../api/types';
+import { isBracketView, isLeagueView, type PublicView } from '../api/types';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { ErrorNote } from '../components/ErrorNote';
+import { Podium } from '../components/Podium';
 import { PrivacyLink } from '../components/PrivacyLink';
 import { When } from '../components/When';
 import { defaultRound, MatchContent, RoundTabs, roundsOf } from '../components/Rounds';
@@ -181,8 +182,14 @@ function Results({ view }: { view: PublicView }) {
     <section aria-label={t('pub.matches')} style={{ display: 'flex', flexDirection: 'column' }}>
       <RoundTabs rounds={rounds} index={index} onPick={setPicked} />
       <div className="page" style={{ paddingTop: 8 }}>
-        {winner && (
-          <p className="card notice notice-ok">{t('play.champion', { name: nameOf(winner) })}</p>
+        {isBracketView(draw) && draw.champion !== null ? (
+          <div className="card notice notice-ok">
+            <Podium podium={draw.podium} nameOf={nameOf} />
+          </div>
+        ) : (
+          winner && (
+            <p className="card notice notice-ok">{t('play.champion', { name: nameOf(winner) })}</p>
+          )
         )}
         {/* Tant que le joueur n'a pas choisi de tour, la page suit le jeu : quand un tour se termine
             elle passe au suivant d'elle-même, avec une transition douce. */}

@@ -49,6 +49,35 @@ describe('describeEvent : le journal en phrases, avec l’admin qui a agi', () =
     ).toBe('Demi-finales, match 1 : forfait de naruto');
   });
 
+  it('le match pour la 3e place a un libellé lisible, sans « match 1 »', () => {
+    const withThird: JournalEnv = {
+      ...env,
+      matches: {
+        ...env.matches,
+        THIRD: { round: 'Match pour la 3e place', position: 1, a: 'r2', b: 'r3' },
+      },
+    };
+    expect(
+      describeEvent(event('RESULT_SET', { code: 'THIRD', winner: 'b' }), withThird).detail,
+    ).toBe('Match pour la 3e place : kakashi bat sasuke');
+    // Même sans connaître le match (tournoi rechargé), le code brut n'apparaît pas.
+    expect(describeEvent(event('RESULT_DELETED', { code: 'THIRD' }), env).detail).toBe(
+      'Match pour la 3e place : résultat annulé',
+    );
+  });
+
+  it('la création et la modification disent la 3e place', () => {
+    expect(
+      describeEvent(
+        event('TOURNAMENT_CREATED', { format: 'ELIMINATION', capacity: 8, thirdPlace: true }),
+        env,
+      ).detail,
+    ).toBe('Élimination directe · 8 places · avec match pour la 3e place');
+    expect(describeEvent(event('TOURNAMENT_UPDATED', { thirdPlace: true }), env).detail).toBe(
+      'Modifié : match pour la 3e place',
+    );
+  });
+
   it('un résultat annulé dit de quel match', () => {
     expect(describeEvent(event('RESULT_DELETED', { code: 'R2M1' }), env).detail).toBe(
       'Finale, match 1 : résultat annulé',

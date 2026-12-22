@@ -17,7 +17,7 @@ import {
 import { isBracketView, isPhasesView, type DrawView, type Tournament } from '../api/types';
 import { formatShortWhen } from './datetime';
 import type { I18n } from './i18n';
-import { phaseName, roundName } from './labels';
+import { bracketRoundLabel, phaseName } from './labels';
 
 export interface ChatChoice {
   key: string;
@@ -108,10 +108,15 @@ export function chatChoices(
   }
 
   if (isBracketView(draw)) {
-    const resolved: ResolvedBracket = { rounds: draw.bracket.rounds, champion: draw.champion };
+    const resolved: ResolvedBracket = {
+      rounds: draw.bracket.rounds,
+      champion: draw.champion,
+      podium: draw.podium,
+      complete: draw.status === 'FINISHED',
+    };
     const total = resolved.rounds.length;
     for (let round = 1; round <= total; round += 1) {
-      const name = roundName(round, total, t);
+      const name = bracketRoundLabel(resolved.rounds, round - 1, t);
       choices.push({
         key: `vs-${round}`,
         label: t('chat.vs', { name }),

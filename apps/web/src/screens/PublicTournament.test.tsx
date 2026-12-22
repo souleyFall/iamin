@@ -50,6 +50,7 @@ const league = {
   initialPlayers: ['p1', 'p2'],
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   players: [
     { id: 'p1', platoName: 'Sana.fx', status: 'ACCEPTED' },
     { id: 'p2', platoName: 'Mehdi', status: 'ACCEPTED' },

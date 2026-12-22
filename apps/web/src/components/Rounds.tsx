@@ -8,7 +8,7 @@ import {
 import { Icon } from './Icon';
 import { useI18n, type I18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
-import { phaseName, roundName } from '../lib/labels';
+import { bracketRoundLabel, phaseName } from '../lib/labels';
 
 export interface Line {
   code: string;
@@ -55,9 +55,8 @@ export function roundsOf(draw: DrawView, t: I18n['t']): Round[] {
     }));
   }
   if (isBracketView(draw)) {
-    const total = draw.bracket.rounds.length;
     return draw.bracket.rounds.map((matches, i) => ({
-      label: roundName(i + 1, total, t),
+      label: bracketRoundLabel(draw.bracket.rounds, i, t),
       lines: matches.map((m) => ({
         code: m.id,
         a: m.a,

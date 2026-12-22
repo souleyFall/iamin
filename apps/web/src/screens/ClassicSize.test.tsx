@@ -50,6 +50,7 @@ const tournament = (over: Partial<Tournament> = {}, present = 7): Tournament => 
   publicSlug: 's'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   startsAt: null,
   winner: null,

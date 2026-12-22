@@ -1,4 +1,5 @@
 import type {
+  Podium,
   ResolvedPhaseMatch,
   LeagueMatch,
   ResolvedMatch,
@@ -159,6 +160,8 @@ export interface TournamentSummary {
   forfeitScore: number;
   /** Ligue : un match peut finir à égalité. Toujours faux en élimination directe. */
   allowDraws: boolean;
+  /** Élimination classique : un match pour la 3e place suit la finale (D43). */
+  thirdPlace: boolean;
   language: TournamentLanguage;
   /** Date et heure prévues, en UTC ; `null` pour un tournoi sans date. */
   startsAt: string | null;
@@ -188,6 +191,7 @@ export type {
   StandingRow,
   Standings,
 } from '@iamin/engine';
+export type { Podium };
 export type BracketMatch = ResolvedMatch;
 
 export interface DrawPlayer {
@@ -204,6 +208,8 @@ interface DrawCommon {
   initialPlayers: string[];
   forfeitScore: number;
   allowDraws: boolean;
+  /** Élimination classique : le dernier tour est le match pour la 3e place (code `THIRD`). */
+  thirdPlace: boolean;
   players: DrawPlayer[];
   /** Version de chaque score : à renvoyer en le corrigeant. */
   versions: Record<string, number>;
@@ -219,6 +225,8 @@ interface DrawCommon {
 export interface BracketView extends DrawCommon {
   bracket: { size: number; byes: number; rounds: BracketMatch[][] };
   champion: string | null;
+  /** 1er, 2e, et 3e seulement si le match pour la 3e place est joué ; jamais un joueur fictif. */
+  podium: Podium;
 }
 
 export interface LeagueView extends DrawCommon {

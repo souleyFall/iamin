@@ -122,6 +122,11 @@ export const screensBasic = defineMessages({
   ],
   'journal.d.created': ['{format} · {n} places', '{format} · {n} spots', '{format} · {n} plazas'],
   'journal.d.drawsAllowed': ['matchs nuls autorisés', 'draws allowed', 'empates permitidos'],
+  'journal.d.thirdPlace': [
+    'avec match pour la 3e place',
+    'with a third-place match',
+    'con partido por el tercer puesto',
+  ],
   'journal.d.checkInOpened': ['Pointage ouvert', 'Check-in opened', 'Pasada de lista abierta'],
   'journal.d.updated': ['Modifié : {fields}', 'Changed: {fields}', 'Modificado: {fields}'],
   'journal.field.name': ['nom', 'name', 'nombre'],
@@ -129,6 +134,11 @@ export const screensBasic = defineMessages({
   'journal.field.language': ['langue', 'language', 'idioma'],
   'journal.field.forfeitScore': ['score de forfait', 'forfeit score', 'puntuación de abandono'],
   'journal.field.allowDraws': ['matchs nuls', 'draws', 'empates'],
+  'journal.field.thirdPlace': [
+    'match pour la 3e place',
+    'third-place match',
+    'partido por el tercer puesto',
+  ],
   'journal.field.status': ['phase', 'phase', 'fase'],
   'journal.field.startsAt': ['date et heure', 'date and time', 'fecha y hora'],
   'journal.d.relay': ['{from} → {to}', '{from} → {to}', '{from} → {to}'],
@@ -210,6 +220,7 @@ export const screensBasic = defineMessages({
   'round.final': ['Finale', 'Final', 'Final'],
   'round.semi': ['Demi-finales', 'Semi-finals', 'Semifinales'],
   'round.quarter': ['Quarts de finale', 'Quarter-finals', 'Cuartos de final'],
+  'round.third': ['Match pour la 3e place', 'Third-place match', 'Partido por el tercer puesto'],
   'round.n': ['Tour {n}', 'Round {n}', 'Ronda {n}'],
   'round.phase': ['Phase {n}', 'Phase {n}', 'Fase {n}'],
 });

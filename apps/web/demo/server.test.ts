@@ -108,6 +108,42 @@ describe('serveur de la démo', () => {
     expect(server('POST', `${path}/registrations`, { name: 'BETA' }).status).toBe(409);
   });
 
+  it('le match pour la 3e place termine le tournoi avec un podium complet', () => {
+    const { server, call } = setup();
+    const t = call<Tournament>('POST', base, {
+      name: 'Avec 3e place',
+      format: 'ELIMINATION',
+      capacity: 4,
+      thirdPlace: true,
+    });
+    expect(t.thirdPlace).toBe(true);
+    const path = ready(call, 'ELIMINATION', 4);
+    call('PATCH', path, { thirdPlace: true });
+    call('POST', `${path}/draw`, {});
+    const play = (code: string) => call('PUT', `${path}/matches/${code}/result`, { winner: 'a' });
+    expect(server('PUT', `${path}/matches/THIRD/result`, { winner: 'a' }).status).toBe(409);
+    play('R1M1');
+    play('R1M2');
+    play('R2M1');
+    // La finale est jouée mais pas le match pour la 3e place : le tournoi continue.
+    expect(call<Tournament>('GET', path).status).toBe('STARTED');
+    play('THIRD');
+    expect(call<Tournament>('GET', path).status).toBe('FINISHED');
+    const view = call<DrawView>('GET', `${path}/draw`);
+    if (!isBracketView(view)) throw new Error('tableau attendu');
+    expect(Object.values(view.podium).every((id) => id !== null)).toBe(true);
+    expect(new Set(Object.values(view.podium)).size).toBe(3);
+    // Mêmes refus que l'API : pas de 3e place en ligue, ni sous 4 places.
+    expect(
+      server('POST', base, { name: 'Ligue', format: 'LEAGUE', capacity: 4, thirdPlace: true })
+        .status,
+    ).toBe(400);
+    expect(
+      server('POST', base, { name: 'Duel', format: 'ELIMINATION', capacity: 2, thirdPlace: true })
+        .status,
+    ).toBe(400);
+  });
+
   it('refuse les tailles impossibles et les écrans hors démo', () => {
     const { server, call } = setup();
     expect(server('POST', base, { name: 'Six', format: 'ELIMINATION', capacity: 6 }).status).toBe(

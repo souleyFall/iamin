@@ -1,3 +1,4 @@
+import { THIRD_CODE } from '@iamin/engine';
 import type {
   FeedbackKind,
   FeedbackStatus,
@@ -133,6 +134,22 @@ export function roundName(round: number, totalRounds: number, t: I18n['t']): str
   if (fromEnd === 1) return t('round.semi');
   if (fromEnd === 2) return t('round.quarter');
   return t('round.n', { n: round });
+}
+
+/**
+ * Nom du tour d'indice `index` (à partir de 0) d'une élimination : le match pour la 3e place suit la
+ * finale et ne compte pas dans les noms des autres tours.
+ */
+export function bracketRoundLabel(
+  rounds: readonly (readonly { id: string }[])[],
+  index: number,
+  t: I18n['t'],
+): string {
+  const hasThird = rounds[rounds.length - 1]?.[0]?.id === THIRD_CODE;
+  if (!hasThird) return roundName(index + 1, rounds.length, t);
+  return index === rounds.length - 1
+    ? t('round.third')
+    : roundName(index + 1, rounds.length - 1, t);
 }
 
 /** Phases d'une élimination personnalisée : « Phase n », et « Finale » pour la dernière. */

@@ -41,6 +41,10 @@ export const play = defineMessages({
     'Añadir en lugar de {name}',
   ],
   'winner.line': ['Vainqueur : {name}', 'Winner: {name}', 'Ganador: {name}'],
+  'podium.title': ['Podium', 'Podium', 'Podio'],
+  'podium.first': ['1er : {name}', '1st: {name}', '1.º: {name}'],
+  'podium.second': ['2e : {name}', '2nd: {name}', '2.º: {name}'],
+  'podium.third': ['3e : {name}', '3rd: {name}', '3.º: {name}'],
   'play.champion': [
     'Vainqueur du tournoi : {name}',
     'Tournament winner: {name}',

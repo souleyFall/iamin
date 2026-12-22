@@ -135,6 +135,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   publicSlug: 's'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   startsAt: null,
   winner: null,
@@ -267,6 +268,7 @@ describe('après le tirage', () => {
       initialPlayers: IDS.slice(0, 6),
       forfeitScore: 1,
       allowDraws: false,
+      thirdPlace: false,
       players: IDS.slice(0, 6).map((id) => ({
         id,
         platoName: `joueur_${id}`,
