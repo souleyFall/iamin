@@ -204,19 +204,17 @@ describe('description du salon', () => {
   });
 
   it('écrit la date dans la langue du tournoi, pas celle de l’écran', () => {
-    const text = description({ ...t, language: 'en' } as typeof t)?.text ?? '';
+    const text = description({ ...t, language: 'en' })?.text ?? '';
     expect(text.startsWith('Tournament Skull King')).toBe(true);
   });
 
   it('sans date (anciens tournois), garde le nom et le lien', () => {
-    const text = description({ ...t, startsAt: null } as typeof t)?.text ?? '';
+    const text = description({ ...t, startsAt: null })?.text ?? '';
     expect(text).toBe(`Tournoi Skull King\n${url}`);
   });
 
   it('n’existe plus une fois le tirage fait', () => {
-    const keys = chatChoices({ ...t, status: 'STARTED' } as typeof t, undefined, tr, url).map(
-      (c) => c.key,
-    );
+    const keys = chatChoices({ ...t, status: 'STARTED' }, undefined, tr, url).map((c) => c.key);
     expect(keys).not.toContain('description');
   });
 });
