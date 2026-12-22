@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "zap:40025",
+    "decision": "accept_risk",
+    "approved_by": "souleyFall",
+    "reason": "Décision de souleyFall du 2026-12-22 : le scan (ZAP 2.17.1) repère seulement la présence de Caddy devant l'application (« Proxy Disclosure »), sans défaut exploitable. TRACE et TRACK sont déjà refusés (405). Risque accepté ; à réexaminer à l'expiration.",
+    "expires": "2027-06-15"
+  }
+]
