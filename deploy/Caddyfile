@@ -36,6 +36,13 @@ www.{$SITE_ADDRESS:localhost} {
 		-Server
 	}
 
+	# TRACE et TRACK ne servent à rien ici et laissent deviner ce qui se trouve devant l'application
+	# (scan de sécurité : « Proxy Disclosure »). Refusés avant tout le reste, API comprise.
+	@sondage method TRACE TRACK
+	handle @sondage {
+		respond "405 Method Not Allowed" 405
+	}
+
 	# L'API, sous /api : le préfixe est retiré avant le relais. Le flux en direct (SSE) ne doit pas
 	# être mis en mémoire tampon. Caddy renseigne seul X-Forwarded-For (TRUST_PROXY=1 côté API).
 	handle_path /api/* {
