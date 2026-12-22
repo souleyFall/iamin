@@ -79,6 +79,32 @@ export const CATALOG: readonly Entry[] = [
     'Draws only exist in a league',
     'Los empates solo existen en una liga',
   ],
+  // ---- Match pour la 3e place (D43)
+  [
+    'Le match pour la 3e place n’existe qu’en élimination classique',
+    'The third-place match only exists in a standard knockout',
+    'El partido por el tercer puesto solo existe en la eliminación clásica',
+  ],
+  [
+    'Le match pour la 3e place demande au moins {n} places (il faut des demi-finales)',
+    'The third-place match needs at least {n} places (there must be semi-finals)',
+    'El partido por el tercer puesto requiere al menos {n} plazas (debe haber semifinales)',
+  ],
+  [
+    'Le match pour la 3e place demande au moins {n} joueurs au tirage : ajoutez des joueurs fictifs, ou retirez cette option',
+    'The third-place match needs at least {n} players in the draw: add fictitious players, or remove this option',
+    'El partido por el tercer puesto requiere al menos {n} jugadores en el sorteo: añade jugadores ficticios o quita esta opción',
+  ],
+  [
+    'Le tirage est fait : le match pour la 3e place est figé',
+    'The draw is done: the third-place match can no longer be changed',
+    'El sorteo está hecho: el partido por el tercer puesto ya no se puede cambiar',
+  ],
+  [
+    'Le match pour la 3e place a déjà un score : corrigez-le d’abord (le perdant de ce match change)',
+    'The third-place match already has a score: correct it first (the loser of this match changes)',
+    'El partido por el tercer puesto ya tiene marcador: corrígelo primero (cambia el perdedor de este partido)',
+  ],
   ['Erreur interne du serveur', 'Internal server error', 'Error interno del servidor'],
   ['Requête trop volumineuse', 'Request too large', 'Solicitud demasiado grande'],
   ['Session introuvable', 'Session not found', 'Sesión no encontrada'],

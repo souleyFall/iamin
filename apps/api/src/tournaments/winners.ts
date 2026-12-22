@@ -1,5 +1,4 @@
 import {
-  type Bracket,
   computeStandings,
   type League,
   type PhaseDraw,
@@ -7,7 +6,7 @@ import {
   type Score,
 } from '@iamin/engine';
 import { type Prisma, TournamentFormat, TournamentStatus } from '@prisma/client';
-import { effectiveResults } from './ghosts';
+import { bracketOf, effectiveResults } from './ghosts';
 import { phaseChampion, toPhaseResults } from './phases';
 
 /**
@@ -31,6 +30,7 @@ export async function winnerNames(
       format: true,
       structure: true,
       allowDraws: true,
+      thirdPlace: true,
       forfeitScore: true,
       results: { select: { code: true, scoreA: true, scoreB: true } },
       phaseResults: { select: { code: true, qualifiedIds: true, forfeitIds: true } },
@@ -56,7 +56,7 @@ export async function winnerNames(
     const { results: scores } = effectiveResults(t, stored, ghosts);
     const id =
       t.format === TournamentFormat.ELIMINATION
-        ? resolveBracket(t.structure as unknown as Bracket, scores).champion
+        ? resolveBracket(bracketOf(t), scores).champion
         : computeStandings(t.structure as unknown as League, scores, {
             allowDraws: t.allowDraws,
           }).rows[0]?.playerId;

@@ -19,7 +19,8 @@ import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guar
 import { MatchesService } from './matches.service';
 
 const idSchema = z.string().uuid();
-const codeSchema = z.string().regex(/^[RP]\d{1,3}M\d{1,3}$/, 'Code de match invalide');
+// `THIRD` : le match pour la 3e place (D43). Le service refuse ce code si le tournoi n'en a pas.
+const codeSchema = z.string().regex(/^(?:[RP]\d{1,3}M\d{1,3}|THIRD)$/, 'Code de match invalide');
 // Élimination personnalisée : la forme du parcours. Le moteur vérifie que les nombres tombent juste.
 const matchSpec = z
   .object({

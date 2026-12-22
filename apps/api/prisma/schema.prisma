@@ -161,6 +161,12 @@ model Tournament {
   /// Ligue seulement : un match peut finir à égalité (selon le jeu). Choisi à la création, modifiable
   /// avant le tirage. Toujours faux en élimination directe : on y désigne le vainqueur, sans score.
   allowDraws   Boolean            @default(false)
+  /// Élimination classique seulement, à partir de 4 places : un match pour la 3e place (code `THIRD`)
+  /// oppose les perdants des demi-finales, et le tournoi n'est terminé qu'une fois la finale ET ce
+  /// match joués (D43). Choisi à la création, modifiable avant le tirage. Le match n'est pas stocké
+  /// dans `structure` : il se dérive du tableau et de cette option, donc les tournois déjà tirés
+  /// (faux) n'en ont pas.
+  thirdPlace   Boolean            @default(false)
   /// Langue de la page des joueurs et des textes du chat, choisie par l'admin ; le joueur peut en
   /// changer pour lui-même (jamais enregistré côté serveur).
   language     TournamentLanguage @default(fr)

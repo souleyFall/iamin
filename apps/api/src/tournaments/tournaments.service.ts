@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { classicAlternatives } from '@iamin/engine';
+import { classicAlternatives, THIRD_PLACE_MIN_PLAYERS } from '@iamin/engine';
 import {
   type Prisma,
   Presence,
@@ -82,12 +82,15 @@ export class TournamentsService {
       language?: TournamentLanguage;
       /** Ligue : un match peut finir à égalité. Sans effet (toujours faux) en élimination directe. */
       allowDraws?: boolean;
+      /** Élimination classique, à partir de 4 places : un match pour la 3e place (D43). */
+      thirdPlace?: boolean;
       /** Date et heure prévues (ISO 8601 avec décalage horaire). */
       startsAt?: string;
     },
   ) {
     assertLeagueSize(input.format, input.capacity);
     assertClassicCapacity(input.format, input.capacity);
+    assertThirdPlace({ ...input, thirdPlace: input.thirdPlace === true });
     const allowDraws = input.format === 'LEAGUE' && input.allowDraws === true;
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.tournament.create({
@@ -104,6 +107,7 @@ export class TournamentsService {
         format: input.format,
         capacity: input.capacity,
         allowDraws,
+        thirdPlace: input.thirdPlace === true,
       });
       return created;
     });
@@ -159,6 +163,8 @@ export class TournamentsService {
       language?: TournamentLanguage;
       /** Ligue seulement, et avant le tirage : les scores à égalité sont-ils acceptés ? */
       allowDraws?: boolean;
+      /** Élimination classique à partir de 4 places, et avant le tirage (D43). */
+      thirdPlace?: boolean;
       format?: typeof TournamentFormat.ELIMINATION | typeof TournamentFormat.CUSTOM;
       status?: typeof TournamentStatus.REGISTRATION | typeof TournamentStatus.CHECK_IN;
       /** Modifiable à tout moment (un tournoi se reporte) ; `null` efface la date. */
@@ -207,6 +213,21 @@ export class TournamentsService {
             `Impossible : ${accepted} joueurs sont déjà acceptés. Retirez-en avant de réduire les places.`,
           );
         }
+      }
+      if (input.thirdPlace !== undefined && drawn) {
+        throw new ConflictException('Le tirage est fait : le match pour la 3e place est figé');
+      }
+      if (
+        input.thirdPlace !== undefined ||
+        input.capacity !== undefined ||
+        input.format !== undefined
+      ) {
+        // Le résultat doit rester valable : on contrôle l'état d'après, pas seulement la saisie.
+        const current = await tx.tournament.findUniqueOrThrow({
+          where: { id: tournamentId },
+          select: { format: true, capacity: true, thirdPlace: true },
+        });
+        assertThirdPlace({ ...current, ...stripUndefined(input) });
       }
       await tx.tournament.update({ where: { id: tournamentId }, data: input });
       await this.events.record(tx, tournamentId, actorId, 'TOURNAMENT_UPDATED', { ...input });
@@ -545,6 +566,7 @@ const tournamentSelect = {
   publicSlug: true,
   forfeitScore: true,
   allowDraws: true,
+  thirdPlace: true,
   language: true,
   startsAt: true,
   createdAt: true,
@@ -577,6 +599,29 @@ function assertClassicCapacity(format: TournamentFormat, capacity: number): void
     );
   }
 }
+
+/**
+ * Le match pour la 3e place oppose les perdants des demi-finales : il faut une élimination classique
+ * d'au moins 4 places. La ligue a son classement, l'élimination personnalisée ses phases (D43).
+ */
+function assertThirdPlace(t: {
+  format: TournamentFormat;
+  capacity: number;
+  thirdPlace?: boolean;
+}): void {
+  if (t.thirdPlace !== true) return;
+  if (t.format !== 'ELIMINATION') {
+    throw new BadRequestException('Le match pour la 3e place n’existe qu’en élimination classique');
+  }
+  if (t.capacity < THIRD_PLACE_MIN_PLAYERS) {
+    throw new BadRequestException(
+      `Le match pour la 3e place demande au moins ${THIRD_PLACE_MIN_PLAYERS} places (il faut des demi-finales)`,
+    );
+  }
+}
+
+const stripUndefined = <T extends object>(o: T): Partial<T> =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 function assertLeagueSize(format: TournamentFormat, capacity: number): void {
   if (format === 'LEAGUE' && capacity > MAX_LEAGUE_PLAYERS) {
