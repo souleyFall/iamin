@@ -271,17 +271,17 @@ function drawView(t: Stored) {
   }
   const bracket = bracketOf(t);
   const resolved = resolveBracket(bracket, results);
+  const realOnly = (id: string | null) => (id !== null && ghosts.has(id) ? null : id);
   return {
     ...shared,
     bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
     champion: resolved.champion,
     // Un fictif ne monte jamais sur le podium.
-    podium: Object.fromEntries(
-      Object.entries(resolved.podium).map(([place, id]) => [
-        place,
-        id !== null && ghosts.has(id) ? null : id,
-      ]),
-    ) as typeof resolved.podium,
+    podium: {
+      first: realOnly(resolved.podium.first),
+      second: realOnly(resolved.podium.second),
+      third: realOnly(resolved.podium.third),
+    },
   };
 }
 
