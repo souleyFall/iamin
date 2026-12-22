@@ -236,6 +236,17 @@ export const tournaments = defineMessages({
     'Todavía no hay inscritos que registrar.',
   ],
   'check.presenceOf': ['Présence de {name}', 'Attendance of {name}', 'Asistencia de {name}'],
+  // Les joueurs en liste d'attente se pointent eux-mêmes (D41) : l'admin les voit ici.
+  'check.waitlistTitle': [
+    'Liste d’attente déjà présente',
+    'Waiting list already present',
+    'Lista de espera ya presente',
+  ],
+  'check.waitlistHint': [
+    'Ils se sont pointés eux-mêmes. Une place libérée par un absent les fait monter.',
+    'They checked themselves in. A place freed by an absent player moves them up.',
+    'Se han registrado ellos mismos. Una plaza libre por un ausente los hace subir.',
+  ],
   'check.present': ['Présent', 'Present', 'Presente'],
   'check.absentAria': ['Absent', 'Absent', 'Ausente'],
   'check.drawHint': [

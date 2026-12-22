@@ -226,6 +226,14 @@ export class PublicTournamentsController {
 
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('registration/check-in')
+  checkIn(@Headers('x-player-token') token: string | undefined) {
+    return this.tournaments.selfCheckIn(parseBody(tokenSchema, token));
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @HttpCode(204)
   @Delete('registration')
   async withdraw(@Headers('x-player-token') token: string | undefined) {

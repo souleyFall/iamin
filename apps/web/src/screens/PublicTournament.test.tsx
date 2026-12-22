@@ -31,6 +31,7 @@ const mine = (over: Partial<MyRegistration> = {}): MyRegistration => ({
   status: 'PENDING',
   presence: 'UNKNOWN',
   waitlistPosition: null,
+  checkInOpen: false,
   tournament: { name: 'Échecs #12', status: 'REGISTRATION' },
   ...over,
 });
@@ -164,6 +165,62 @@ describe('page publique', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('jeton-secret-du-joueur');
     // Le jeton voyage dans l'en-tête, jamais dans l'adresse.
     expect(calls.some((c) => c.key.includes('jeton-secret'))).toBe(false);
+  });
+
+  it('se pointe présent lui-même quand le pointage est ouvert, sans se réinscrire', async () => {
+    localStorage.setItem(TOKEN_KEY, 'tok');
+    handlers[viewPath] = () => ({ body: { ...open, status: 'CHECK_IN', registrationOpen: false } });
+    let presence: MyRegistration['presence'] = 'UNKNOWN';
+    handlers['GET /public/registration'] = () => ({
+      body: mine({
+        status: 'ACCEPTED',
+        presence,
+        checkInOpen: true,
+        tournament: { name: 'Échecs #12', status: 'CHECK_IN' },
+      }),
+    });
+    handlers['POST /public/registration/check-in'] = (_b, headers) => {
+      if (headers['x-player-token'] !== 'tok') return { status: 404, body: {} };
+      presence = 'PRESENT';
+      return { body: { id: 'r9' } };
+    };
+    const user = renderPublic();
+    await user.click(await screen.findByRole('button', { name: 'Je suis présent' }));
+
+    expect(await screen.findByText('Pointé présent.')).toBeTruthy();
+    expect(
+      calls.find((c) => c.key === 'POST /public/registration/check-in')?.headers['x-player-token'],
+    ).toBe('tok');
+    // Le jeton ne voyage jamais dans l'adresse.
+    expect(calls.some((c) => c.key.includes('tok'))).toBe(false);
+  });
+
+  it('attend le début avant de proposer le pointage', async () => {
+    localStorage.setItem(TOKEN_KEY, 'tok');
+    handlers[viewPath] = () => ({ body: open });
+    handlers['GET /public/registration'] = () => ({
+      body: mine({ status: 'ACCEPTED', checkInOpen: false }),
+    });
+    renderPublic();
+    expect(
+      await screen.findByText('Le pointage ouvre 15 minutes avant le début du tournoi.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Je suis présent' })).toBeNull();
+  });
+
+  it('laisse un joueur en liste d’attente se pointer présent (D41)', async () => {
+    localStorage.setItem(TOKEN_KEY, 'tok');
+    handlers[viewPath] = () => ({ body: { ...open, status: 'CHECK_IN', registrationOpen: false } });
+    handlers['GET /public/registration'] = () => ({
+      body: mine({ status: 'WAITLIST', waitlistPosition: 2, checkInOpen: true }),
+    });
+    handlers['POST /public/registration/check-in'] = () => ({ body: { id: 'r9' } });
+    const user = renderPublic();
+    await user.click(await screen.findByRole('button', { name: 'Je suis présent' }));
+
+    expect(
+      calls.find((c) => c.key === 'POST /public/registration/check-in')?.headers['x-player-token'],
+    ).toBe('tok');
   });
 
   it('annonce la position sur la liste d’attente', async () => {

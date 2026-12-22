@@ -18,6 +18,10 @@ export function CheckIn() {
   const open = isOpenStatus(tournament.status);
   const canWrite = isHolder && open;
   const accepted = tournament.registrations.filter((r) => r.status === 'ACCEPTED');
+  // Un joueur en liste d'attente se pointe lui-même (D41) : on montre ceux qui sont déjà là.
+  const waiting = tournament.registrations.filter(
+    (r) => r.status === 'WAITLIST' && r.presence === 'PRESENT',
+  );
   const present = accepted.filter((r) => r.presence === 'PRESENT').length;
   const absent = accepted.filter((r) => r.presence === 'ABSENT').length;
   const unknown = accepted.length - present - absent;
@@ -115,6 +119,36 @@ export function CheckIn() {
           </li>
         ))}
       </ul>
+      {waiting.length > 0 && (
+        <section aria-labelledby="check-waitlist">
+          <h2 id="check-waitlist" className="section-title" style={{ marginTop: 20 }}>
+            {t('check.waitlistTitle')}
+          </h2>
+          <p className="hint" style={{ marginTop: 0 }}>
+            {t('check.waitlistHint')}
+          </p>
+          <ul className="list-cols">
+            {waiting.map((r) => (
+              <li key={r.id} className="player-row">
+                <span className="avatar">{initialOf(r.platoName)}</span>
+                <span className="player-name">{r.platoName}</span>
+                {/* Une seule action : retirer une marque posée par erreur. */}
+                <button
+                  type="button"
+                  className="on-ok"
+                  aria-pressed
+                  aria-label={t('check.presenceOf', { name: r.platoName })}
+                  disabled={!canWrite || act.isPending}
+                  onClick={() => setPresence(r.id, 'UNKNOWN')}
+                >
+                  <Icon name="check" size={16} stroke={2.5} />
+                  {t('check.present')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ErrorNote error={act.error} />
 
       {tournament.status === 'CHECK_IN' && (

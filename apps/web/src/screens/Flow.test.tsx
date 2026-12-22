@@ -507,6 +507,33 @@ describe('tirage : les matchs s’ouvrent sans clic de plus', () => {
   });
 });
 
+describe('pointage : la liste d’attente se pointe aussi (D41)', () => {
+  it('montre les joueurs de la liste d’attente déjà présents et permet de retirer la marque', async () => {
+    signedIn();
+    handlers['GET /groups/g1/tournaments/t1'] = () => ({
+      body: tournament({
+        status: 'CHECK_IN',
+        drawnAt: null,
+        drawSeed: null,
+        registrations: [reg('r1'), reg('r2'), { ...reg('r4'), status: 'WAITLIST' }],
+      }),
+    });
+    handlers['PATCH /groups/g1/tournaments/t1/registrations/r4'] = () => ({ body: {} });
+    const user = renderAt('/tournois/t1/pointage');
+
+    expect(await screen.findByText('Liste d’attente déjà présente')).toBeTruthy();
+    // Une seule ligne : elle ne se mêle pas aux acceptés, qui seuls entrent au tirage.
+    expect(screen.getAllByText('itachi')).toHaveLength(1);
+    // « Présent » est déjà coché : un clic retire la marque posée par le joueur.
+    await user.click(screen.getByRole('button', { name: 'Présence de itachi' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key.endsWith('/registrations/r4'))?.body).toEqual({
+        presence: 'UNKNOWN',
+      }),
+    );
+  });
+});
+
 describe('création : le créateur choisit si les matchs nuls existent', () => {
   async function fill(user: ReturnType<typeof userEvent.setup>) {
     await user.type(await screen.findByLabelText('Nom du tournoi'), 'Ma ligue');
