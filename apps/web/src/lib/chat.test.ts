@@ -164,14 +164,59 @@ describe('message d’annonce', () => {
   const url = 'https://iamin.fr/t/abc';
 
   it('est proposé en premier tant que les inscriptions sont en cours', () => {
-    const [first, second] = chatChoices(t, undefined, tr, url);
+    const [first] = chatChoices(t, undefined, tr, url);
     expect(first?.key).toBe('announcement');
     expect(first?.text.endsWith(url)).toBe(true);
-    expect(second?.key).toBe('registrations');
   });
 
   it('disparaît ensuite', () => {
     const keys = chatChoices({ ...t, status: 'STARTED' }, undefined, tr, url).map((c) => c.key);
     expect(keys).toEqual(['registrations']);
+  });
+});
+
+describe('description du salon', () => {
+  const t = {
+    name: 'Skull King',
+    status: 'REGISTRATION',
+    language: 'fr',
+    capacity: 8,
+    startsAt: '2026-12-27T19:30:00Z',
+    registrations: [],
+  } as unknown as Parameters<typeof chatChoices>[0];
+  const url = 'https://iamin.fr/t/aB3dE9xQ';
+  const description = (tournament = t) =>
+    chatChoices(tournament, undefined, tr, url).find((c) => c.key === 'description');
+
+  it('suit l’annonce tant que les inscriptions sont en cours', () => {
+    const keys = chatChoices(t, undefined, tr, url).map((c) => c.key);
+    expect(keys).toEqual(['announcement', 'description', 'registrations']);
+  });
+
+  it('donne le mot Tournoi, le jeu, la date et l’heure, puis le lien, en moins de 80 caractères', () => {
+    const text = description()?.text ?? '';
+    const [first, second, third] = text.split('\n');
+    expect(first).toBe('Tournoi Skull King');
+    expect(second).toMatch(/27\/12/);
+    expect(second).toMatch(/\d{2}:\d{2}/);
+    expect(third).toBe(url);
+    expect(text.length).toBeLessThanOrEqual(80);
+  });
+
+  it('écrit la date dans la langue du tournoi, pas celle de l’écran', () => {
+    const text = description({ ...t, language: 'en' } as typeof t)?.text ?? '';
+    expect(text.startsWith('Tournament Skull King')).toBe(true);
+  });
+
+  it('sans date (anciens tournois), garde le nom et le lien', () => {
+    const text = description({ ...t, startsAt: null } as typeof t)?.text ?? '';
+    expect(text).toBe(`Tournoi Skull King\n${url}`);
+  });
+
+  it('n’existe plus une fois le tirage fait', () => {
+    const keys = chatChoices({ ...t, status: 'STARTED' } as typeof t, undefined, tr, url).map(
+      (c) => c.key,
+    );
+    expect(keys).not.toContain('description');
   });
 });

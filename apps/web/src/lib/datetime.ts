@@ -34,5 +34,25 @@ export function formatWhen(iso: string, date: I18n['date']): string {
   });
 }
 
+/**
+ * « 27/12 20:30 UTC+1 » : la date la plus courte qui reste sans ambiguïté (jour, mois, heure, nom du
+ * fuseau), pour la description d'un salon où chaque caractère compte. La langue est celle du
+ * tournoi, car ce sont les joueurs qui la lisent. Les espaces insécables sont remplacés : ils
+ * compteraient comme des caractères inconnus dans Plato.
+ */
+export function formatShortWhen(iso: string, locale: string): string {
+  return new Date(iso)
+    .toLocaleString(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'short',
+    })
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/,/g, '');
+}
+
 /** Le fuseau de l'appareil, par exemple « Europe/Paris ». */
 export const deviceTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;

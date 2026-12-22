@@ -148,8 +148,9 @@ model Tournament {
   /// Nombre de places ; les validés au-delà vont en liste d'attente.
   capacity     Int
   status       TournamentStatus   @default(REGISTRATION)
-  /// Identifiant du lien public d'inscription (aléatoire, 128 bits). Il ne donne que le droit de
-  /// s'inscrire et de voir le nom du tournoi.
+  /// Identifiant du lien public d'inscription (aléatoire : 48 bits, 8 caractères, pour tenir dans la
+  /// description d'un salon Plato ; les tournois plus anciens ont 128 bits, 22 caractères). Il ne
+  /// donne que le droit de s'inscrire et de voir le nom du tournoi.
   publicSlug   String             @unique
   createdAt    DateTime           @default(now())
   /// Date et heure prévues, en UTC : chaque écran les affiche dans le fuseau de la personne.

@@ -28,6 +28,7 @@ import { requireAuth } from '../auth/auth.controller';
 import { Public } from '../auth/guards';
 import { parseBody, platoUsernameSchema, tokenSchema } from '../auth/schemas';
 import { ClientQuota } from './client-quota';
+import { publicSlugSchema as slugSchema } from './public-slug';
 import { GroupAccess, GroupGuard, type GroupRequest } from '../groups/group.guard';
 import { TournamentsService } from './tournaments.service';
 
@@ -74,7 +75,6 @@ const updateSchema = z
 const playerSchema = z.object({ name: platoUsernameSchema });
 const presenceSchema = z.object({ presence: z.nativeEnum(Presence) });
 const idSchema = z.string().uuid();
-const slugSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
 /** Toute route ici passe par GroupGuard : seule l'appartenance au groupe donne accès (R1). */
 function groupIdOf(req: GroupRequest): string {

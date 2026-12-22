@@ -195,6 +195,11 @@ export const screensBasic = defineMessages({
     'Announcement with the sign-up link',
     'Anuncio con el enlace de inscripción',
   ],
+  'chat.description': [
+    'Description du salon ({max} caractères)',
+    'Room description ({max} characters)',
+    'Descripción de la sala ({max} caracteres)',
+  ],
   'chat.registrations': ['Liste des inscrits', 'Registered players', 'Lista de inscritos'],
   'chat.round': ['Journée {n}', 'Matchday {n}', 'Jornada {n}'],
   'chat.vs': ['{name} : VS', '{name}: VS', '{name}: VS'],

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -19,6 +18,7 @@ import {
 import { newToken, sha256 } from '../auth/crypto';
 import { PrismaService } from '../prisma.service';
 import { EventsService } from './events.service';
+import { newPublicSlug } from './public-slug';
 import { winnerNames } from './winners';
 
 /** Inscriptions en attente de validation, par tournoi : borne le gain d'un robot sur le lien public (R8). */
@@ -96,7 +96,7 @@ export class TournamentsService {
           allowDraws,
           groupId,
           holderId: actorId,
-          publicSlug: randomBytes(16).toString('base64url'),
+          publicSlug: newPublicSlug(),
         },
         select: tournamentSelect,
       });
