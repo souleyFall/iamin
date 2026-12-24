@@ -1,4 +1,4 @@
-import { classicAlternatives } from '@iamin/engine';
+import { classicAlternatives, maxRewardPlaces, type RewardRule } from '@iamin/engine';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -8,6 +8,7 @@ import type { Tournament, TournamentFormat, TournamentLanguage } from '../api/ty
 import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
+import { RewardsEditor } from '../components/RewardsEditor';
 import { ThirdPlaceChoice } from '../components/ThirdPlaceChoice';
 import { useCurrentGroup } from '../groups/current';
 import { deviceTimeZone, localInputToIso } from '../lib/datetime';
@@ -27,6 +28,8 @@ export function NewTournament() {
   const [language, setLanguage] = useState<TournamentLanguage>(locale);
   // Match pour la 3e place (élimination classique, 4 places au moins). Non par défaut.
   const [thirdPlace, setThirdPlace] = useState(false);
+  // Récompenses (D44) : aucune par défaut ; l'admin choisit combien de joueurs gagnent et combien.
+  const [rewardRules, setRewardRules] = useState<RewardRule[]>([]);
   const [when, setWhen] = useState('');
   const startsAt = localInputToIso(when);
   const groupId = current?.id;
@@ -40,6 +43,14 @@ export function NewTournament() {
   // n'est jamais envoyée (l'API la refuserait).
   const askThird = format === 'ELIMINATION' && Number.isInteger(capacity) && capacity >= 4;
 
+  // Le barème tient dans les places du format : 2 en élimination (4 avec la 3e place), tout le
+  // classement en ligue. Si le choix du dessus le réduit, on coupe les lignes en trop.
+  const validSize = Number.isInteger(capacity) && capacity >= 2;
+  const maxRewards = validSize
+    ? maxRewardPlaces({ format, capacity, thirdPlace: askThird && thirdPlace })
+    : 0;
+  const rewards = rewardRules.slice(0, maxRewards);
+
   const create = useMutation({
     mutationFn: () =>
       api<Tournament>('POST', `/groups/${groupId ?? ''}/tournaments`, {
@@ -49,6 +60,7 @@ export function NewTournament() {
         language,
         allowDraws: format === 'LEAGUE' && allowDraws,
         thirdPlace: askThird && thirdPlace,
+        rewards,
         startsAt: startsAt ?? undefined,
       }),
     onSuccess: async (created) => {
@@ -219,6 +231,15 @@ export function NewTournament() {
         </div>
 
         {askThird && <ThirdPlaceChoice value={thirdPlace} onChange={setThirdPlace} />}
+
+        {maxRewards > 0 && (
+          <RewardsEditor
+            value={rewards}
+            max={maxRewards}
+            needsThird={format === 'ELIMINATION' && !(askThird && thirdPlace)}
+            onChange={setRewardRules}
+          />
+        )}
 
         <ErrorNote error={Object.keys(fieldError).length === 0 ? create.error : null} />
         <button

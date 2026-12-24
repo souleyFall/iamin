@@ -1,5 +1,7 @@
 import type {
+  Award,
   Podium,
+  RewardRule,
   ResolvedPhaseMatch,
   LeagueMatch,
   ResolvedMatch,
@@ -162,6 +164,8 @@ export interface TournamentSummary {
   allowDraws: boolean;
   /** Élimination classique : un match pour la 3e place suit la finale (D43). */
   thirdPlace: boolean;
+  /** Barème des récompenses (D44) ; vide : aucune récompense. */
+  rewards: RewardRule[];
   language: TournamentLanguage;
   /** Date et heure prévues, en UTC ; `null` pour un tournoi sans date. */
   startsAt: string | null;
@@ -191,7 +195,7 @@ export type {
   StandingRow,
   Standings,
 } from '@iamin/engine';
-export type { Podium };
+export type { Award, Podium, RewardRule };
 export type BracketMatch = ResolvedMatch;
 
 export interface DrawPlayer {
@@ -210,6 +214,9 @@ interface DrawCommon {
   allowDraws: boolean;
   /** Élimination classique : le dernier tour est le match pour la 3e place (code `THIRD`). */
   thirdPlace: boolean;
+  /** Barème des récompenses, et ce qui est dû une fois le tournoi terminé (jamais à un fictif). */
+  rewards: RewardRule[];
+  awards: Award[];
   players: DrawPlayer[];
   /** Version de chaque score : à renvoyer en le corrigeant. */
   versions: Record<string, number>;

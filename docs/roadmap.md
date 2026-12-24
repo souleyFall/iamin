@@ -55,9 +55,11 @@ Une ligne par pull request prévue. L'ordre peut évoluer ; l'état est mis à j
 La suite est sur `main` (pull requests GitHub jusqu'à la n° 87), hors du tableau ci-dessus. Les
 entrées correspondantes sont dans le [journal](journal.md), à partir du 2026-12-05.
 
+- **Récompenses** (D44, seconde de deux PR, en revue, empilée sur la 3e place) : à la création,
+  l'admin règle combien de joueurs gagnent, en pips 💎 ou en coins 🪎, et combien ; l'application
+  l'annonce à la fin du tournoi, l'admin verse dans Plato.
 - **3e place** (D43, première de deux PR, en revue) : match pour la 3e place en élimination
-  classique (option avant le tirage, à partir de 4 places) et podium 🥇🥈🥉 à la fin ; la seconde PR
-  ajoutera les récompenses en pips et en coins.
+  classique (option avant le tirage, à partir de 4 places) et podium 🥇🥈🥉 à la fin.
 - **Lien court** (D42) : 8 caractères pour les nouveaux tournois, et une description de salon de
   80 caractères (Tournoi, jeu, date, heure, lien) à copier ; les anciens liens restent valables.
 - **Pointage** (ligne 45, D41) : 15 minutes avant le début, chaque joueur se met présent lui-même

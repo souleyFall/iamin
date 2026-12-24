@@ -657,7 +657,7 @@ function assertRewardsFit(
     assertRewards(
       rules,
       maxRewardPlaces({
-        format: t.format as 'ELIMINATION' | 'LEAGUE' | 'CUSTOM',
+        format: t.format,
         capacity: t.capacity,
         thirdPlace: t.thirdPlace === true,
       }),

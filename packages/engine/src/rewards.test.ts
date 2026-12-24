@@ -57,7 +57,7 @@ describe('assertRewards', () => {
     ['montant énorme', [{ place: 1, currency: 'PIPS', amount: 10_000_000 }], 4],
     ['monnaie inconnue', [{ place: 1, currency: 'EUR', amount: 5 }], 4],
   ])('refuse : %s', (_label, rules, max) => {
-    expect(() => assertRewards(rules as RewardRule[], max as number)).toThrow(EngineError);
+    expect(() => assertRewards(rules as RewardRule[], max)).toThrow(EngineError);
   });
 });
 

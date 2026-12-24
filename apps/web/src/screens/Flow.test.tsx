@@ -98,6 +98,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,
@@ -144,6 +145,7 @@ function bracket(won: Partial<Record<'R1M1' | 'R1M2' | 'R2M1', 'a' | 'b'>>): Bra
     score: ready && wf ? (wf === 'a' ? { a: 1, b: 0 } : { a: 0, b: 1 }) : null,
   };
   return {
+    awards: [],
     format: 'ELIMINATION',
     status: final.winner ? 'FINISHED' : 'STARTED',
     seed: 'seed',
@@ -152,6 +154,7 @@ function bracket(won: Partial<Record<'R1M1' | 'R1M2' | 'R2M1', 'a' | 'b'>>): Bra
     forfeitScore: 1,
     allowDraws: false,
     thirdPlace: false,
+    rewards: [],
     players: Object.entries(NAMES).map(([id, platoName]) => ({
       id,
       platoName,
@@ -241,6 +244,7 @@ describe('élimination directe : le vainqueur, sans score', () => {
 
 function league(allowDraws: boolean): LeagueView {
   return {
+    awards: [],
     format: 'LEAGUE',
     status: 'STARTED',
     seed: 'seed',
@@ -249,6 +253,7 @@ function league(allowDraws: boolean): LeagueView {
     forfeitScore: 1,
     allowDraws,
     thirdPlace: false,
+    rewards: [],
     players: [
       { id: 'r1', platoName: 'naruto', status: 'ACCEPTED' },
       { id: 'r2', platoName: 'sasuke', status: 'ACCEPTED' },
@@ -423,6 +428,7 @@ describe('ligue : le score, et le nul selon le choix du tournoi', () => {
         format: 'LEAGUE',
         allowDraws,
         thirdPlace: false,
+        rewards: [],
         registrations: [reg('r1'), reg('r2')],
       }),
     });

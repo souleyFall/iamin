@@ -15,7 +15,7 @@ import { isBracketView, isLeagueView, type PublicView } from '../api/types';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { ErrorNote } from '../components/ErrorNote';
-import { Podium } from '../components/Podium';
+import { AwardsList, Podium } from '../components/Podium';
 import { PrivacyLink } from '../components/PrivacyLink';
 import { When } from '../components/When';
 import { defaultRound, MatchContent, RoundTabs, roundsOf } from '../components/Rounds';
@@ -184,11 +184,14 @@ function Results({ view }: { view: PublicView }) {
       <div className="page" style={{ paddingTop: 8 }}>
         {isBracketView(draw) && draw.champion !== null ? (
           <div className="card notice notice-ok">
-            <Podium podium={draw.podium} nameOf={nameOf} />
+            <Podium podium={draw.podium} nameOf={nameOf} awards={draw.awards} />
           </div>
         ) : (
           winner && (
-            <p className="card notice notice-ok">{t('play.champion', { name: nameOf(winner) })}</p>
+            <div className="card notice notice-ok">
+              <p>{t('play.champion', { name: nameOf(winner) })}</p>
+              {isLeagueView(draw) && <AwardsList awards={draw.awards} nameOf={nameOf} />}
+            </div>
           )
         )}
         {/* Tant que le joueur n'a pas choisi de tour, la page suit le jeu : quand un tour se termine

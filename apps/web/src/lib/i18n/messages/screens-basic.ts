@@ -122,6 +122,8 @@ export const screensBasic = defineMessages({
   ],
   'journal.d.created': ['{format} · {n} places', '{format} · {n} spots', '{format} · {n} plazas'],
   'journal.d.drawsAllowed': ['matchs nuls autorisés', 'draws allowed', 'empates permitidos'],
+  'journal.d.rewards': ['avec récompenses', 'with rewards', 'con recompensas'],
+  'journal.field.rewards': ['récompenses', 'rewards', 'recompensas'],
   'journal.d.thirdPlace': [
     'avec match pour la 3e place',
     'with a third-place match',

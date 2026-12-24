@@ -223,10 +223,13 @@ export function Draw() {
                   onClick={() => {
                     if (tournament.format === format) return;
                     // La 3e place n'existe qu'en classique : on l'éteint en passant en personnalisée.
-                    const body =
-                      format === 'CUSTOM' && tournament.thirdPlace
-                        ? { format, thirdPlace: false }
-                        : { format };
+                    const custom = format === 'CUSTOM';
+                    const body = {
+                      format,
+                      ...(custom && tournament.thirdPlace ? { thirdPlace: false } : {}),
+                      // Pas de récompenses en personnalisée (D44).
+                      ...(custom && tournament.rewards.length > 0 ? { rewards: [] } : {}),
+                    };
                     act.mutate({ method: 'PATCH', path: '', body });
                   }}
                 >
@@ -312,9 +315,11 @@ export function Draw() {
                     act.mutate({
                       method: 'PATCH',
                       path: '',
-                      body: tournament.thirdPlace
-                        ? { format: 'CUSTOM', thirdPlace: false }
-                        : { format: 'CUSTOM' },
+                      body: {
+                        format: 'CUSTOM',
+                        ...(tournament.thirdPlace ? { thirdPlace: false } : {}),
+                        ...(tournament.rewards.length > 0 ? { rewards: [] } : {}),
+                      },
                     })
                   }
                 >

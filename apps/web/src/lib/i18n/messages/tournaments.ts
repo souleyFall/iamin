@@ -165,6 +165,24 @@ export const tournaments = defineMessages({
     'The third-place match needs at least 4 players in the draw (there must be semi-finals).',
     'El partido por el tercer puesto requiere al menos 4 jugadores en el sorteo (debe haber semifinales).',
   ],
+  // Récompenses (D44)
+  'rewards.label': ['Récompenses', 'Rewards', 'Recompensas'],
+  'rewards.hint': [
+    'Pips ou coins pour les premiers. L’application annonce le barème ; vous remettez les récompenses dans Plato.',
+    'Pips or coins for the top places. The app announces the rewards; you hand them out in Plato.',
+    'Pips o coins para los primeros. La aplicación anuncia el baremo; tú entregas las recompensas en Plato.',
+  ],
+  'rewards.count': ['Joueurs récompensés', 'Rewarded players', 'Jugadores premiados'],
+  'rewards.needThird': [
+    'Sans match pour la 3e place, seuls le 1er et le 2e peuvent être récompensés.',
+    'Without a third-place match, only 1st and 2nd can be rewarded.',
+    'Sin partido por el tercer puesto, solo se pueden premiar el 1.º y el 2.º.',
+  ],
+  'rewards.place': ['Place {n}', 'Place {n}', 'Puesto {n}'],
+  'rewards.pips': ['💎 Pips', '💎 Pips', '💎 Pips'],
+  'rewards.coins': ['🪎 Coins', '🪎 Coins', '🪎 Coins'],
+  'rewards.amount': ['Montant pour la place {n}', 'Amount for place {n}', 'Importe del puesto {n}'],
+  'rewards.save': ['Enregistrer les récompenses', 'Save the rewards', 'Guardar las recompensas'],
   'third.remove': ['Retirer la 3e place', 'Remove the third place', 'Quitar el tercer puesto'],
   'when.label': ['Date et heure du tournoi', 'Tournament date and time', 'Fecha y hora del torneo'],
   'when.hint': [

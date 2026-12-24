@@ -29,6 +29,7 @@ const tournament = (id: string, name: string): TournamentSummary => ({
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,

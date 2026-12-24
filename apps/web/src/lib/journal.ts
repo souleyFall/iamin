@@ -187,6 +187,9 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       detail = t('journal.d.created', { format: label, n: count(p.capacity) ?? 0 });
       if (p.allowDraws === true) detail += ` · ${t('journal.d.drawsAllowed')}`;
       if (p.thirdPlace === true) detail += ` · ${t('journal.d.thirdPlace')}`;
+      if (Array.isArray(p.rewards) && p.rewards.length > 0) {
+        detail += ` · ${t('journal.d.rewards')}`;
+      }
       break;
     }
     case 'TOURNAMENT_UPDATED': {
@@ -203,6 +206,7 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
         'forfeitScore',
         'allowDraws',
         'thirdPlace',
+        'rewards',
         'status',
       ] as const;
       const fields = editable.filter((k) => p[k] !== undefined);

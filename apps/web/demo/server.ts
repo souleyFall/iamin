@@ -5,7 +5,10 @@
  */
 import {
   assertComposition,
+  assertRewards,
   assertScore,
+  awardsFor,
+  bracketRanking,
   type Bracket,
   bracketResults,
   buildBracket,
@@ -19,10 +22,13 @@ import {
   drawPhases,
   EngineError,
   type League,
+  leagueRanking,
   leagueResults,
+  maxRewardPlaces,
   type PhaseDraw,
   type PhaseResults,
   recompose,
+  type RewardRule,
   resolveBracket,
   THIRD_CODE,
   THIRD_PLACE_MIN_PLAYERS,
@@ -176,6 +182,7 @@ function head(t: Stored) {
     forfeitScore: t.forfeitScore,
     allowDraws: t.allowDraws,
     thirdPlace: t.thirdPlace,
+    rewards: t.rewards,
     language: t.language,
     startsAt: t.startsAt,
     createdAt: t.createdAt,
@@ -218,6 +225,7 @@ function drawView(t: Stored) {
     forfeitScore: t.forfeitScore,
     allowDraws: t.allowDraws,
     thirdPlace: t.thirdPlace,
+    rewards: t.rewards,
     players: t.registrations
       .filter((r) => r.status !== 'PENDING')
       .map(({ id, platoName, status }) => ({ id, platoName, status })),
@@ -247,6 +255,7 @@ function drawView(t: Stored) {
       phases: resolved.phases,
       champion: resolved.champion,
       recomposableFrom,
+      awards: [],
     };
   }
 
@@ -262,11 +271,13 @@ function drawView(t: Stored) {
   };
   if (t.format === 'LEAGUE') {
     const league = t.structure as League;
+    const standings = computeStandings(league, results, { allowDraws: t.allowDraws });
     return {
       ...shared,
       schedule: { legs: league.legs, rounds: league.rounds, rests: league.rests },
       scores: results,
-      standings: computeStandings(league, results, { allowDraws: t.allowDraws }),
+      standings,
+      awards: awardsDue(t, leagueRanking(standings), ghosts),
     };
   }
   const bracket = bracketOf(t);
@@ -282,7 +293,17 @@ function drawView(t: Stored) {
       second: realOnly(resolved.podium.second),
       third: realOnly(resolved.podium.third),
     },
+    awards: awardsDue(t, bracketRanking(resolved), ghosts),
   };
+}
+
+/** Comme l'API (D44) : dues seulement à la fin du tournoi, jamais à un fictif, sans décalage. */
+function awardsDue(t: Stored, ranking: readonly (string | null)[], ghosts: ReadonlySet<string>) {
+  if (t.status !== 'FINISHED') return [];
+  return awardsFor(
+    t.rewards,
+    ranking.map((id) => (id !== null && ghosts.has(id) ? null : id)),
+  );
 }
 
 // --- Écritures ---------------------------------------------------------------------------------
@@ -372,6 +393,7 @@ interface Body {
   language?: Tournament['language'];
   allowDraws?: boolean;
   thirdPlace?: boolean;
+  rewards?: RewardRule[];
   startsAt?: string | null;
   status?: 'REGISTRATION' | 'CHECK_IN';
   presence?: Presence;
@@ -402,6 +424,20 @@ function assertThirdPlace(format: TournamentFormat, capacity: number, thirdPlace
   }
 }
 
+/** Même règle que l'API : le barème tient dans les places du format (messages identiques). */
+function assertRewardsFit(
+  t: { format: TournamentFormat; capacity: number; thirdPlace: boolean },
+  rules: RewardRule[],
+) {
+  if (rules.length === 0) return;
+  try {
+    assertRewards(rules, maxRewardPlaces(t));
+  } catch (error) {
+    if (error instanceof EngineError) refuse(400, error.message);
+    throw error;
+  }
+}
+
 function create(input: Body): Stored {
   const name = input.name?.trim() ?? '';
   if (name.length < 2 || name.length > 80) refuse(400, 'Nom : de 2 à 80 caractères');
@@ -409,6 +445,10 @@ function create(input: Body): Stored {
   const capacity = input.capacity ?? 0;
   assertCapacity(format, capacity);
   assertThirdPlace(format, capacity, input.thirdPlace === true);
+  assertRewardsFit(
+    { format, capacity, thirdPlace: input.thirdPlace === true },
+    input.rewards ?? [],
+  );
   const t: Stored = {
     id: uuid(),
     name,
@@ -419,6 +459,7 @@ function create(input: Body): Stored {
     forfeitScore: input.forfeitScore ?? 3,
     allowDraws: format === 'LEAGUE' && input.allowDraws === true,
     thirdPlace: input.thirdPlace === true,
+    rewards: input.rewards ?? [],
     language: input.language ?? 'fr',
     startsAt: input.startsAt ?? null,
     createdAt: new Date().toISOString(),
@@ -437,6 +478,7 @@ function create(input: Body): Stored {
     capacity,
     allowDraws: t.allowDraws,
     thirdPlace: t.thirdPlace,
+    rewards: t.rewards,
   });
   return t;
 }
@@ -445,6 +487,9 @@ function update(t: Stored, input: Body) {
   assertHolder(t);
   if (!isOpen(t) && input.thirdPlace !== undefined) {
     refuse(409, 'Le tirage est fait : le match pour la 3e place est figé');
+  }
+  if (!isOpen(t) && input.rewards !== undefined) {
+    refuse(409, 'Le tirage est fait : les récompenses sont figées');
   }
   if (!isOpen(t) && (input.status || input.capacity !== undefined || input.format)) {
     refuse(409, 'Le tirage est fait : les places et la phase sont figées');
@@ -455,12 +500,19 @@ function update(t: Stored, input: Body) {
     assertCapacity(input.format ?? t.format, capacity);
     if (capacity < accepted(t)) refuse(409, 'Trop de joueurs déjà acceptés pour ce nombre');
   }
-  if (input.thirdPlace !== undefined || input.capacity !== undefined || input.format) {
-    assertThirdPlace(
-      input.format ?? t.format,
-      input.capacity ?? t.capacity,
-      input.thirdPlace ?? t.thirdPlace,
-    );
+  if (
+    input.thirdPlace !== undefined ||
+    input.capacity !== undefined ||
+    input.format ||
+    input.rewards !== undefined
+  ) {
+    const next = {
+      format: input.format ?? t.format,
+      capacity: input.capacity ?? t.capacity,
+      thirdPlace: input.thirdPlace ?? t.thirdPlace,
+    };
+    assertThirdPlace(next.format, next.capacity, next.thirdPlace);
+    assertRewardsFit(next, input.rewards ?? t.rewards);
   }
   const {
     name,
@@ -470,6 +522,7 @@ function update(t: Stored, input: Body) {
     language,
     allowDraws,
     thirdPlace,
+    rewards,
     startsAt,
     status,
   } = input;
@@ -482,6 +535,7 @@ function update(t: Stored, input: Body) {
       language,
       allowDraws,
       thirdPlace,
+      rewards,
       startsAt,
       status,
     }).filter(([, v]) => v !== undefined),

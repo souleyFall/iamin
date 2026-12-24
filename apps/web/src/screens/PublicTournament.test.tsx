@@ -51,6 +51,7 @@ const league = {
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   players: [
     { id: 'p1', platoName: 'Sana.fx', status: 'ACCEPTED' },
     { id: 'p2', platoName: 'Mehdi', status: 'ACCEPTED' },

@@ -45,6 +45,8 @@ export const play = defineMessages({
   'podium.first': ['1er : {name}', '1st: {name}', '1.º: {name}'],
   'podium.second': ['2e : {name}', '2nd: {name}', '2.º: {name}'],
   'podium.third': ['3e : {name}', '3rd: {name}', '3.º: {name}'],
+  'podium.place': ['{n}e : {name}', '{n}th: {name}', '{n}.º: {name}'],
+  'awards.title': ['Récompenses', 'Rewards', 'Recompensas'],
   'play.champion': [
     'Vainqueur du tournoi : {name}',
     'Tournament winner: {name}',

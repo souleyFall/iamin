@@ -125,7 +125,14 @@ export function chatChoices(
       choices.push({
         key: `results-${round}`,
         label: t('chat.results', { name }),
-        text: formatBracketResults(resolved, round, names, tournament.name, tournament.language),
+        text: formatBracketResults(
+          resolved,
+          round,
+          names,
+          tournament.name,
+          tournament.language,
+          draw.rewards,
+        ),
       });
     }
     return choices;
@@ -161,7 +168,13 @@ export function chatChoices(
   choices.push({
     key: 'standings',
     label: t('chat.standings'),
-    text: formatStandings(draw.standings, names, tournament.name, tournament.language),
+    text: formatStandings(
+      draw.standings,
+      names,
+      tournament.name,
+      tournament.language,
+      draw.rewards,
+    ),
   });
   return choices;
 }
