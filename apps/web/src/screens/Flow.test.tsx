@@ -97,6 +97,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   publicSlug: 's'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   startsAt: null,
   winner: null,
@@ -150,6 +151,7 @@ function bracket(won: Partial<Record<'R1M1' | 'R1M2' | 'R2M1', 'a' | 'b'>>): Bra
     initialPlayers: ['r1', 'r2', 'r3', 'r4'],
     forfeitScore: 1,
     allowDraws: false,
+    thirdPlace: false,
     players: Object.entries(NAMES).map(([id, platoName]) => ({
       id,
       platoName,
@@ -162,6 +164,11 @@ function bracket(won: Partial<Record<'R1M1' | 'R1M2' | 'R2M1', 'a' | 'b'>>): Bra
     walkovers: [],
     bracket: { size: 4, byes: 0, rounds: [[m1, m2], [final]] },
     champion: final.winner,
+    podium: {
+      first: final.winner,
+      second: final.winner ? (final.winner === final.a ? final.b : final.a) : null,
+      third: null,
+    },
   };
 }
 
@@ -224,7 +231,9 @@ describe('élimination directe : le vainqueur, sans score', () => {
     });
     renderAt('/tournois/t1/jeu');
     expect(await screen.findByText('Tournoi terminé')).toBeTruthy();
-    expect(screen.getByText('Vainqueur du tournoi : naruto')).toBeTruthy();
+    // Le podium : 1er et 2e (pas de 3e place demandée, donc pas de 3e).
+    expect(screen.getByRole('list', { name: 'Podium' }).textContent).toContain('1er : naruto');
+    expect(screen.queryByText(/3e :/)).toBeNull();
     const copy = screen.getByRole('link', { name: 'Copier les résultats' });
     expect(copy.getAttribute('href')).toContain('copier');
   });
@@ -239,6 +248,7 @@ function league(allowDraws: boolean): LeagueView {
     initialPlayers: ['r1', 'r2'],
     forfeitScore: 1,
     allowDraws,
+    thirdPlace: false,
     players: [
       { id: 'r1', platoName: 'naruto', status: 'ACCEPTED' },
       { id: 'r2', platoName: 'sasuke', status: 'ACCEPTED' },
@@ -412,6 +422,7 @@ describe('ligue : le score, et le nul selon le choix du tournoi', () => {
       body: tournament({
         format: 'LEAGUE',
         allowDraws,
+        thirdPlace: false,
         registrations: [reg('r1'), reg('r2')],
       }),
     });

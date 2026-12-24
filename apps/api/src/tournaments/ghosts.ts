@@ -3,8 +3,10 @@ import {
   bracketResults,
   type League,
   leagueResults,
+  type Podium,
   type Score,
   type Walkovers,
+  withThirdPlace,
 } from '@iamin/engine';
 import { TournamentFormat, type TournamentLanguage } from '@prisma/client';
 
@@ -26,7 +28,22 @@ interface Played {
   format: TournamentFormat;
   structure: unknown;
   forfeitScore: number;
+  /** Élimination : le match pour la 3e place est demandé (D43). */
+  thirdPlace: boolean;
 }
+
+/**
+ * Le tableau à jouer : celui du tirage, complété du match `THIRD` si le tournoi le demande. Ce match
+ * n'est jamais stocké dans la structure : il se dérive de l'option, donc de ce seul endroit.
+ */
+export const bracketOf = (t: { structure: unknown; thirdPlace: boolean }): Bracket =>
+  withThirdPlace(t.structure as Bracket, t.thirdPlace);
+
+/** Un fictif ne monte jamais sur le podium : sa place reste vide (il n'y a pas de 3e réel). */
+export const realPodium = (podium: Podium, ghosts: ReadonlySet<string>): Podium => {
+  const real = (id: string | null) => (id !== null && ghosts.has(id) ? null : id);
+  return { first: real(podium.first), second: real(podium.second), third: real(podium.third) };
+};
 
 /** Les résultats saisis, complétés par les victoires d'office. */
 export function effectiveResults(
@@ -37,7 +54,7 @@ export function effectiveResults(
   const isGhost = (id: string) => ghosts.has(id);
   return t.format === TournamentFormat.LEAGUE
     ? leagueResults(t.structure as League, stored, isGhost, t.forfeitScore)
-    : bracketResults(t.structure as Bracket, stored, isGhost);
+    : bracketResults(bracketOf(t), stored, isGhost);
 }
 
 /**
@@ -74,7 +91,7 @@ export function canReplaceGhost(
   ghosts: ReadonlySet<string>,
 ): boolean {
   if (t.format === TournamentFormat.LEAGUE) return true;
-  const bracket = t.structure as Bracket;
+  const bracket = bracketOf(t);
   const first = bracket.rounds[0]?.find((m) =>
     [m.a, m.b].some((slot) => slot.kind === 'player' && slot.playerId === ghostId),
   );

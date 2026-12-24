@@ -24,6 +24,9 @@ import {
   type PhaseResults,
   recompose,
   resolveBracket,
+  THIRD_CODE,
+  THIRD_PLACE_MIN_PLAYERS,
+  withThirdPlace,
   resolvePhases,
   type Score,
 } from '@iamin/engine';
@@ -113,12 +116,15 @@ const phaseResultsOf = (results: Record<string, Result>): PhaseResults =>
     ),
   );
 
+/** Le tableau à jouer : celui du tirage, plus le match pour la 3e place si le tournoi le demande. */
+const bracketOf = (t: Stored): Bracket => withThirdPlace(t.structure as Bracket, t.thirdPlace);
+
 function effective(t: Stored, stored: Record<string, Score>) {
   const ghosts = ghostsOf(t);
   const isGhost = (id: string) => ghosts.has(id);
   return t.format === 'LEAGUE'
     ? leagueResults(t.structure as League, stored, isGhost, t.forfeitScore)
-    : bracketResults(t.structure as Bracket, stored, isGhost);
+    : bracketResults(bracketOf(t), stored, isGhost);
 }
 
 function championId(t: Stored): string | null {
@@ -129,13 +135,18 @@ function championId(t: Stored): string | null {
     ).champion;
   }
   const { results } = effective(t, scoresOf(t.results));
-  if (t.format === 'ELIMINATION') return resolveBracket(t.structure as Bracket, results).champion;
+  if (t.format === 'ELIMINATION') return resolveBracket(bracketOf(t), results).champion;
   const standings = computeStandings(t.structure as League, results, { allowDraws: t.allowDraws });
   return standings.complete ? (standings.rows[0]?.playerId ?? null) : null;
 }
 
 function syncStatus(t: Stored) {
-  t.status = championId(t) === null ? 'STARTED' : 'FINISHED';
+  // Avec la 3e place, le tournoi n'est terminé que quand la finale ET ce match sont joués.
+  const complete =
+    t.format === 'ELIMINATION'
+      ? resolveBracket(bracketOf(t), effective(t, scoresOf(t.results)).results).complete
+      : championId(t) !== null;
+  t.status = complete ? 'FINISHED' : 'STARTED';
 }
 
 function winnerName(t: Stored): string | null {
@@ -164,6 +175,7 @@ function head(t: Stored) {
     publicSlug: t.publicSlug,
     forfeitScore: t.forfeitScore,
     allowDraws: t.allowDraws,
+    thirdPlace: t.thirdPlace,
     language: t.language,
     startsAt: t.startsAt,
     createdAt: t.createdAt,
@@ -205,6 +217,7 @@ function drawView(t: Stored) {
     initialPlayers: t.drawPlayers,
     forfeitScore: t.forfeitScore,
     allowDraws: t.allowDraws,
+    thirdPlace: t.thirdPlace,
     players: t.registrations
       .filter((r) => r.status !== 'PENDING')
       .map(({ id, platoName, status }) => ({ id, platoName, status })),
@@ -256,12 +269,19 @@ function drawView(t: Stored) {
       standings: computeStandings(league, results, { allowDraws: t.allowDraws }),
     };
   }
-  const bracket = t.structure as Bracket;
+  const bracket = bracketOf(t);
   const resolved = resolveBracket(bracket, results);
+  const realOnly = (id: string | null) => (id !== null && ghosts.has(id) ? null : id);
   return {
     ...shared,
     bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
     champion: resolved.champion,
+    // Un fictif ne monte jamais sur le podium.
+    podium: {
+      first: realOnly(resolved.podium.first),
+      second: realOnly(resolved.podium.second),
+      third: realOnly(resolved.podium.third),
+    },
   };
 }
 
@@ -351,6 +371,7 @@ interface Body {
   forfeitScore?: number;
   language?: Tournament['language'];
   allowDraws?: boolean;
+  thirdPlace?: boolean;
   startsAt?: string | null;
   status?: 'REGISTRATION' | 'CHECK_IN';
   presence?: Presence;
@@ -370,12 +391,24 @@ interface Body {
   toUserId?: string;
 }
 
+/** Même règle que l'API : élimination classique, 4 places au moins. */
+function assertThirdPlace(format: TournamentFormat, capacity: number, thirdPlace: boolean) {
+  if (!thirdPlace) return;
+  if (format !== 'ELIMINATION') {
+    refuse(400, 'Le match pour la 3e place n’existe qu’en élimination classique');
+  }
+  if (capacity < THIRD_PLACE_MIN_PLAYERS) {
+    refuse(400, 'Le match pour la 3e place demande au moins 4 places (il faut des demi-finales)');
+  }
+}
+
 function create(input: Body): Stored {
   const name = input.name?.trim() ?? '';
   if (name.length < 2 || name.length > 80) refuse(400, 'Nom : de 2 à 80 caractères');
   const format = input.format ?? 'ELIMINATION';
   const capacity = input.capacity ?? 0;
   assertCapacity(format, capacity);
+  assertThirdPlace(format, capacity, input.thirdPlace === true);
   const t: Stored = {
     id: uuid(),
     name,
@@ -385,6 +418,7 @@ function create(input: Body): Stored {
     publicSlug: secret(),
     forfeitScore: input.forfeitScore ?? 3,
     allowDraws: format === 'LEAGUE' && input.allowDraws === true,
+    thirdPlace: input.thirdPlace === true,
     language: input.language ?? 'fr',
     startsAt: input.startsAt ?? null,
     createdAt: new Date().toISOString(),
@@ -398,12 +432,20 @@ function create(input: Body): Stored {
     results: {},
     events: [],
   };
-  record(t, ME, 'TOURNAMENT_CREATED', { format, capacity, allowDraws: t.allowDraws });
+  record(t, ME, 'TOURNAMENT_CREATED', {
+    format,
+    capacity,
+    allowDraws: t.allowDraws,
+    thirdPlace: t.thirdPlace,
+  });
   return t;
 }
 
 function update(t: Stored, input: Body) {
   assertHolder(t);
+  if (!isOpen(t) && input.thirdPlace !== undefined) {
+    refuse(409, 'Le tirage est fait : le match pour la 3e place est figé');
+  }
   if (!isOpen(t) && (input.status || input.capacity !== undefined || input.format)) {
     refuse(409, 'Le tirage est fait : les places et la phase sont figées');
   }
@@ -413,7 +455,24 @@ function update(t: Stored, input: Body) {
     assertCapacity(input.format ?? t.format, capacity);
     if (capacity < accepted(t)) refuse(409, 'Trop de joueurs déjà acceptés pour ce nombre');
   }
-  const { name, capacity, format, forfeitScore, language, allowDraws, startsAt, status } = input;
+  if (input.thirdPlace !== undefined || input.capacity !== undefined || input.format) {
+    assertThirdPlace(
+      input.format ?? t.format,
+      input.capacity ?? t.capacity,
+      input.thirdPlace ?? t.thirdPlace,
+    );
+  }
+  const {
+    name,
+    capacity,
+    format,
+    forfeitScore,
+    language,
+    allowDraws,
+    thirdPlace,
+    startsAt,
+    status,
+  } = input;
   const changes = Object.fromEntries(
     Object.entries({
       name,
@@ -422,6 +481,7 @@ function update(t: Stored, input: Body) {
       forfeitScore,
       language,
       allowDraws,
+      thirdPlace,
       startsAt,
       status,
     }).filter(([, v]) => v !== undefined),
@@ -451,6 +511,12 @@ function draw(t: Stored, { legs = 1, fictitious = 0, composition }: Body) {
   const total = present.length + fictitious;
   if (t.format === 'ELIMINATION' && classicAlternatives(total)) {
     refuse(400, `En élimination classique, il faut 2, 4, 8, 16… joueurs, et non ${total}.`);
+  }
+  if (t.thirdPlace && total < THIRD_PLACE_MIN_PLAYERS) {
+    refuse(
+      400,
+      'Le match pour la 3e place demande au moins 4 joueurs au tirage : ajoutez des joueurs fictifs, ou retirez cette option',
+    );
   }
   if (t.format === 'CUSTOM') {
     if (!composition) refuse(400, 'Composez les phases avant le tirage');
@@ -497,7 +563,7 @@ function matchPlayers(t: Stored, results: Record<string, Score>): Map<string, st
     return new Map((t.structure as League).rounds.flat().map((m) => [m.id, [m.a, m.b]]));
   }
   return new Map(
-    resolveBracket(t.structure as Bracket, results)
+    resolveBracket(bracketOf(t), results)
       .rounds.flat()
       .map((m) => [m.id, [m.a, m.b].filter((x): x is string => x !== null)]),
   );
@@ -505,7 +571,7 @@ function matchPlayers(t: Stored, results: Record<string, Score>): Map<string, st
 
 /** Le vainqueur de `code` va-t-il jusqu'à un match déjà saisi (à travers les victoires d'office) ? */
 function winnerAlreadyPlayed(t: Stored, code: string, stored: Record<string, Score>): boolean {
-  const matches = (t.structure as Bracket).rounds.flat();
+  const matches = bracketOf(t).rounds.flat();
   const walkovers = new Set(effective(t, stored).walkovers);
   let from = code;
   for (;;) {
@@ -521,10 +587,19 @@ function winnerAlreadyPlayed(t: Stored, code: string, stored: Record<string, Sco
 
 function canReplaceGhost(t: Stored, ghostId: string, stored: Record<string, Score>): boolean {
   if (t.format === 'LEAGUE') return true;
-  const first = (t.structure as Bracket).rounds[0]?.find((m) =>
+  const first = bracketOf(t).rounds[0]?.find((m) =>
     [m.a, m.b].some((slot) => slot.kind === 'player' && slot.playerId === ghostId),
   );
   return first !== undefined && !winnerAlreadyPlayed(t, first.id, stored);
+}
+
+/** `THIRD` a un score et dépend du perdant de `code` : le corriger changerait ses joueurs. */
+function thirdDependsOn(t: Stored, code: string, stored: Record<string, Score>): boolean {
+  if (!(THIRD_CODE in stored)) return false;
+  const third = bracketOf(t)
+    .rounds.flat()
+    .find((m) => m.id === THIRD_CODE);
+  return [third?.a, third?.b].some((s) => s?.kind === 'loser-of' && s.matchId === code);
 }
 
 const DOWNSTREAM = 'Un match suivant a déjà un résultat : corrigez-le d’abord';
@@ -573,12 +648,13 @@ function setResult(t: Stored, code: string, input: Body) {
   if (players.some((id) => ghosts.has(id))) refuse(409, 'Ce match est gagné d’office');
   if (isBracket) {
     const winnerOf = (stored: Record<string, Score>) =>
-      resolveBracket(t.structure as Bracket, effective(t, stored).results)
+      resolveBracket(bracketOf(t), effective(t, stored).results)
         .rounds.flat()
         .find((m) => m.id === code)?.winner;
     const next = { ...current, [code]: score };
     if (current[code] && winnerOf(current) !== winnerOf(next)) {
       if (winnerAlreadyPlayed(t, code, current)) refuse(409, DOWNSTREAM);
+      if (thirdDependsOn(t, code, current)) refuse(409, DOWNSTREAM);
     }
   }
   const forfeitBy = input.forfeit ? (input.forfeit === 'a' ? 'A' : 'B') : null;
@@ -607,7 +683,11 @@ function deleteResult(t: Stored, code: string) {
       (id) => ghosts.has(id),
     );
     if (changed.length > 0) refuse(409, DOWNSTREAM);
-  } else if (t.format === 'ELIMINATION' && winnerAlreadyPlayed(t, code, scoresOf(t.results))) {
+  } else if (
+    t.format === 'ELIMINATION' &&
+    (winnerAlreadyPlayed(t, code, scoresOf(t.results)) ||
+      thirdDependsOn(t, code, scoresOf(t.results)))
+  ) {
     refuse(409, DOWNSTREAM);
   }
   t.results = rest;

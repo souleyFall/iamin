@@ -32,14 +32,18 @@ import {
   resolveBracket,
   resolvePhases,
   type Score,
+  THIRD_CODE,
+  THIRD_PLACE_MIN_PLAYERS,
 } from '@iamin/engine';
 import { PrismaService } from '../prisma.service';
 import { EventsService } from './events.service';
 import {
+  bracketOf,
   canReplaceGhost,
   effectiveResults,
   ghostKey,
   ghostName,
+  realPodium,
   winnerAlreadyPlayed,
 } from './ghosts';
 import {
@@ -80,6 +84,7 @@ interface Drawn {
   status: TournamentStatus;
   forfeitScore: number;
   allowDraws: boolean;
+  thirdPlace: boolean;
   drawSeed: string | null;
   drawPlayers: string[];
   drawLegs: number | null;
@@ -93,6 +98,7 @@ const drawnSelect = {
   status: true,
   forfeitScore: true,
   allowDraws: true,
+  thirdPlace: true,
   drawSeed: true,
   drawPlayers: true,
   drawLegs: true,
@@ -170,7 +176,13 @@ export class MatchesService {
       assertHolder(await this.tournaments.lockTournament(tx, groupId, tournamentId), actorId);
       const tournament = await tx.tournament.findUniqueOrThrow({
         where: { id: tournamentId },
-        select: { format: true, status: true, capacity: true, language: true },
+        select: {
+          format: true,
+          status: true,
+          capacity: true,
+          language: true,
+          thirdPlace: true,
+        },
       });
       if (tournament.status !== TournamentStatus.CHECK_IN) {
         throw new ConflictException(
@@ -205,6 +217,12 @@ export class MatchesService {
       if (other) {
         throw new BadRequestException(
           `En élimination classique, il faut 2, 4, 8, 16… joueurs au tirage, et non ${present.length + fictitious}. Passez à ${other.lower} ou à ${other.upper} joueurs, ou en élimination personnalisée.`,
+        );
+      }
+      // Le match pour la 3e place demande des demi-finales : au moins 4 joueurs au tirage.
+      if (tournament.thirdPlace && present.length + fictitious < THIRD_PLACE_MIN_PLAYERS) {
+        throw new BadRequestException(
+          `Le match pour la 3e place demande au moins ${THIRD_PLACE_MIN_PLAYERS} joueurs au tirage : ajoutez des joueurs fictifs, ou retirez cette option`,
         );
       }
       const isCustom = tournament.format === TournamentFormat.CUSTOM;
@@ -337,7 +355,7 @@ export class MatchesService {
       }
       const next = { ...current, [code]: score };
       if (t.format === TournamentFormat.ELIMINATION) {
-        const bracket = t.structure as Bracket;
+        const bracket = bracketOf(t);
         const before = resolveBracket(bracket, played.results);
         const after = engineConflict(() =>
           resolveBracket(bracket, effectiveResults(t, next, ghosts).results),
@@ -390,10 +408,11 @@ export class MatchesService {
       const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== code));
       const ghosts = await this.ghosts(tx, tournamentId);
       if (t.format === TournamentFormat.ELIMINATION) {
-        const bracket = t.structure as Bracket;
+        const bracket = bracketOf(t);
         // Retirer un score retire le vainqueur du match : le match suivant ne doit pas être joué.
         const { walkovers } = effectiveResults(t, current, ghosts);
         this.assertNextNotPlayed(bracket, code, current, walkovers);
+        this.assertThirdUntouched(bracket, code, current);
       }
       await tx.matchResult.delete({ where: { tournamentId_code: { tournamentId, code } } });
       await this.events.record(tx, tournamentId, actorId, 'RESULT_DELETED', { code });
@@ -693,7 +712,7 @@ export class MatchesService {
       for (const m of (t.structure as League).rounds.flat()) out.set(m.id, [m.a, m.b]);
       return out;
     }
-    const resolved = resolveBracket(t.structure as Bracket, results);
+    const resolved = resolveBracket(bracketOf(t), results);
     for (const m of resolved.rounds.flat()) {
       out.set(
         m.id,
@@ -727,6 +746,22 @@ export class MatchesService {
     const winner = (r: typeof before) => r.rounds.flat().find((m) => m.id === code)?.winner ?? null;
     if (winner(before) === winner(after)) return;
     this.assertNextNotPlayed(bracket, code, results, walkovers);
+    this.assertThirdUntouched(bracket, code, results);
+  }
+
+  /**
+   * Le perdant d'une demi-finale joue le match pour la 3e place : changer ou retirer son résultat
+   * change les joueurs de `THIRD`, ce qui est refusé tant que `THIRD` a un score.
+   */
+  private assertThirdUntouched(bracket: Bracket, code: string, results: Record<string, Score>) {
+    if (!(THIRD_CODE in results)) return;
+    const third = bracket.rounds.flat().find((m) => m.id === THIRD_CODE);
+    if (!third || ![third.a, third.b].some((s) => s.kind === 'loser-of' && s.matchId === code)) {
+      return;
+    }
+    throw new ConflictException(
+      'Le match pour la 3e place a déjà un score : corrigez-le d’abord (le perdant de ce match change)',
+    );
   }
 
   private assertNextNotPlayed(
@@ -749,9 +784,10 @@ export class MatchesService {
     ghosts: ReadonlySet<string>,
   ) {
     const { results } = effectiveResults(t, stored, ghosts);
+    // Avec la 3e place, le tournoi n'est terminé que quand la finale ET ce match sont joués.
     const finished =
       t.format === TournamentFormat.ELIMINATION
-        ? resolveBracket(t.structure as Bracket, results).champion !== null
+        ? resolveBracket(bracketOf(t), results).complete
         : computeStandings(t.structure as League, results, { allowDraws: t.allowDraws }).complete;
     await this.setFinished(tx, t.id, finished);
   }
@@ -817,6 +853,8 @@ export class MatchesService {
       forfeitScore: t.forfeitScore,
       /** Ligue : les scores à égalité sont acceptés (choisi à la création du tournoi). */
       allowDraws: t.allowDraws,
+      /** Élimination : un match pour la 3e place suit la finale (D43). */
+      thirdPlace: t.thirdPlace,
     };
   }
 
@@ -902,12 +940,14 @@ export class MatchesService {
         standings: computeStandings(league, scores, { allowDraws: t.allowDraws }),
       };
     }
-    const bracket = t.structure as unknown as Bracket;
+    const bracket = bracketOf(t);
     const resolved = resolveBracket(bracket, scores);
     return {
       ...common,
       bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
       champion: resolved.champion,
+      // Un fictif ne monte jamais sur le podium : sa place reste vide.
+      podium: realPodium(resolved.podium, ghosts),
     };
   }
 }

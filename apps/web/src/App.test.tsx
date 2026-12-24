@@ -26,6 +26,7 @@ const summary = (over: Partial<TournamentSummary> = {}): TournamentSummary => ({
   publicSlug: 'x'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   winner: null,
   createdAt: '2026-11-22T10:00:00Z',

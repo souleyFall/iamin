@@ -1,4 +1,10 @@
-import { buildBracket, buildLeague, computeStandings, resolveBracket } from '@iamin/engine';
+import {
+  buildBracket,
+  buildLeague,
+  computeStandings,
+  resolveBracket,
+  withThirdPlace,
+} from '@iamin/engine';
 import { describe, expect, it } from 'vitest';
 import type { BracketView, LeagueView, Registration, Tournament } from '../api/types';
 import { chatChoices, namesOf } from './chat';
@@ -29,6 +35,7 @@ const tournament = (format: Tournament['format'], registrations: Registration[])
   publicSlug: 's'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   createdAt: '2026-11-22T10:00:00Z',
   startsAt: null,
@@ -56,6 +63,7 @@ const view = (
   | 'drawnAt'
   | 'forfeitScore'
   | 'allowDraws'
+  | 'thirdPlace'
   | 'versions'
   | 'forfeits'
   | 'fictitious'
@@ -71,6 +79,7 @@ const view = (
   drawnAt: t.drawnAt,
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   versions: {},
   forfeits: {},
   fictitious: [],
@@ -101,6 +110,7 @@ describe('chatChoices', () => {
       ...view(t),
       bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
       champion: null,
+      podium: resolved.podium,
     };
     const choices = chatChoices(t, draw, tr);
     expect(choices.map((c) => c.label)).toEqual([
@@ -216,5 +226,67 @@ describe('description du salon', () => {
   it('n’existe plus une fois le tirage fait', () => {
     const keys = chatChoices({ ...t, status: 'STARTED' }, undefined, tr, url).map((c) => c.key);
     expect(keys).not.toContain('description');
+  });
+});
+
+describe('chatChoices : match pour la 3e place', () => {
+  const third = () => {
+    const t = { ...tournament('ELIMINATION', players), thirdPlace: true };
+    const bracket = withThirdPlace(
+      buildBracket(
+        players.map((p) => p.id),
+        'seed',
+      ),
+      true,
+    );
+    const results = {
+      R1M1: { a: 1, b: 0 },
+      R1M2: { a: 1, b: 0 },
+      R2M1: { a: 1, b: 0 },
+      THIRD: { a: 0, b: 1 },
+    };
+    const resolved = resolveBracket(bracket, results);
+    const draw: BracketView = {
+      ...view(t),
+      thirdPlace: true,
+      status: 'FINISHED',
+      bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
+      champion: resolved.champion,
+      podium: resolved.podium,
+    };
+    return { t, draw };
+  };
+
+  it('ajoute le tour « Match pour la 3e place » : VS puis résultats', () => {
+    const { t, draw } = third();
+    expect(chatChoices(t, draw, tr).map((c) => c.label)).toEqual([
+      'Liste des inscrits',
+      'Demi-finales : VS',
+      'Demi-finales : résultats',
+      'Finale : VS',
+      'Finale : résultats',
+      'Match pour la 3e place : VS',
+      'Match pour la 3e place : résultats',
+    ]);
+  });
+
+  it('garde trois lignes au plus et annonce le podium dans les résultats', () => {
+    const { t, draw } = third();
+    const choices = chatChoices(t, draw, tr);
+    for (const c of choices) expect(c.text.split('\n').length).toBeLessThanOrEqual(3);
+    const last = choices.find((c) => c.key === 'results-3')?.text ?? '';
+    expect(last).toContain('🏆 Vainqueur du tournoi : ');
+    expect(last).toContain('🥈 2e : ');
+    expect(last).toContain('🥉 3e : ');
+    expect(choices.find((c) => c.key === 'vs-3')?.text).toContain(' vs ');
+  });
+
+  it('suit la langue du tournoi, pas celle de l’écran', () => {
+    const { t, draw } = third();
+    const text = chatChoices({ ...t, language: 'en' }, draw, tr).find(
+      (c) => c.key === 'results-3',
+    )?.text;
+    expect(text).toContain('Results: Third-place match');
+    expect(text).toContain('🥉 3rd: ');
   });
 });

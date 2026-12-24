@@ -1,3 +1,4 @@
+import { THIRD_CODE } from '@iamin/engine';
 import type { Journal, JournalEvent } from '../api/types';
 import type { I18n } from './i18n';
 import { eventLabel, FORMAT_KEY } from './labels';
@@ -75,9 +76,13 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
     const key = text(code);
     const m = key ? env.matches[key] : undefined;
     return {
-      label: m
-        ? t('journal.matchIn', { round: m.round, n: m.position })
-        : t('journal.match', { n: key ?? '?' }),
+      // Le match pour la 3e place est seul dans son tour : pas de « , match 1 ».
+      label:
+        key === THIRD_CODE
+          ? t('round.third')
+          : m
+            ? t('journal.matchIn', { round: m.round, n: m.position })
+            : t('journal.match', { n: key ?? '?' }),
       a: m?.a ?? null,
       b: m?.b ?? null,
     };
@@ -181,6 +186,7 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
       const label = format ? t(FORMAT_KEY[format]) : '';
       detail = t('journal.d.created', { format: label, n: count(p.capacity) ?? 0 });
       if (p.allowDraws === true) detail += ` · ${t('journal.d.drawsAllowed')}`;
+      if (p.thirdPlace === true) detail += ` · ${t('journal.d.thirdPlace')}`;
       break;
     }
     case 'TOURNAMENT_UPDATED': {
@@ -196,6 +202,7 @@ export function describeEvent(e: JournalEvent, env: JournalEnv): EventView {
         'format',
         'forfeitScore',
         'allowDraws',
+        'thirdPlace',
         'status',
       ] as const;
       const fields = editable.filter((k) => p[k] !== undefined);

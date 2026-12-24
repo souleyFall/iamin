@@ -8,6 +8,7 @@ import type { Tournament, TournamentFormat, TournamentLanguage } from '../api/ty
 import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ErrorNote } from '../components/ErrorNote';
 import { Icon } from '../components/Icon';
+import { ThirdPlaceChoice } from '../components/ThirdPlaceChoice';
 import { useCurrentGroup } from '../groups/current';
 import { deviceTimeZone, localInputToIso } from '../lib/datetime';
 import { LOCALES, useI18n } from '../lib/i18n';
@@ -24,6 +25,8 @@ export function NewTournament() {
   const [allowDraws, setAllowDraws] = useState(false);
   // Par défaut : la langue de l'écran de l'admin, le plus souvent celle de son groupe.
   const [language, setLanguage] = useState<TournamentLanguage>(locale);
+  // Match pour la 3e place (élimination classique, 4 places au moins). Non par défaut.
+  const [thirdPlace, setThirdPlace] = useState(false);
   const [when, setWhen] = useState('');
   const startsAt = localInputToIso(when);
   const groupId = current?.id;
@@ -33,6 +36,10 @@ export function NewTournament() {
       ? classicAlternatives(capacity)
       : null;
 
+  // La question n'a de sens qu'avec des demi-finales ; sous 4 places elle disparaît, et la réponse
+  // n'est jamais envoyée (l'API la refuserait).
+  const askThird = format === 'ELIMINATION' && Number.isInteger(capacity) && capacity >= 4;
+
   const create = useMutation({
     mutationFn: () =>
       api<Tournament>('POST', `/groups/${groupId ?? ''}/tournaments`, {
@@ -41,6 +48,7 @@ export function NewTournament() {
         capacity,
         language,
         allowDraws: format === 'LEAGUE' && allowDraws,
+        thirdPlace: askThird && thirdPlace,
         startsAt: startsAt ?? undefined,
       }),
     onSuccess: async (created) => {
@@ -209,6 +217,8 @@ export function NewTournament() {
           )}
           {fieldError.capacity && <p className="error">{fieldError.capacity}</p>}
         </div>
+
+        {askThird && <ThirdPlaceChoice value={thirdPlace} onChange={setThirdPlace} />}
 
         <ErrorNote error={Object.keys(fieldError).length === 0 ? create.error : null} />
         <button

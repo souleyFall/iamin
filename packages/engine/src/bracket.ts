@@ -8,9 +8,21 @@ export class EngineError extends Error {
   }
 }
 
-/** Ce qui occupe une place d'un match : un joueur, un bye, ou le vainqueur d'un match précédent. */
+/**
+ * Ce qui occupe une place d'un match : un joueur, un bye, le vainqueur d'un match précédent, ou son
+ * perdant (seul le match pour la 3e place en a besoin).
+ */
 export type Slot =
-  { kind: 'player'; playerId: string } | { kind: 'bye' } | { kind: 'winner-of'; matchId: string };
+  | { kind: 'player'; playerId: string }
+  | { kind: 'bye' }
+  | { kind: 'winner-of'; matchId: string }
+  | { kind: 'loser-of'; matchId: string };
+
+/** Code du match pour la 3e place : il suit la finale et se range comme les autres résultats. */
+export const THIRD_CODE = 'THIRD';
+
+/** Nombre de places à partir duquel un tableau a des demi-finales, donc une 3e place possible. */
+export const THIRD_PLACE_MIN_PLAYERS = 4;
 
 export interface BracketMatch {
   /** Identifiant stable, par exemple `R1M3` (tour 1, match 3). */
@@ -141,6 +153,34 @@ export function buildBracket(
   return { seed, draw, size, byes: size - draw.length, rounds };
 }
 
+/**
+ * Ajoute le match pour la 3e place (`THIRD`) au tableau : un dernier tour, après la finale, entre le
+ * perdant de la demi-finale 1 et celui de la demi-finale 2. Fonction pure.
+ *
+ * Le match n'est jamais stocké dans la structure du tirage : il se dérive du tableau et de l'option
+ * du tournoi, donc il suffit de cocher ou décocher l'option avant le tirage, et les tournois déjà
+ * tirés n'en ont pas. Sans effet (le même tableau est renvoyé) si l'option est absente, si le
+ * tableau n'a pas de demi-finales (2 places), si une demi-finale est un bye (ancien tableau de 3
+ * joueurs : il n'y aurait pas de perdant, le match ne se jouerait jamais), ou s'il est déjà ajouté.
+ */
+export function withThirdPlace(bracket: Bracket, enabled: boolean): Bracket {
+  if (!enabled || bracket.size < THIRD_PLACE_MIN_PLAYERS) return bracket;
+  if (bracket.rounds.flat().some((m) => m.id === THIRD_CODE)) return bracket;
+  const semis = bracket.rounds[bracket.rounds.length - 2];
+  if (!semis || semis.length !== 2) return bracket;
+  const hasBye = semis.some((m) => m.a.kind === 'bye' || m.b.kind === 'bye');
+  if (hasBye) return bracket;
+  const [first, second] = semis as [BracketMatch, BracketMatch];
+  const third: BracketMatch = {
+    id: THIRD_CODE,
+    round: bracket.rounds.length + 1,
+    index: 1,
+    a: { kind: 'loser-of', matchId: first.id },
+    b: { kind: 'loser-of', matchId: second.id },
+  };
+  return { ...bracket, rounds: [...bracket.rounds, [third]] };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Résultats
 // ---------------------------------------------------------------------------------------------
@@ -168,10 +208,21 @@ export interface ResolvedMatch {
   score: Score | null;
 }
 
+/** Les trois premières places. `third` reste vide sans match pour la 3e place : pas d'ex æquo inventé. */
+export interface Podium {
+  first: string | null;
+  second: string | null;
+  third: string | null;
+}
+
 export interface ResolvedBracket {
   rounds: ResolvedMatch[][];
   /** Vainqueur du tournoi, une fois la finale jouée. */
   champion: string | null;
+  /** 1er : le champion ; 2e : le finaliste battu ; 3e : le vainqueur du match `THIRD`, s'il existe. */
+  podium: Podium;
+  /** La finale est jouée, et le match pour la 3e place aussi quand le tableau en a un. */
+  complete: boolean;
 }
 
 export function assertScore(
@@ -204,6 +255,7 @@ export function resolveBracket(
   }
 
   const winners = new Map<string, string>();
+  const losers = new Map<string, string>();
   const rounds: ResolvedMatch[][] = [];
 
   for (const round of bracket.rounds) {
@@ -212,7 +264,8 @@ export function resolveBracket(
       const side = (slot: Slot): { id: string | null; bye: boolean } => {
         if (slot.kind === 'player') return { id: slot.playerId, bye: false };
         if (slot.kind === 'bye') return { id: null, bye: true };
-        return { id: winners.get(slot.matchId) ?? null, bye: false };
+        const from = slot.kind === 'winner-of' ? winners : losers;
+        return { id: from.get(slot.matchId) ?? null, bye: false };
       };
       const a = side(match.a);
       const b = side(match.b);
@@ -234,6 +287,7 @@ export function resolveBracket(
         assertScore(match.id, score);
         status = 'done';
         winner = score.a > score.b ? a.id : b.id;
+        losers.set(match.id, winner === a.id ? b.id : a.id);
       } else {
         status = 'ready';
       }
@@ -255,6 +309,19 @@ export function resolveBracket(
     rounds.push(resolvedRound);
   }
 
-  const final = rounds[rounds.length - 1]?.[0];
-  return { rounds, champion: final?.winner ?? null };
+  // La finale est le dernier tour, sauf quand le match pour la 3e place la suit.
+  const main = rounds.filter((round) => !round.some((m) => m.id === THIRD_CODE));
+  const final = main[main.length - 1]?.[0];
+  const third = rounds.flat().find((m) => m.id === THIRD_CODE);
+  const champion = final?.winner ?? null;
+  return {
+    rounds,
+    champion,
+    podium: {
+      first: champion,
+      second: final ? (losers.get(final.id) ?? null) : null,
+      third: third?.winner ?? null,
+    },
+    complete: champion !== null && (third === undefined || third.winner !== null),
+  };
 }

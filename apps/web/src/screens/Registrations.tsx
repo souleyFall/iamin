@@ -5,6 +5,7 @@ import type { Registration, TournamentFormat, TournamentLanguage } from '../api/
 import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorNote } from '../components/ErrorNote';
+import { ThirdPlaceChoice } from '../components/ThirdPlaceChoice';
 import { When } from '../components/When';
 import { copyText } from '../lib/chat';
 import { deviceTimeZone, isoToLocalInput, localInputToIso } from '../lib/datetime';
@@ -336,7 +337,26 @@ export function Registrations() {
               accepted={accepted.length}
               waiting={waitlist.length}
               pending={act.isPending}
-              onSave={(capacity) => act.mutate({ method: 'PATCH', path: '', body: { capacity } })}
+              onSave={(capacity) =>
+                act.mutate({
+                  method: 'PATCH',
+                  path: '',
+                  // Sous 4 places il n'y a plus de demi-finales : l'option s'éteint avec le réglage.
+                  body:
+                    capacity < 4 && tournament.thirdPlace
+                      ? { capacity, thirdPlace: false }
+                      : { capacity },
+                })
+              }
+            />
+          )}
+          {canWrite && tournament.format === 'ELIMINATION' && tournament.capacity >= 4 && (
+            <ThirdPlaceChoice
+              value={tournament.thirdPlace}
+              disabled={act.isPending}
+              onChange={(thirdPlace) =>
+                act.mutate({ method: 'PATCH', path: '', body: { thirdPlace } })
+              }
             />
           )}
         </section>

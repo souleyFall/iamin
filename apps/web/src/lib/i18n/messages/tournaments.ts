@@ -146,6 +146,26 @@ export const tournaments = defineMessages({
     'Knockout: you simply pick the winner of each match, with no score and no draws.',
     'Eliminación directa: solo designas al ganador de cada partido, sin marcador ni empates.',
   ],
+  // Match pour la 3e place (D43)
+  'third.label': ['Match pour la 3e place', 'Third-place match', 'Partido por el tercer puesto'],
+  'third.no': ['Non', 'No', 'No'],
+  'third.yes': ['Oui', 'Yes', 'Sí'],
+  'third.hintNo': [
+    'La finale désigne le 1er et le 2e : pas de 3e place.',
+    'The final decides 1st and 2nd: no third place.',
+    'La final decide el 1.º y el 2.º: sin tercer puesto.',
+  ],
+  'third.hintYes': [
+    'Les perdants des demi-finales se rencontrent. Le tournoi n’est terminé qu’après la finale et ce match.',
+    'The semi-final losers play each other. The tournament only ends after the final and this match.',
+    'Los perdedores de las semifinales se enfrentan. El torneo solo termina después de la final y de este partido.',
+  ],
+  'third.needsFour': [
+    'Le match pour la 3e place demande au moins 4 joueurs au tirage (il faut des demi-finales).',
+    'The third-place match needs at least 4 players in the draw (there must be semi-finals).',
+    'El partido por el tercer puesto requiere al menos 4 jugadores en el sorteo (debe haber semifinales).',
+  ],
+  'third.remove': ['Retirer la 3e place', 'Remove the third place', 'Quitar el tercer puesto'],
   'when.label': ['Date et heure du tournoi', 'Tournament date and time', 'Fecha y hora del torneo'],
   'when.hint': [
     'À l’heure de ton appareil ({zone}). Chaque joueur la voit à la sienne.',

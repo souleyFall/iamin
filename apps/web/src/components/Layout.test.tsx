@@ -28,6 +28,7 @@ const tournament = (id: string, name: string): TournamentSummary => ({
   publicSlug: 'x'.repeat(22),
   forfeitScore: 1,
   allowDraws: false,
+  thirdPlace: false,
   language: 'fr',
   startsAt: null,
   winner: null,

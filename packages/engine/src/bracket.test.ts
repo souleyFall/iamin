@@ -5,6 +5,8 @@ import {
   EngineError,
   resolveBracket,
   seedOrder,
+  THIRD_CODE,
+  withThirdPlace,
 } from './bracket';
 import { createRandom, shuffle } from './prng';
 
@@ -178,5 +180,162 @@ describe('nombre de joueurs d’une élimination classique', () => {
     [255, 128, 256],
   ])('propose, pour %i, le nombre juste en dessous et juste au-dessus', (n, lower, upper) => {
     expect(classicAlternatives(n)).toEqual({ lower, upper });
+  });
+});
+
+describe('match pour la 3e place', () => {
+  /** Joue tout le tableau : à chaque match prêt, le joueur A gagne (ou B si `bWins` le demande). */
+  const play = (
+    bracket: ReturnType<typeof buildBracket>,
+    until: (id: string) => boolean = () => true,
+    bWins: (id: string) => boolean = () => false,
+  ) => {
+    const results: Record<string, { a: number; b: number }> = {};
+    for (let guard = 0; guard < 100; guard++) {
+      const ready = resolveBracket(bracket, results)
+        .rounds.flat()
+        .find((m) => m.status === 'ready' && !(m.id in results) && until(m.id));
+      if (!ready) break;
+      results[ready.id] = bWins(ready.id) ? { a: 0, b: 1 } : { a: 1, b: 0 };
+    }
+    return results;
+  };
+
+  it.each([4, 8, 16])('ajoute un match THIRD après la finale pour %i joueurs', (n) => {
+    const bracket = buildBracket(players(n), 's');
+    const withThird = withThirdPlace(bracket, true);
+    const last = withThird.rounds.at(-1);
+    expect(last).toHaveLength(1);
+    expect(last?.[0]?.id).toBe(THIRD_CODE);
+    expect(withThird.rounds).toHaveLength(bracket.rounds.length + 1);
+    // Le tableau d'origine n'est pas modifié (il n'est pas stocké avec la 3e place).
+    expect(bracket.rounds.flat().some((m) => m.id === THIRD_CODE)).toBe(false);
+  });
+
+  it('prend les PERDANTS des deux demi-finales, pas les gagnants', () => {
+    const bracket = buildBracket(players(8), 's');
+    const withThird = withThirdPlace(bracket, true);
+    const semis = bracket.rounds.at(-2) ?? [];
+    expect(withThird.rounds.at(-1)?.[0]).toMatchObject({
+      a: { kind: 'loser-of', matchId: semis[0]?.id },
+      b: { kind: 'loser-of', matchId: semis[1]?.id },
+    });
+  });
+
+  it('ne change rien sans l’option, ou à 2 joueurs (pas de demi-finales)', () => {
+    const b4 = buildBracket(players(4), 's');
+    expect(withThirdPlace(b4, false)).toBe(b4);
+    const b2 = buildBracket(players(2), 's');
+    expect(withThirdPlace(b2, true)).toBe(b2);
+  });
+
+  it('ne l’ajoute pas si une demi-finale est un bye (ancien tableau de 3 joueurs)', () => {
+    const b = buildBracket(players(3), 's');
+    expect(withThirdPlace(b, true)).toBe(b);
+  });
+
+  it('est idempotent', () => {
+    const once = withThirdPlace(buildBracket(players(4), 's'), true);
+    expect(withThirdPlace(once, true)).toBe(once);
+  });
+
+  it('place les perdants des demi-finales dans THIRD une fois les deux jouées', () => {
+    const bracket = withThirdPlace(buildBracket(players(4), 's'), true);
+    const [m1, m2] = bracket.rounds[0] ?? [];
+    if (!m1 || !m2) throw new Error('tableau inattendu');
+    let resolved = resolveBracket(bracket, { [m1.id]: { a: 1, b: 0 } });
+    expect(resolved.rounds.at(-1)?.[0]?.status).toBe('waiting');
+
+    resolved = resolveBracket(bracket, { [m1.id]: { a: 1, b: 0 }, [m2.id]: { a: 0, b: 1 } });
+    const [r1, r2] = resolved.rounds[0] ?? [];
+    const third = resolved.rounds.at(-1)?.[0];
+    expect(third?.status).toBe('ready');
+    expect(third?.a).toBe(r1?.b); // perdant de la demi-finale 1
+    expect(third?.b).toBe(r2?.a); // perdant de la demi-finale 2
+  });
+
+  it('refuse un score THIRD avant que les deux demi-finales soient jouées', () => {
+    const bracket = withThirdPlace(buildBracket(players(8), 's'), true);
+    expect(() => resolveBracket(bracket, { THIRD: { a: 1, b: 0 } })).toThrow(/pas encore/);
+    const early = play(bracket, (id) => id.startsWith('R1'));
+    expect(() => resolveBracket(bracket, { ...early, THIRD: { a: 1, b: 0 } })).toThrow(
+      /pas encore/,
+    );
+    // Une seule demi-finale jouée : toujours refusé.
+    const withOneSemi = play(bracket, (id) => id.startsWith('R1') || id === 'R2M1');
+    expect(() => resolveBracket(bracket, { ...withOneSemi, THIRD: { a: 1, b: 0 } })).toThrow(
+      /pas encore/,
+    );
+  });
+
+  it.each([4, 8, 16])('donne le podium complet pour %i joueurs', (n) => {
+    const bracket = withThirdPlace(buildBracket(players(n), 's'), true);
+    const results = play(
+      bracket,
+      () => true,
+      (id) => id === 'THIRD',
+    );
+    const resolved = resolveBracket(bracket, results);
+    const final = resolved.rounds.at(-2)?.[0];
+    const third = resolved.rounds.at(-1)?.[0];
+    expect(resolved.champion).toBe(final?.winner);
+    expect(resolved.podium).toEqual({
+      first: final?.winner,
+      second: final?.a === final?.winner ? final?.b : final?.a,
+      third: third?.b, // B a gagné le match pour la 3e place
+    });
+    expect(new Set(Object.values(resolved.podium)).size).toBe(3);
+    expect(resolved.complete).toBe(true);
+  });
+
+  it('n’est pas complet tant que THIRD n’est pas joué, même si la finale l’est', () => {
+    const bracket = withThirdPlace(buildBracket(players(4), 's'), true);
+    const results = play(bracket, (id) => id !== 'THIRD');
+    const resolved = resolveBracket(bracket, results);
+    expect(resolved.champion).not.toBeNull();
+    expect(resolved.podium.first).toBe(resolved.champion);
+    expect(resolved.podium.second).not.toBeNull();
+    expect(resolved.podium.third).toBeNull();
+    expect(resolved.complete).toBe(false);
+  });
+
+  it('sans 3e place demandée : 1er et 2e, jamais de 3e inventé (pas d’ex æquo)', () => {
+    const bracket = buildBracket(players(8), 's');
+    const resolved = resolveBracket(bracket, play(bracket));
+    expect(resolved.podium.first).toBe(resolved.champion);
+    expect(resolved.podium.second).not.toBeNull();
+    expect(resolved.podium.third).toBeNull();
+    expect(resolved.complete).toBe(true);
+  });
+
+  it('un forfait au match THIRD donne la 3e place à l’autre joueur', () => {
+    const bracket = withThirdPlace(buildBracket(players(4), 's'), true);
+    const results = { ...play(bracket, (id) => id !== 'THIRD'), THIRD: { a: 0, b: 3 } };
+    const resolved = resolveBracket(bracket, results);
+    expect(resolved.podium.third).toBe(resolved.rounds.at(-1)?.[0]?.b);
+  });
+
+  it('annuler le score de la finale retire le podium mais garde THIRD', () => {
+    const bracket = withThirdPlace(buildBracket(players(4), 's'), true);
+    const all = play(bracket);
+    const withoutFinal = Object.fromEntries(
+      Object.entries(all).filter(([code]) => code !== 'R2M1'),
+    );
+    const resolved = resolveBracket(bracket, withoutFinal);
+    expect(resolved.champion).toBeNull();
+    expect(resolved.podium.first).toBeNull();
+    expect(resolved.podium.second).toBeNull();
+    expect(resolved.podium.third).not.toBeNull();
+    expect(resolved.complete).toBe(false);
+  });
+
+  it('annuler un score de demi-finale vide THIRD', () => {
+    const bracket = withThirdPlace(buildBracket(players(4), 's'), true);
+    const both = { R1M1: { a: 1, b: 0 }, R1M2: { a: 1, b: 0 } };
+    expect(resolveBracket(bracket, both).rounds.at(-1)?.[0]?.status).toBe('ready');
+    const resolved = resolveBracket(bracket, { R1M1: { a: 1, b: 0 } });
+    const third = resolved.rounds.at(-1)?.[0];
+    expect(third).toMatchObject({ b: null, status: 'waiting' });
+    expect(third?.a).not.toBeNull(); // le perdant de la demi-finale 1 est déjà connu
   });
 });

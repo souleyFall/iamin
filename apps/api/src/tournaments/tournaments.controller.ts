@@ -56,6 +56,8 @@ const createSchema = z.object({
   forfeitScore: z.number().int().min(1).max(99).optional(),
   language: z.nativeEnum(TournamentLanguage).optional(),
   allowDraws: z.boolean().optional(),
+  // Élimination classique à partir de 4 places ; le service vérifie (400 sinon).
+  thirdPlace: z.boolean().optional(),
   startsAt: startsAtSchema.optional(),
 });
 const updateSchema = z
@@ -65,6 +67,7 @@ const updateSchema = z
     forfeitScore: z.number().int().min(1).max(99).optional(),
     language: z.nativeEnum(TournamentLanguage).optional(),
     allowDraws: z.boolean().optional(),
+    thirdPlace: z.boolean().optional(),
     // Entre les deux éliminations seulement, avant le tirage (D36).
     format: z.enum([TournamentFormat.ELIMINATION, TournamentFormat.CUSTOM]).optional(),
     startsAt: startsAtSchema.nullable().optional(),
