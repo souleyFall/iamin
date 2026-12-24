@@ -180,7 +180,7 @@ export const tournaments = defineMessages({
   ],
   'rewards.place': ['Place {n}', 'Place {n}', 'Puesto {n}'],
   'rewards.pips': ['💎 Pips', '💎 Pips', '💎 Pips'],
-  'rewards.coins': ['🪎 Coins', '🪎 Coins', '🪎 Coins'],
+  'rewards.coins': ['🪙 Coins', '🪙 Coins', '🪙 Coins'],
   'rewards.amount': ['Montant pour la place {n}', 'Amount for place {n}', 'Importe del puesto {n}'],
   'rewards.save': ['Enregistrer les récompenses', 'Save the rewards', 'Guardar las recompensas'],
   'third.remove': ['Retirer la 3e place', 'Remove the third place', 'Quitar el tercer puesto'],

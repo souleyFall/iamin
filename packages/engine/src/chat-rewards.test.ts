@@ -25,12 +25,12 @@ function finished() {
 }
 
 describe('chat : récompenses', () => {
-  it('ajoute 💎 et 🪎 à côté de chaque place du podium', () => {
+  it('ajoute 💎 et 🪙 à côté de chaque place du podium', () => {
     const text = formatBracketResults(finished(), 3, names, 'Coupe', 'fr', rules);
     expect(text).toMatch(/🏆 Vainqueur du tournoi : Joueur\d \(💎 100\)/);
     expect(text).toMatch(/🥈 2e : Joueur\d \(💎 60\)/);
-    expect(text).toMatch(/🥉 3e : Joueur\d \(🪎 20\)/);
-    expect(text).toMatch(/4e : Joueur\d \(🪎 5\)/);
+    expect(text).toMatch(/🥉 3e : Joueur\d \(🪙 20\)/);
+    expect(text).toMatch(/4e : Joueur\d \(🪙 5\)/);
     expect(text).not.toContain('🪙');
     expect(text.split('\n').length).toBeLessThanOrEqual(3);
   });
@@ -56,7 +56,7 @@ describe('chat : récompenses', () => {
     const done = computeStandings(league, scores);
     const text = formatStandings(done, names, 'Ligue', 'fr', rules);
     expect(text).toMatch(/1\. Joueur\d \d+ pts? \(💎 100\)/);
-    expect(text).toMatch(/3\. Joueur\d \d+ pts? \(🪎 20\)/);
+    expect(text).toMatch(/3\. Joueur\d \d+ pts? \(🪙 20\)/);
     // En cours de saison : rien n'est dû.
     const partial = computeStandings(league, {});
     expect(formatStandings(partial, names, 'Ligue', 'fr', rules)).not.toContain('💎');

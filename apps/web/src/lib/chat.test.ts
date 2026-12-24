@@ -304,7 +304,7 @@ describe('chatChoices : récompenses', () => {
     { place: 3, currency: 'COINS', amount: 20 },
   ] as const;
 
-  it('annoncent 💎 et 🪎 à côté du podium, en trois lignes au plus', () => {
+  it('annoncent 💎 et 🪙 à côté du podium, en trois lignes au plus', () => {
     const t = { ...tournament('ELIMINATION', players), thirdPlace: true };
     const bracket = withThirdPlace(
       buildBracket(
@@ -332,7 +332,7 @@ describe('chatChoices : récompenses', () => {
     const text = chatChoices(t, draw, tr).find((c) => c.key === 'results-3')?.text ?? '';
     expect(text).toMatch(/Vainqueur du tournoi : .+ \(💎 100\)/);
     expect(text).toMatch(/🥈 2e : .+ \(💎 60\)/);
-    expect(text).toMatch(/🥉 3e : .+ \(🪎 20\)/);
+    expect(text).toMatch(/🥉 3e : .+ \(🪙 20\)/);
     expect(text.split('\n').length).toBeLessThanOrEqual(3);
   });
 });

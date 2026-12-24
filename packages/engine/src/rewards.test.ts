@@ -113,7 +113,14 @@ describe('awardsFor', () => {
 });
 
 describe('symboles', () => {
-  it('💎 pour les pips, 🪎 pour les coins', () => {
-    expect(CURRENCY_SYMBOL).toEqual({ PIPS: '💎', COINS: '🪎' });
+  it('💎 pour les pips, 🪙 pour les coins', () => {
+    expect(CURRENCY_SYMBOL).toEqual({ PIPS: '💎', COINS: '🪙' });
+  });
+
+  it('les points de code sont ceux du diamant (U+1F48E) et de la pièce (U+1FA99)', () => {
+    // Un symbole voisin (U+1FA8E, un coffre) avait été pris pour la pièce : il n'est affiché
+    // correctement que sur les appareils très récents.
+    expect(CURRENCY_SYMBOL.PIPS.codePointAt(0)).toBe(0x1f48e);
+    expect(CURRENCY_SYMBOL.COINS.codePointAt(0)).toBe(0x1fa99);
   });
 });

@@ -56,7 +56,7 @@ La suite est sur `main` (pull requests GitHub jusqu'à la n° 87), hors du table
 entrées correspondantes sont dans le [journal](journal.md), à partir du 2026-12-05.
 
 - **Récompenses** (D44, seconde de deux PR, en revue, empilée sur la 3e place) : à la création,
-  l'admin règle combien de joueurs gagnent, en pips 💎 ou en coins 🪎, et combien ; l'application
+  l'admin règle combien de joueurs gagnent, en pips 💎 ou en coins 🪙, et combien ; l'application
   l'annonce à la fin du tournoi, l'admin verse dans Plato.
 - **3e place** (D43, première de deux PR, en revue) : match pour la 3e place en élimination
   classique (option avant le tirage, à partir de 4 places) et podium 🥇🥈🥉 à la fin.

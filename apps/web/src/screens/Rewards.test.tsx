@@ -145,7 +145,7 @@ describe('à la création', () => {
     fireEvent.change(screen.getByLabelText('Montant pour la place 2'), { target: { value: '60' } });
     fireEvent.change(screen.getByLabelText('Montant pour la place 3'), { target: { value: '20' } });
     const third = screen.getByRole('group', { name: 'Place 3' });
-    await user.click(within(third).getByRole('button', { name: '🪎 Coins' }));
+    await user.click(within(third).getByRole('button', { name: '🪙 Coins' }));
     await user.click(button('Créer le tournoi'));
     await waitFor(() =>
       expect(sent(POST)).toMatchObject({ thirdPlace: true, rewards: GAIN.map((g) => ({ ...g })) }),
@@ -255,7 +255,7 @@ function view(over: Partial<BracketView> = {}): BracketView {
 }
 
 describe('récompenses sur le podium', () => {
-  it('affichent 💎 et 🪎 à côté de chaque place, 4e comprise', async () => {
+  it('affichent 💎 et 🪙 à côté de chaque place, 4e comprise', async () => {
     const v = view();
     const name = (id: string | null) => v.players.find((p) => p.id === id)?.platoName;
     const fourth = v.players.find(
@@ -279,8 +279,8 @@ describe('récompenses sur le podium', () => {
     expect(lines).toEqual([
       `🥇 1er : ${name(v.podium.first)} · 💎 100`,
       `🥈 2e : ${name(v.podium.second)} · 💎 60`,
-      `🥉 3e : ${name(v.podium.third)} · 🪎 20`,
-      `4e : ${fourth.platoName} · 🪎 5`,
+      `🥉 3e : ${name(v.podium.third)} · 🪙 20`,
+      `4e : ${fourth.platoName} · 🪙 5`,
     ]);
   });
 
@@ -293,6 +293,6 @@ describe('récompenses sur le podium', () => {
     });
     renderAt('/tournois/t1/jeu');
     await screen.findByText(/Tour/);
-    expect(screen.queryByText(/💎|🪎/)).toBeNull();
+    expect(screen.queryByText(/💎|🪙/)).toBeNull();
   });
 });

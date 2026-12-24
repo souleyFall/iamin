@@ -3,7 +3,7 @@ import { useI18n } from '../lib/i18n';
 
 /**
  * Le barème des récompenses (D44) : combien de joueurs gagnent, et pour chacun la monnaie (💎 pips
- * ou 🪎 coins) et le montant. `max` vient du moteur (`maxRewardPlaces`) : 2 en élimination sans match
+ * ou 🪙 coins) et le montant. `max` vient du moteur (`maxRewardPlaces`) : 2 en élimination sans match
  * pour la 3e place, 4 avec, tout le classement en ligue. La liste est toujours 1, 2, 3… sans trou.
  */
 export function RewardsEditor({

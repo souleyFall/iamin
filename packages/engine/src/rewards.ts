@@ -9,7 +9,7 @@ import type { Standings } from './league';
  */
 export type Currency = 'PIPS' | 'COINS';
 export const CURRENCIES: readonly Currency[] = ['PIPS', 'COINS'];
-export const CURRENCY_SYMBOL: Readonly<Record<Currency, string>> = { PIPS: '💎', COINS: '🪎' };
+export const CURRENCY_SYMBOL: Readonly<Record<Currency, string>> = { PIPS: '💎', COINS: '🪙' };
 
 /** Une ligne du barème : la place (1 = vainqueur), la monnaie et le montant remis à ce joueur. */
 export interface RewardRule {
