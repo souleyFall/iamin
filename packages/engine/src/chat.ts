@@ -1,5 +1,6 @@
 import { THIRD_CODE, type ResolvedBracket, type ResolvedMatch, type Score } from './bracket';
 import type { League, Standings } from './league';
+import { bracketRanking, CURRENCY_SYMBOL, type RewardRule } from './rewards';
 import type { ResolvedPhaseDraw, ResolvedPhaseSlot } from './phases';
 
 /**
@@ -55,6 +56,8 @@ interface Phrases {
   /** Podium : le finaliste battu, puis le vainqueur du match pour la 3e place. */
   second: (player: string) => string;
   third: (player: string) => string;
+  /** Une place au-delà du podium (la 4e, récompensée mais sans médaille). */
+  place: (n: number, player: string) => string;
   /** Titre du tour du match pour la 3e place. */
   thirdPlace: string;
   standings: (state: string) => string;
@@ -94,6 +97,7 @@ const PHRASES: Record<Locale, Phrases> = {
     champion: (player) => `Vainqueur du tournoi : ${player}`,
     second: (player) => `2e : ${player}`,
     third: (player) => `3e : ${player}`,
+    place: (n, player) => `${n}e : ${player}`,
     thirdPlace: 'Match pour la 3e place',
     standings: (state) => `Classement (${state})`,
     standingsFinal: 'classement final',
@@ -130,6 +134,7 @@ const PHRASES: Record<Locale, Phrases> = {
     champion: (player) => `Tournament winner: ${player}`,
     second: (player) => `2nd: ${player}`,
     third: (player) => `3rd: ${player}`,
+    place: (n, player) => `${n}th: ${player}`,
     thirdPlace: 'Third-place match',
     standings: (state) => `Standings (${state})`,
     standingsFinal: 'final standings',
@@ -167,6 +172,7 @@ const PHRASES: Record<Locale, Phrases> = {
     champion: (player) => `Ganador del torneo: ${player}`,
     second: (player) => `2.º: ${player}`,
     third: (player) => `3.º: ${player}`,
+    place: (n, player) => `${n}.º: ${player}`,
     thirdPlace: 'Partido por el tercer puesto',
     standings: (state) => `Clasificación (${state})`,
     standingsFinal: 'clasificación final',
@@ -328,13 +334,30 @@ function roundTitle(bracket: ResolvedBracket, round: number, locale: Locale): st
  * match pour la 3e place l'est. Il sert de dernière ligne aux résultats de la finale et du match pour
  * la 3e place. Tout tient sur la ligne des éléments : le message garde ses trois lignes.
  */
-function podiumItems(bracket: ResolvedBracket, names: Names, p: Phrases): string[] {
+function podiumItems(
+  bracket: ResolvedBracket,
+  names: Names,
+  p: Phrases,
+  rewards: readonly RewardRule[],
+): string[] {
   const { first, second, third } = bracket.podium;
   const items: string[] = [];
-  if (first !== null) items.push(`🏆 ${p.champion(nameOf(names, first, p))}`);
-  if (second !== null) items.push(`🥈 ${p.second(nameOf(names, second, p))}`);
-  if (third !== null) items.push(`🥉 ${p.third(nameOf(names, third, p))}`);
+  const prize = (place: number) => rewardSuffix(rewards, place);
+  if (first !== null) items.push(`🏆 ${p.champion(nameOf(names, first, p))}${prize(1)}`);
+  if (second !== null) items.push(`🥈 ${p.second(nameOf(names, second, p))}${prize(2)}`);
+  if (third !== null) items.push(`🥉 ${p.third(nameOf(names, third, p))}${prize(3)}`);
+  // La 4e place (perdant du match pour la 3e place) n'est annoncée que si elle est récompensée.
+  const fourth = bracketRanking(bracket)[3];
+  if (fourth && rewards.some((r) => r.place === 4)) {
+    items.push(p.place(4, nameOf(names, fourth, p)) + prize(4));
+  }
   return items;
+}
+
+/** « (💎 100) » : ce que remporte la place, ou rien si elle n'est pas récompensée. */
+function rewardSuffix(rewards: readonly RewardRule[], place: number): string {
+  const rule = rewards.find((r) => r.place === place);
+  return rule ? ` (${CURRENCY_SYMBOL[rule.currency]} ${rule.amount})` : '';
 }
 
 function bracketLine(m: ResolvedMatch, names: Names, p: Phrases): string {
@@ -402,6 +425,8 @@ export function formatBracketResults(
   names: Names,
   title?: string,
   locale: Locale = 'fr',
+  /** Barème du tournoi : annoncé à côté de chaque place du podium. */
+  rewards: readonly RewardRule[] = [],
 ): string {
   const p = PHRASES[locale];
   const matches = bracket.rounds[round - 1];
@@ -413,7 +438,7 @@ export function formatBracketResults(
   if (items.length === 0) items.push(p.noResults);
   // La finale, et le match pour la 3e place qui la suit, annoncent le podium connu.
   const finalRound = bracket.rounds.length - (hasThirdRound(bracket) ? 1 : 0);
-  if (round >= finalRound) items.push(...podiumItems(bracket, names, p));
+  if (round >= finalRound) items.push(...podiumItems(bracket, names, p, rewards));
   const subtitle = p.resultsRound(roundTitle(bracket, round, locale));
   return message(title, subtitle, items);
 }
@@ -509,13 +534,17 @@ export function formatStandings(
   names: Names,
   title?: string,
   locale: Locale = 'fr',
+  /** Barème du tournoi : annoncé à côté de chaque place, une fois le classement final. */
+  rewards: readonly RewardRule[] = [],
 ): string {
   const p = PHRASES[locale];
   const state = standings.complete
     ? p.standingsFinal
     : p.standingsProgress(standings.played, standings.total);
-  const rows = standings.rows.map((r) =>
-    p.standingsRow(r.rank, nameOf(names, r.playerId, p), r.points),
+  const rows = standings.rows.map(
+    (r, i) =>
+      p.standingsRow(r.rank, nameOf(names, r.playerId, p), r.points) +
+      (standings.complete ? rewardSuffix(rewards, i + 1) : ''),
   );
   return message(title, p.standings(state), rows);
 }
