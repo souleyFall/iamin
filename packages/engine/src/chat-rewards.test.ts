@@ -31,7 +31,8 @@ describe('chat : récompenses', () => {
     expect(text).toMatch(/🥈 2e : Joueur\d \(💎 60\)/);
     expect(text).toMatch(/🥉 3e : Joueur\d \(🪙 20\)/);
     expect(text).toMatch(/4e : Joueur\d \(🪙 5\)/);
-    expect(text).not.toContain('🪙');
+    // Le symbole voisin U+1FA8E (un coffre, très récent) ne doit jamais remplacer la pièce.
+    expect(text).not.toContain(String.fromCodePoint(0x1fa8e));
     expect(text.split('\n').length).toBeLessThanOrEqual(3);
   });
 
