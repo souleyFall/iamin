@@ -105,6 +105,28 @@ export const CATALOG: readonly Entry[] = [
     'The third-place match already has a score: correct it first (the loser of this match changes)',
     'El partido por el tercer puesto ya tiene marcador: corrígelo primero (cambia el perdedor de este partido)',
   ],
+  // ---- Récompenses (D44)
+  [
+    'Au plus {n} place(s) peuvent être récompensées.',
+    'At most {n} place(s) can be rewarded.',
+    'Se pueden premiar como máximo {n} puesto(s).',
+  ],
+  [
+    'Les places récompensées doivent se suivre à partir de la 1re.',
+    'Rewarded places must follow each other starting from 1st.',
+    'Los puestos premiados deben ser consecutivos desde el 1.º.',
+  ],
+  ['Monnaie inconnue : {n}.', 'Unknown currency: {n}.', 'Moneda desconocida: {n}.'],
+  [
+    'Montant invalide : de 1 à {n}.',
+    'Invalid amount: from 1 to {n}.',
+    'Importe no válido: de 1 a {n}.',
+  ],
+  [
+    'Le tirage est fait : les récompenses sont figées',
+    'The draw is done: the rewards can no longer be changed',
+    'El sorteo está hecho: las recompensas ya no se pueden cambiar',
+  ],
   ['Erreur interne du serveur', 'Internal server error', 'Error interno del servidor'],
   ['Requête trop volumineuse', 'Request too large', 'Solicitud demasiado grande'],
   ['Session introuvable', 'Session not found', 'Sesión no encontrada'],

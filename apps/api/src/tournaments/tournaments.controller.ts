@@ -23,6 +23,7 @@ import {
   TournamentLanguage,
   TournamentStatus,
 } from '@prisma/client';
+import { MAX_REWARD_AMOUNT } from '@iamin/engine';
 import { z } from 'zod';
 import { requireAuth } from '../auth/auth.controller';
 import { Public } from '../auth/guards';
@@ -49,6 +50,19 @@ const startsAtSchema = z
   .datetime({ offset: true, message: 'Date ou heure invalide' })
   .refine((v) => v >= '2020' && v < '2101', 'Date ou heure invalide');
 
+// Barème des récompenses (D44) : le moteur vérifie les places (1, 2, 3… sans trou) et le maximum.
+const rewardsSchema = z
+  .array(
+    z
+      .object({
+        place: z.number().int().min(1).max(256),
+        currency: z.enum(['PIPS', 'COINS']),
+        amount: z.number().int().min(1).max(MAX_REWARD_AMOUNT),
+      })
+      .strict(),
+  )
+  .max(256);
+
 const createSchema = z.object({
   name: nameSchema,
   format: z.nativeEnum(TournamentFormat),
@@ -58,6 +72,7 @@ const createSchema = z.object({
   allowDraws: z.boolean().optional(),
   // Élimination classique à partir de 4 places ; le service vérifie (400 sinon).
   thirdPlace: z.boolean().optional(),
+  rewards: rewardsSchema.optional(),
   startsAt: startsAtSchema.optional(),
 });
 const updateSchema = z
@@ -68,6 +83,7 @@ const updateSchema = z
     language: z.nativeEnum(TournamentLanguage).optional(),
     allowDraws: z.boolean().optional(),
     thirdPlace: z.boolean().optional(),
+    rewards: rewardsSchema.optional(),
     // Entre les deux éliminations seulement, avant le tirage (D36).
     format: z.enum([TournamentFormat.ELIMINATION, TournamentFormat.CUSTOM]).optional(),
     startsAt: startsAtSchema.nullable().optional(),

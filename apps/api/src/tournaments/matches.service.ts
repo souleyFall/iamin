@@ -31,6 +31,10 @@ import {
   type PhaseResults,
   resolveBracket,
   resolvePhases,
+  awardsFor,
+  bracketRanking,
+  leagueRanking,
+  type RewardRule,
   type Score,
   THIRD_CODE,
   THIRD_PLACE_MIN_PLAYERS,
@@ -85,6 +89,7 @@ interface Drawn {
   forfeitScore: number;
   allowDraws: boolean;
   thirdPlace: boolean;
+  rewards: unknown;
   drawSeed: string | null;
   drawPlayers: string[];
   drawLegs: number | null;
@@ -99,6 +104,7 @@ const drawnSelect = {
   forfeitScore: true,
   allowDraws: true,
   thirdPlace: true,
+  rewards: true,
   drawSeed: true,
   drawPlayers: true,
   drawLegs: true,
@@ -855,7 +861,19 @@ export class MatchesService {
       allowDraws: t.allowDraws,
       /** Élimination : un match pour la 3e place suit la finale (D43). */
       thirdPlace: t.thirdPlace,
+      /** Barème des récompenses (D44) et récompenses dues, une fois le tournoi terminé. */
+      rewards: t.rewards as RewardRule[],
     };
+  }
+
+  /**
+   * Les récompenses dues : seulement quand le tournoi est terminé, jamais à un joueur fictif, et une
+   * place sans joueur ne décale personne. Recalculé à chaque lecture : une correction les change.
+   */
+  private awards(t: Drawn, ranking: readonly (string | null)[], ghosts: ReadonlySet<string>) {
+    if (t.status !== TournamentStatus.FINISHED) return [];
+    const real = ranking.map((id) => (id !== null && ghosts.has(id) ? null : id));
+    return awardsFor(t.rewards as RewardRule[], real);
   }
 
   private async phasesView(
@@ -884,6 +902,7 @@ export class MatchesService {
       champion: resolved.champion,
       /** Première phase encore modifiable (admins seulement). */
       recomposableFrom: running ? recomposableFrom(d, played) : null,
+      awards: [],
     };
   }
 
@@ -933,11 +952,13 @@ export class MatchesService {
 
     if (t.format === TournamentFormat.LEAGUE) {
       const league = t.structure as unknown as League;
+      const standings = computeStandings(league, scores, { allowDraws: t.allowDraws });
       return {
         ...common,
         schedule: { legs: league.legs, rounds: league.rounds, rests: league.rests },
         scores,
-        standings: computeStandings(league, scores, { allowDraws: t.allowDraws }),
+        standings,
+        awards: this.awards(t, leagueRanking(standings), ghosts),
       };
     }
     const bracket = bracketOf(t);
@@ -948,6 +969,7 @@ export class MatchesService {
       champion: resolved.champion,
       // Un fictif ne monte jamais sur le podium : sa place reste vide.
       podium: realPodium(resolved.podium, ghosts),
+      awards: this.awards(t, bracketRanking(resolved), ghosts),
     };
   }
 }
