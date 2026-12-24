@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isBracketView, isLeagueView, isPhasesView, type DrawView } from '../api/types';
 import { ErrorNote } from '../components/ErrorNote';
-import { Podium } from '../components/Podium';
+import { AwardsList, Podium } from '../components/Podium';
 import { QualifierSheet } from '../components/QualifierSheet';
 import { defaultRound, MatchContent, RoundTabs, roundsOf, type Line } from '../components/Rounds';
 import { ScoreSheet } from '../components/ScoreSheet';
@@ -275,11 +275,12 @@ function Board({ draw }: { draw: DrawView }) {
             <div className="card notice notice-ok finish-card">
               <strong>{t('play.finished')}</strong>
               {isBracketView(draw) ? (
-                <Podium podium={draw.podium} nameOf={nameOf} />
+                <Podium podium={draw.podium} nameOf={nameOf} awards={draw.awards} />
               ) : (
                 champion && <p>{t('play.champion', { name: nameOf(champion) })}</p>
               )}
               {leader && <p>{t('play.leagueFirst', { name: nameOf(leader) })}</p>}
+              {isLeagueView(draw) && <AwardsList awards={draw.awards} nameOf={nameOf} />}
               <p className="muted">{t('play.finishedHint')}</p>
               <Link className="btn btn-primary" to="../copier">
                 {t('play.copyResults')}

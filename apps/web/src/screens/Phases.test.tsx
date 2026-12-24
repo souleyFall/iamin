@@ -99,6 +99,7 @@ function structure(): PhaseDraw {
 function view(results: PhaseResults = {}, ghosts: string[] = []): PhasesView {
   const resolved = resolvePhases(structure(), results, (id) => ghosts.includes(id));
   return {
+    awards: [],
     format: 'CUSTOM',
     status: resolved.champion ? 'FINISHED' : 'STARTED',
     seed: 'seed',
@@ -107,6 +108,7 @@ function view(results: PhaseResults = {}, ghosts: string[] = []): PhasesView {
     forfeitScore: 1,
     allowDraws: false,
     thirdPlace: false,
+    rewards: [],
     players: IDS.map((id, i) => ({ id, platoName: NAMES[i]!, status: 'ACCEPTED' as const })),
     versions: {},
     forfeits: {},
@@ -129,6 +131,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,

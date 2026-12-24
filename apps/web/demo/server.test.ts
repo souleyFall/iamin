@@ -144,6 +144,46 @@ describe('serveur de la démo', () => {
     ).toBe(400);
   });
 
+  it('les récompenses : mêmes refus que l’API, dues à la fin, jamais avant', () => {
+    const { server, call } = setup();
+    const bareme = [
+      { place: 1, currency: 'PIPS', amount: 100 },
+      { place: 2, currency: 'COINS', amount: 20 },
+    ];
+    const make = (body: object) =>
+      server('POST', base, { name: 'Prix', format: 'ELIMINATION', capacity: 4, ...body });
+    // Pas de 3e place : seuls le 1er et le 2e se récompensent.
+    expect(make({ rewards: [...bareme, { place: 3, currency: 'PIPS', amount: 1 }] }).status).toBe(
+      400,
+    );
+    expect(
+      make({ thirdPlace: true, rewards: [{ place: 2, currency: 'PIPS', amount: 1 }] }).status,
+    ).toBe(400);
+    expect(make({ rewards: [{ place: 1, currency: 'EUR', amount: 1 }] }).status).toBe(400);
+    expect(make({ rewards: [{ place: 1, currency: 'PIPS', amount: 0 }] }).status).toBe(400);
+
+    const t = call<Tournament>('POST', base, {
+      name: 'Prix',
+      format: 'ELIMINATION',
+      capacity: 4,
+      rewards: bareme,
+    });
+    expect(t.rewards).toEqual(bareme);
+    const path = ready(call, 'ELIMINATION', 4);
+    call('PATCH', path, { rewards: bareme });
+    call('POST', `${path}/draw`, {});
+    expect(server('PATCH', path, { rewards: [] }).status).toBe(409);
+    const view = () => call<DrawView>('GET', `${path}/draw`);
+    expect(view().awards).toEqual([]);
+    playAll(call, path);
+    const done = view();
+    expect(call<Tournament>('GET', path).status).toBe('FINISHED');
+    expect(done.awards.map((a) => [a.place, a.currency, a.amount])).toEqual([
+      [1, 'PIPS', 100],
+      [2, 'COINS', 20],
+    ]);
+  });
+
   it('refuse les tailles impossibles et les écrans hors démo', () => {
     const { server, call } = setup();
     expect(server('POST', base, { name: 'Six', format: 'ELIMINATION', capacity: 6 }).status).toBe(

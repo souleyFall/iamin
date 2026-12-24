@@ -51,6 +51,7 @@ const tournament = (over: Partial<Tournament> = {}, present = 7): Tournament => 
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,

@@ -1,10 +1,11 @@
-import { classicAlternatives } from '@iamin/engine';
+import { classicAlternatives, maxRewardPlaces, type RewardRule } from '@iamin/engine';
 import { useHref } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import type { Registration, TournamentFormat, TournamentLanguage } from '../api/types';
 import { ClassicSizeAlert } from '../components/ClassicSizeAlert';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorNote } from '../components/ErrorNote';
+import { RewardsEditor } from '../components/RewardsEditor';
 import { ThirdPlaceChoice } from '../components/ThirdPlaceChoice';
 import { When } from '../components/When';
 import { copyText } from '../lib/chat';
@@ -231,6 +232,44 @@ function Places({
   );
 }
 
+/** Le barème des récompenses, réglé comme les places jusqu'au tirage (D44). */
+function Rewards({
+  rewards,
+  max,
+  needsThird,
+  pending,
+  onSave,
+}: {
+  rewards: RewardRule[];
+  max: number;
+  needsThird: boolean;
+  pending: boolean;
+  onSave: (rewards: RewardRule[]) => void;
+}) {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState(rewards);
+  const changed = JSON.stringify(draft) !== JSON.stringify(rewards);
+  return (
+    <div className="field">
+      <RewardsEditor
+        value={draft}
+        max={max}
+        needsThird={needsThird}
+        onChange={setDraft}
+        disabled={pending}
+      />
+      <button
+        type="button"
+        className="btn"
+        disabled={!changed || pending}
+        onClick={() => onSave(draft)}
+      >
+        {t('rewards.save')}
+      </button>
+    </div>
+  );
+}
+
 export function Registrations() {
   const { tournament, isHolder, act } = useTournamentCtx();
   const { t } = useI18n();
@@ -242,6 +281,14 @@ export function Registrations() {
   const accepted = by('ACCEPTED');
   const waitlist = by('WAITLIST');
   const remove = (id: string) => act.mutate({ method: 'DELETE', path: `/registrations/${id}` });
+  // Un réglage qui réduit les places récompensables (moins de places, 3e place retirée) coupe aussi
+  // les lignes du barème en trop : l'API refuse un état incohérent (D44).
+  function withTrimmedRewards(change: { capacity?: number; thirdPlace?: boolean }) {
+    const max = maxRewardPlaces({ ...tournament, ...change });
+    return tournament.rewards.length > max
+      ? { ...change, rewards: tournament.rewards.slice(0, max) }
+      : change;
+  }
 
   function add(event: FormEvent) {
     event.preventDefault();
@@ -342,10 +389,11 @@ export function Registrations() {
                   method: 'PATCH',
                   path: '',
                   // Sous 4 places il n'y a plus de demi-finales : l'option s'éteint avec le réglage.
-                  body:
+                  body: withTrimmedRewards(
                     capacity < 4 && tournament.thirdPlace
                       ? { capacity, thirdPlace: false }
                       : { capacity },
+                  ),
                 })
               }
             />
@@ -355,8 +403,18 @@ export function Registrations() {
               value={tournament.thirdPlace}
               disabled={act.isPending}
               onChange={(thirdPlace) =>
-                act.mutate({ method: 'PATCH', path: '', body: { thirdPlace } })
+                act.mutate({ method: 'PATCH', path: '', body: withTrimmedRewards({ thirdPlace }) })
               }
+            />
+          )}
+          {canWrite && tournament.format !== 'CUSTOM' && (
+            <Rewards
+              key={JSON.stringify(tournament.rewards) + tournament.capacity + tournament.thirdPlace}
+              rewards={tournament.rewards}
+              max={maxRewardPlaces(tournament)}
+              needsThird={tournament.format === 'ELIMINATION' && !tournament.thirdPlace}
+              pending={act.isPending}
+              onSave={(rewards) => act.mutate({ method: 'PATCH', path: '', body: { rewards } })}
             />
           )}
         </section>

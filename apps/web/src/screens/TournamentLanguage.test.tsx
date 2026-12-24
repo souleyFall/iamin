@@ -122,6 +122,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,

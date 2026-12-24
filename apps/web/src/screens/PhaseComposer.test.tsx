@@ -136,6 +136,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,
@@ -261,6 +262,7 @@ describe('après le tirage', () => {
     const d = drawPhases(IDS.slice(0, 6), 'seed', defaultComposition(6));
     const resolved = resolvePhases(d, {});
     return {
+      awards: [],
       format: 'CUSTOM',
       status: 'STARTED',
       seed: 'seed',
@@ -269,6 +271,7 @@ describe('après le tirage', () => {
       forfeitScore: 1,
       allowDraws: false,
       thirdPlace: false,
+      rewards: [],
       players: IDS.slice(0, 6).map((id) => ({
         id,
         platoName: `joueur_${id}`,

@@ -52,6 +52,7 @@ const tournament = (over: Partial<Tournament> = {}, present = 7): Tournament => 
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   startsAt: null,
   winner: null,
@@ -199,6 +200,8 @@ function thirdView(play: 'semis' | 'final' | 'all'): BracketView {
   if (play === 'all') results.THIRD = { a: 0, b: 1 };
   const resolved = resolveBracket(bracket, results);
   return {
+    awards: [],
+    rewards: [],
     format: 'ELIMINATION',
     status: play === 'all' ? 'FINISHED' : 'STARTED',
     seed: 'seed',

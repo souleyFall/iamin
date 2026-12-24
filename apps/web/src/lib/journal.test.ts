@@ -78,6 +78,19 @@ describe('describeEvent : le journal en phrases, avec l’admin qui a agi', () =
     );
   });
 
+  it('la création et la modification disent les récompenses', () => {
+    const rewards = [{ place: 1, currency: 'PIPS', amount: 100 }];
+    expect(
+      describeEvent(
+        event('TOURNAMENT_CREATED', { format: 'ELIMINATION', capacity: 8, rewards }),
+        env,
+      ).detail,
+    ).toBe('Élimination directe · 8 places · avec récompenses');
+    expect(describeEvent(event('TOURNAMENT_UPDATED', { rewards }), env).detail).toBe(
+      'Modifié : récompenses',
+    );
+  });
+
   it('un résultat annulé dit de quel match', () => {
     expect(describeEvent(event('RESULT_DELETED', { code: 'R2M1' }), env).detail).toBe(
       'Finale, match 1 : résultat annulé',

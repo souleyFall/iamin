@@ -36,6 +36,7 @@ const tournament = (format: Tournament['format'], registrations: Registration[])
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
   language: 'fr',
   createdAt: '2026-11-22T10:00:00Z',
   startsAt: null,
@@ -64,6 +65,8 @@ const view = (
   | 'forfeitScore'
   | 'allowDraws'
   | 'thirdPlace'
+  | 'rewards'
+  | 'awards'
   | 'versions'
   | 'forfeits'
   | 'fictitious'
@@ -80,6 +83,8 @@ const view = (
   forfeitScore: 1,
   allowDraws: false,
   thirdPlace: false,
+  rewards: [],
+  awards: [],
   versions: {},
   forfeits: {},
   fictitious: [],
@@ -249,6 +254,7 @@ describe('chatChoices : match pour la 3e place', () => {
     const draw: BracketView = {
       ...view(t),
       thirdPlace: true,
+      rewards: [],
       status: 'FINISHED',
       bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
       champion: resolved.champion,
@@ -288,5 +294,45 @@ describe('chatChoices : match pour la 3e place', () => {
     )?.text;
     expect(text).toContain('Results: Third-place match');
     expect(text).toContain('🥉 3rd: ');
+  });
+});
+
+describe('chatChoices : récompenses', () => {
+  const rewards = [
+    { place: 1, currency: 'PIPS', amount: 100 },
+    { place: 2, currency: 'PIPS', amount: 60 },
+    { place: 3, currency: 'COINS', amount: 20 },
+  ] as const;
+
+  it('annoncent 💎 et 🪙 à côté du podium, en trois lignes au plus', () => {
+    const t = { ...tournament('ELIMINATION', players), thirdPlace: true };
+    const bracket = withThirdPlace(
+      buildBracket(
+        players.map((p) => p.id),
+        'seed',
+      ),
+      true,
+    );
+    const results = {
+      R1M1: { a: 1, b: 0 },
+      R1M2: { a: 1, b: 0 },
+      R2M1: { a: 1, b: 0 },
+      THIRD: { a: 0, b: 1 },
+    };
+    const resolved = resolveBracket(bracket, results);
+    const draw: BracketView = {
+      ...view(t),
+      thirdPlace: true,
+      rewards: [...rewards],
+      status: 'FINISHED',
+      bracket: { size: bracket.size, byes: bracket.byes, rounds: resolved.rounds },
+      champion: resolved.champion,
+      podium: resolved.podium,
+    };
+    const text = chatChoices(t, draw, tr).find((c) => c.key === 'results-3')?.text ?? '';
+    expect(text).toMatch(/Vainqueur du tournoi : .+ \(💎 100\)/);
+    expect(text).toMatch(/🥈 2e : .+ \(💎 60\)/);
+    expect(text).toMatch(/🥉 3e : .+ \(🪙 20\)/);
+    expect(text.split('\n').length).toBeLessThanOrEqual(3);
   });
 });
